@@ -1,6 +1,7 @@
-using Crm.Application.Common.Consts;
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Projects.Commands;
 using Crm.Domain.Extensions;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Projects.Validators;
@@ -22,14 +23,14 @@ public sealed class CreateProjectCommandValidator : AbstractValidator<CreateProj
             .ValidProjectDescription();
 
         RuleFor(x => x.Visibility)
-            .IsInEnum().WithMessage(ValidationMessages.InvalidProjectVisibility);
+            .IsInEnum().WithLocalizedMessage(ErrorCodes.ValidationInvalidProjectVisibility);
 
         RuleFor(x => x.StartDate)
-            .NotEmpty().WithMessage(ValidationMessages.StartDateRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationStartDateRequired);
 
         RuleFor(x => x.EndDate)
             .Must((command, endDate) => endDate!.Value.ToUtc() >= command.StartDate.ToUtc())
-            .WithMessage(ValidationMessages.EndDateBeforeStartDate)
+            .WithLocalizedMessage(ErrorCodes.InvalidDateRange)
             .When(x => x.EndDate.HasValue);
     }
 }

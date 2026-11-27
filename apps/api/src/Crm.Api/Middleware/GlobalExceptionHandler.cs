@@ -1,7 +1,10 @@
 using Crm.Api.Extensions;
 using Crm.Application.Common.Consts;
 using Crm.Application.Extensions;
+using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,6 +12,8 @@ namespace Crm.Api.Middleware;
 
 /// <summary>
 /// Handles global exceptions and writes standardized Problem Details responses.
+/// Server logs always record default neutral messages while client responses are localized
+/// according to the active HTTP request's <c>Accept-Language</c> culture.
 /// </summary>
 public sealed partial class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
@@ -16,7 +21,6 @@ public sealed partial class GlobalExceptionHandler(
     IWebHostEnvironment env)
     : IExceptionHandler
 {
-    private const string UnexpectedErrorDetail = "An unexpected error occurred while processing your request. Please try again later.";
     private const string StackTraceExtensionKey = "stackTrace";
 
     /// <inheritdoc />
@@ -58,7 +62,7 @@ public sealed partial class GlobalExceptionHandler(
 
     /// <summary>
     /// Creates an <see cref="HttpValidationProblemDetails"/> instance without using reflection,
-    /// relying strictly on the strongly-typed properties of FluentValidation.
+    /// localizing each <see cref="ValidationFailure"/> carrying a <see cref="LocalizedMessage"/> in <c>CustomState</c>.
     /// </summary>
     private static HttpValidationProblemDetails CreateValidationProblemDetails(ValidationException ex, int statusCode)
     {
@@ -66,7 +70,7 @@ public sealed partial class GlobalExceptionHandler(
             .GroupBy(e => e.PropertyName)
             .ToDictionary(
                 g => g.Key,
-                g => g.Select(e => e.ErrorMessage).ToArray());
+                g => g.Select(ResolveValidationErrorMessage).ToArray());
 
         return new HttpValidationProblemDetails(errors)
         {
@@ -74,13 +78,21 @@ public sealed partial class GlobalExceptionHandler(
         };
     }
 
+    private static string ResolveValidationErrorMessage(ValidationFailure failure)
+        => failure.CustomState is LocalizedMessage localized
+            ? ErrorMessageResolver.FormatForCurrentCulture(localized)
+            : failure.ErrorMessage;
+
     /// <summary>
-    /// Determines the safest detail message to expose to the client without leaking internal details.
+    /// Determines the safest localized detail message to expose to the client without leaking internal details or resource codes.
     /// </summary>
     private static string GetDetailMessage(Exception exception, bool isClientError, bool isDev)
-        => isDev || isClientError
-            ? exception.Message
-            : UnexpectedErrorDetail;
+        => (isDev || isClientError, exception) switch
+        {
+            (true, ILocalizableError localizable) => ErrorMessageResolver.FormatForCurrentCulture(localizable.LocalizedMessage),
+            (true, _) => exception.Message,
+            (false, _) => ErrorMessageResolver.FormatForCurrentCulture(ErrorCodes.UnexpectedServerError),
+        };
 
     /// <summary>
     /// Routes the exception to the appropriate high-performance logger method.

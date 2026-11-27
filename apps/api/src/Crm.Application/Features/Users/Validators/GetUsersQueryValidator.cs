@@ -1,6 +1,7 @@
 using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Queries;
 using Crm.Domain.Extensions;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -19,7 +20,7 @@ public sealed class GetUsersQueryValidator : AbstractValidator<GetUsersQuery>
 
         RuleFor(x => x.OrderBy)
             .Must(UserCustomFieldExtensions.IsAllowedUserOrderBy)
-            .WithMessage(x => $"OrderBy property '{x.OrderBy}' is invalid. Provide a standard user sort field or a valid custom field ID.")
+            .WithLocalizedMessage(ErrorCodes.ValidationUsersOrderByInvalid, x => [x.OrderBy])
             .When(x => !string.IsNullOrWhiteSpace(x.OrderBy));
     }
 }

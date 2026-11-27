@@ -1,3 +1,4 @@
+using Crm.Application.Common.Consts;
 using Crm.Application.Extensions;
 using Crm.Infrastructure.BackgroundServices;
 using Crm.Infrastructure.Consts;
@@ -7,6 +8,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Crm.Infrastructure.DependencyInjection;
 
@@ -14,7 +17,7 @@ namespace Crm.Infrastructure.DependencyInjection;
 /// Orchestrates dependency injection registration for the entire infrastructure layer by composing
 /// focused subsystem installers (persistence, auditing, identity, storage, caching, and background workers).
 /// </summary>
-public static class InfrastructureServiceCollectionExtensions
+public static partial class InfrastructureServiceCollectionExtensions
 {
     /// <summary>
     /// Registers all infrastructure services, database context, auditing pipeline, repositories,
@@ -56,9 +59,13 @@ public static class InfrastructureServiceCollectionExtensions
         CancellationToken cancellationToken = default)
     {
         await using var scope = app.CreateAsyncScope();
+        var logger = scope.ServiceProvider.GetService<ILoggerFactory>()
+            ?.CreateLogger(typeof(InfrastructureServiceCollectionExtensions)) ?? NullLogger.Instance;
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
+        LogApplyingDatabaseMigrations(logger);
         await dbContext.Database.MigrateAsync(cancellationToken);
+        LogDatabaseMigrationsApplied(logger);
 
         return app;
     }
@@ -93,4 +100,10 @@ public static class InfrastructureServiceCollectionExtensions
 
         return services;
     }
+
+    [LoggerMessage(EventId = LogEventIds.ApplyingDatabaseMigrations, Level = LogLevel.Information, Message = "Applying pending database migrations.")]
+    private static partial void LogApplyingDatabaseMigrations(ILogger logger);
+
+    [LoggerMessage(EventId = LogEventIds.DatabaseMigrationsApplied, Level = LogLevel.Information, Message = "Database migrations check and application completed.")]
+    private static partial void LogDatabaseMigrationsApplied(ILogger logger);
 }

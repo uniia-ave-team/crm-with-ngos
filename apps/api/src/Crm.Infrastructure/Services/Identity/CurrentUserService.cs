@@ -1,5 +1,7 @@
 using Crm.Application.Interfaces;
 using Crm.Domain.Constants;
+using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 using Crm.Infrastructure.Extensions;
 using Microsoft.AspNetCore.Http;
 
@@ -20,7 +22,7 @@ public sealed class CurrentUserService(IHttpContextAccessor httpContextAccessor)
 
         return httpContext.User.TryGetUserId(out Guid userId)
             ? userId
-            : throw new UnauthorizedAccessException("User ID claim is missing or invalid in the current security context.");
+            : throw new ForbiddenAccessException(ErrorCodes.MissingUserIdSecurityContext);
     }
 
     /// <inheritdoc />

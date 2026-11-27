@@ -3,6 +3,7 @@ using Crm.Domain.Entities;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mapster;
 using Mediator;
 using Microsoft.Extensions.Logging;
@@ -21,9 +22,6 @@ public sealed partial class CreateTopicCommandHandler(
     ITopicRepository topicRepository,
     ILogger<CreateTopicCommandHandler> logger) : ICommandHandler<CreateTopicCommand, Guid>
 {
-    private const string NonSequentialTopicOrderMessage =
-        "Topic display order values must be continuous and sequential starting from 0 without gaps.";
-
     /// <inheritdoc />
     public async ValueTask<Guid> Handle(CreateTopicCommand command, CancellationToken cancellationToken)
     {
@@ -41,7 +39,7 @@ public sealed partial class CreateTopicCommandHandler(
         existingOrders.EnsureValidNextOrder(
             command.Order,
             onDuplicate: () => new EntityAlreadyExistsException(nameof(Topic), command.Order),
-            onNonSequential: static () => new NonSequentialOrderException(NonSequentialTopicOrderMessage));
+            onNonSequential: static () => new NonSequentialOrderException(ErrorCodes.NonSequentialTopicOrder));
 
         var topic = command.Adapt<Topic>();
         await topicRepository.CreateAsync(topic, cancellationToken);

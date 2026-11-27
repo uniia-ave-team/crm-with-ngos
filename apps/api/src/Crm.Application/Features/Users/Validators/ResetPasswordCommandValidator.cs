@@ -1,5 +1,7 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Commands;
 using Crm.Application.Interfaces;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -18,7 +20,7 @@ public sealed class ResetPasswordCommandValidator : AbstractValidator<ResetPassw
         var options = optionService.GetIdentityOptions();
 
         RuleFor(x => x.Token)
-            .NotEmpty().WithMessage("Password reset token is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationPasswordResetTokenRequired);
 
         RuleFor(x => x.NewPassword)
             .ApplyPasswordRules(options);

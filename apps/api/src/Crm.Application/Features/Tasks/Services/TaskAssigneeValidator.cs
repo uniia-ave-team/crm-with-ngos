@@ -1,10 +1,10 @@
-using Crm.Application.Common.Consts;
 using Crm.Application.Interfaces;
 using Crm.Domain.Common;
 using Crm.Domain.Entities;
 using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 
 namespace Crm.Application.Features.Tasks.Services;
 
@@ -48,12 +48,12 @@ public sealed class TaskAssigneeValidator(
 
             if (!isActive)
             {
-                throw new CannotAssignUserToTaskException(userId, AssignmentErrorMessages.UserAccountDeactivated);
+                throw new CannotAssignUserToTaskException(userId, new LocalizedMessage(ErrorCodes.UserAccountDeactivated));
             }
 
             if (isPrivate && memberIds is not null && !memberIds.Contains(userId))
             {
-                throw new CannotAssignUserToTaskException(userId, AssignmentErrorMessages.NoPrivateProjectAccess(projectId));
+                throw new CannotAssignUserToTaskException(userId, LocalizedMessage.Create(ErrorCodes.NoPrivateProjectAccess, projectId));
             }
         }
     }

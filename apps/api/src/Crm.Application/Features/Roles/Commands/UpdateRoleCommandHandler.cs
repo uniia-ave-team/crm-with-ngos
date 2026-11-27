@@ -4,6 +4,7 @@ using Crm.Application.Interfaces;
 using Crm.Domain.Constants;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -28,8 +29,8 @@ public sealed partial class UpdateRoleCommandHandler(
 
         if (string.Equals(role.Name, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase))
         {
-            LogCannotModifySystemRole(logger, role.Name);
-            throw new DomainValidationException($"The system role '{role.Name}' cannot be modified.");
+            LogCannotUpdateSystemRole(logger, role.Name);
+            throw new DomainValidationException(ErrorCodes.SystemRoleCannotBeModified, role.Name);
         }
 
         await roleIdentityService.UpdateRoleAsync(role.Id, command.NewName, command.FeminitiveName, command.PluralName, cancellationToken);
@@ -42,8 +43,8 @@ public sealed partial class UpdateRoleCommandHandler(
     [LoggerMessage(EventId = LogEventIds.UpdatingRole, Level = LogLevel.Information, Message = "Initiating update for role ID {RoleId} to new name: {NewName}")]
     private static partial void LogUpdatingRole(ILogger logger, Guid roleId, string newName);
 
-    [LoggerMessage(EventId = LogEventIds.UpdateRoleCommandHandlerCannotModifySystemRole, Level = LogLevel.Warning, Message = "Attempted to modify system role: {RoleName}")]
-    private static partial void LogCannotModifySystemRole(ILogger logger, string roleName);
+    [LoggerMessage(EventId = LogEventIds.CannotUpdateSystemRole, Level = LogLevel.Warning, Message = "Attempted to modify system role: {RoleName}")]
+    private static partial void LogCannotUpdateSystemRole(ILogger logger, string roleName);
 
     [LoggerMessage(EventId = LogEventIds.RoleUpdatedSuccessfully, Level = LogLevel.Information, Message = "Role with ID {RoleId} successfully updated.")]
     private static partial void LogRoleUpdatedSuccessfully(ILogger logger, Guid roleId);

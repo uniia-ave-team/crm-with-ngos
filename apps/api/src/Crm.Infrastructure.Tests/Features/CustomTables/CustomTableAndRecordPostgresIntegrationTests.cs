@@ -559,7 +559,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
             await using var uow = new UnitOfWork(ctx);
             var tableRepo = new CustomTableRepository(ctx);
             var recordRepo = new CustomRecordRepository(ctx);
-            var svc = new CustomRecordPositionService(tableRepo, recordRepo);
+            var svc = new CustomRecordPositionService(tableRepo, recordRepo, NullLogger<CustomRecordPositionService>.Instance);
 
             await uow.BeginTransactionAsync(ct);
             await tableRepo.LockForUpdateAsync(tableId, ct);
@@ -583,7 +583,10 @@ public class CustomTableAndRecordPostgresIntegrationTests(
         {
             await using var ctx = fixture.CreateDbContext();
             await using var uow = new UnitOfWork(ctx);
-            var svc = new CustomRecordPositionService(new CustomTableRepository(ctx), new CustomRecordRepository(ctx));
+            var svc = new CustomRecordPositionService(
+                new CustomTableRepository(ctx),
+                new CustomRecordRepository(ctx),
+                NullLogger<CustomRecordPositionService>.Instance);
 
             await uow.BeginTransactionAsync(ct);
             await svc.MoveAsync(id, prevId, nextId, ct);
@@ -667,7 +670,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
             await using var uow = new UnitOfWork(rebCtx);
             var tableRepo = new CustomTableRepository(rebCtx);
             var recordRepo = new CustomRecordRepository(rebCtx);
-            var svc = new CustomRecordPositionService(tableRepo, recordRepo);
+            var svc = new CustomRecordPositionService(tableRepo, recordRepo, NullLogger<CustomRecordPositionService>.Instance);
             await uow.BeginTransactionAsync(ct);
             await tableRepo.LockForUpdateAsync(tableId, ct);
             await svc.RebalanceTableAsync(tableId, ct);
@@ -741,7 +744,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
             await using var uow = new UnitOfWork(ctx);
             var tableRepo = new CustomTableRepository(ctx);
             var recordRepo = new CustomRecordRepository(ctx);
-            var svc = new CustomRecordPositionService(tableRepo, recordRepo);
+            var svc = new CustomRecordPositionService(tableRepo, recordRepo, NullLogger<CustomRecordPositionService>.Instance);
 
             await uow.BeginTransactionAsync(ct);
             await tableRepo.LockForUpdateAsync(tableId, ct);

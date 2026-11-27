@@ -45,6 +45,7 @@ public static class HostingExtensions
         });
 
         builder.Services.AddCustomApiVersioning();
+        builder.Services.AddCustomLocalization();
 
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
         builder.Services.AddProblemDetails(options =>
@@ -80,6 +81,7 @@ public static class HostingExtensions
     {
         app.UseForwardedHeaders();
         app.UseSecurityHeaders();
+        app.UseRequestLocalization();
 
         app.UseSerilogRequestLogging(options =>
         {

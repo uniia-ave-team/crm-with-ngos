@@ -1,5 +1,7 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.CustomRecords.Validators;
 using Crm.Application.Features.Users.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -16,7 +18,7 @@ public sealed class UpdateUserCustomFieldsCommandValidator : AbstractValidator<U
     public UpdateUserCustomFieldsCommandValidator()
     {
         RuleFor(x => x.UserId)
-            .NotEmpty().WithMessage("User ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationUserIdRequired);
 
         RuleFor(x => x.Data)
             .ApplyCustomRecordDataRules();

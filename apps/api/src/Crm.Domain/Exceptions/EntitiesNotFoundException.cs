@@ -1,3 +1,5 @@
+using Crm.Domain.Resources;
+
 namespace Crm.Domain.Exceptions;
 
 /// <summary>
@@ -6,16 +8,16 @@ namespace Crm.Domain.Exceptions;
 public sealed class EntitiesNotFoundException(
     string entityType,
     IReadOnlyCollection<object> missingKeys)
-    : NotFoundException(FormatMessage(entityType, missingKeys))
+    : NotFoundException(BuildLocalizedMessage(entityType, missingKeys))
 {
-    private static string FormatMessage(string entityType, IReadOnlyCollection<object> missingKeys)
+    private static LocalizedMessage BuildLocalizedMessage(string entityType, IReadOnlyCollection<object> missingKeys)
     {
         if (missingKeys.Count == 0)
         {
-            return $"One or more entities of type '{entityType}' were not found.";
+            return LocalizedMessage.Create(ErrorCodes.EntitiesNotFound, entityType);
         }
 
-        var keysString = string.Join(", ", missingKeys.Select(k => $"'{k}'"));
-        return $"Entities of type '{entityType}' with keys [{keysString}] were not found.";
+        string keysString = string.Join(", ", missingKeys.Select(k => $"'{k}'"));
+        return LocalizedMessage.Create(ErrorCodes.EntitiesNotFoundByKeys, entityType, keysString);
     }
 }

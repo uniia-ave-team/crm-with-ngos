@@ -1,5 +1,6 @@
 using Crm.Domain.Constants.Validation;
 using Crm.Domain.Interfaces.Entities;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Common.Validators;
@@ -19,22 +20,22 @@ public class FieldListValidator<TField> : AbstractValidator<IReadOnlyCollection<
     {
         RuleFor(fields => fields)
             .NotNull()
-            .WithMessage("Field collection cannot be null.");
+            .WithLocalizedMessage(ErrorCodes.ValidationFieldCollectionNull);
 
         RuleForEach(fields => fields)
             .Cascade(CascadeMode.Stop)
             .NotNull()
-            .WithMessage("Field item cannot be null.")
+            .WithLocalizedMessage(ErrorCodes.ValidationFieldItemNull)
             .SetValidator(new FieldValidationRules<TField>())
             .When(fields => fields is not null);
 
         RuleFor(fields => fields)
             .Must(HaveValidFieldCount)
-            .WithMessage($"Schema cannot contain more than {CustomRecordValidationConstants.MaxFields} fields.")
+            .WithLocalizedMessage(ErrorCodes.ValidationSchemaMaxFields, CustomRecordValidationConstants.MaxFields)
             .Must(HaveUniqueOrders)
-            .WithMessage("Field display orders must be unique within the schema.")
+            .WithLocalizedMessage(ErrorCodes.ValidationFieldOrdersUnique)
             .Must(HaveSequentialOrders)
-            .WithMessage("Field display orders must form a contiguous 0-based sequence.")
+            .WithLocalizedMessage(ErrorCodes.ValidationFieldOrdersSequential)
             .When(fields => fields is not null);
     }
 

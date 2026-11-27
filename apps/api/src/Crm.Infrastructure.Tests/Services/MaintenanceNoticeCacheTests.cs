@@ -4,6 +4,7 @@ using Crm.Domain.Interfaces.Repositories;
 using Crm.Infrastructure.Services.Caching;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Shouldly;
 
@@ -38,7 +39,8 @@ public class MaintenanceNoticeCacheTests
         var cache = new MaintenanceNoticeCache(
             serviceProvider.GetRequiredService<HybridCache>(),
             serviceProvider.GetRequiredService<IServiceScopeFactory>(),
-            clock);
+            clock,
+            NullLogger<MaintenanceNoticeCache>.Instance);
 
         var initial = await cache.GetActiveNoticeAsync(ct);
         initial.ShouldNotBeNull();
@@ -74,7 +76,8 @@ public class MaintenanceNoticeCacheTests
         var cache = new MaintenanceNoticeCache(
             serviceProvider.GetRequiredService<HybridCache>(),
             serviceProvider.GetRequiredService<IServiceScopeFactory>(),
-            clock);
+            clock,
+            NullLogger<MaintenanceNoticeCache>.Instance);
 
         var beforeEnd = await cache.GetActiveNoticeAsync(ct);
         beforeEnd.ShouldNotBeNull();
@@ -108,7 +111,8 @@ public class MaintenanceNoticeCacheTests
         var cache = new MaintenanceNoticeCache(
             serviceProvider.GetRequiredService<HybridCache>(),
             serviceProvider.GetRequiredService<IServiceScopeFactory>(),
-            clock);
+            clock,
+            NullLogger<MaintenanceNoticeCache>.Instance);
 
         (await cache.GetActiveNoticeAsync(ct)).ShouldBeNull();
 

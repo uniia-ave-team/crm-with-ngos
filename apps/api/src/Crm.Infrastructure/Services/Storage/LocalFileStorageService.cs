@@ -1,9 +1,12 @@
 using System.Buffers;
+using Crm.Application.Common.Consts;
 using Crm.Application.Interfaces;
 using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 using Crm.Infrastructure.Consts;
 using Crm.Infrastructure.Options;
 using Crm.Infrastructure.Services.Storage.FileValidators;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Crm.Infrastructure.Services.Storage;
@@ -15,10 +18,12 @@ namespace Crm.Infrastructure.Services.Storage;
 /// <param name="options">The configuration options containing the UploadDirectory and storage quota.</param>
 /// <param name="imageValidator">The validator verifying uploaded image content.</param>
 /// <param name="quotaTracker">The quota tracker coordinating storage reservations across uploads.</param>
-public sealed class LocalFileStorageService(
+/// <param name="logger">The logger used to record storage security and quota warnings.</param>
+public sealed partial class LocalFileStorageService(
     IOptions<FileStorageOptions> options,
     IImageValidator imageValidator,
-    ILocalStorageQuotaTracker quotaTracker) : IFileStorageService
+    ILocalStorageQuotaTracker quotaTracker,
+    ILogger<LocalFileStorageService> logger) : IFileStorageService
 {
     private const int DefaultBufferSize = 4096;
     private static readonly StringComparison PathComparison =
@@ -41,9 +46,13 @@ public sealed class LocalFileStorageService(
 
         using var validationResult = imageValidator.Validate(contentStream, originalFileName);
 
-        return !validationResult.IsValid
-            ? throw new DomainValidationException("The file content does not match a supported image format.")
-            : await SaveValidatedAsync(validationResult.ResultStream ?? contentStream, originalFileName, folderName, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            LogInvalidImageFormat(logger, originalFileName, folderName);
+            throw new DomainValidationException(ErrorCodes.UnsupportedImageFormat);
+        }
+
+        return await SaveValidatedAsync(validationResult.ResultStream ?? contentStream, originalFileName, folderName, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -51,7 +60,7 @@ public sealed class LocalFileStorageService(
     {
         if (ShouldIgnoreFile(fileName))
         {
-            throw new DomainValidationException("The specified file identifier is an external URL or invalid, not a local stored file.");
+            throw new DomainValidationException(ErrorCodes.InvalidLocalFileIdentifier);
         }
 
         string filePath = GetSecureFilePath(folderName, fileName);
@@ -144,6 +153,11 @@ public sealed class LocalFileStorageService(
 
             return uniqueName;
         }
+        catch (StorageQuotaExceededException)
+        {
+            LogStorageQuotaExceeded(logger, folder, incomingBytes, maxTotalBytes);
+            throw;
+        }
         finally
         {
             if (reserved && !committed)
@@ -159,22 +173,30 @@ public sealed class LocalFileStorageService(
         string fullBaseDirectory = EnsureTrailingSeparator(Path.GetFullPath(baseDirectory));
         string fullFilePath = Path.GetFullPath(Path.Combine(fullBaseDirectory, fileName));
 
-        return !fullFilePath.StartsWith(fullBaseDirectory, PathComparison)
-            ? throw new UnauthorizedAccessException("Path traversal attempt detected in file name.")
-            : fullFilePath;
+        if (!fullFilePath.StartsWith(fullBaseDirectory, PathComparison))
+        {
+            LogPathTraversalBlocked(logger, folderName, fileName);
+            throw new ForbiddenAccessException(ErrorCodes.PathTraversalInFileName);
+        }
+
+        return fullFilePath;
+    }
+
+    private string GetTargetDirectory(string folderName, string normalizedUploadDir)
+    {
+        string targetDir = Path.GetFullPath(Path.Combine(normalizedUploadDir, folderName));
+
+        if (!targetDir.StartsWith(normalizedUploadDir, PathComparison))
+        {
+            LogPathTraversalBlocked(logger, folderName, string.Empty);
+            throw new ForbiddenAccessException(ErrorCodes.PathTraversalInFolderName);
+        }
+
+        return targetDir;
     }
 
     private static string EnsureTrailingSeparator(string path)
         => path.EndsWith(Path.DirectorySeparatorChar) ? path : path + Path.DirectorySeparatorChar;
-
-    private static string GetTargetDirectory(string folderName, string normalizedUploadDir)
-    {
-        string targetDir = Path.GetFullPath(Path.Combine(normalizedUploadDir, folderName));
-
-        return !targetDir.StartsWith(normalizedUploadDir, PathComparison)
-            ? throw new UnauthorizedAccessException("Path traversal attempt detected in folder name.")
-            : targetDir;
-    }
 
     private static void ValidateStream(Stream contentStream)
     {
@@ -187,7 +209,7 @@ public sealed class LocalFileStorageService(
 
         if (contentStream.Length == 0)
         {
-            throw new DomainValidationException("The file stream cannot be empty.");
+            throw new DomainValidationException(ErrorCodes.FileStreamEmpty);
         }
 
         contentStream.Position = 0;
@@ -197,7 +219,7 @@ public sealed class LocalFileStorageService(
     {
         if (string.IsNullOrWhiteSpace(originalFileName))
         {
-            throw new DomainValidationException("The original file name must be provided.");
+            throw new DomainValidationException(ErrorCodes.OriginalFileNameRequired);
         }
     }
 
@@ -228,8 +250,7 @@ public sealed class LocalFileStorageService(
                     totalWritten += bytesRead;
                     if (totalWritten > expectedMaxBytes)
                     {
-                        throw new StorageQuotaExceededException(
-                            $"File storage quota of {maxTotalBytes} bytes exceeded. Delete unused files or contact your administrator.");
+                        throw new StorageQuotaExceededException(ErrorCodes.StorageQuotaExceeded, maxTotalBytes);
                     }
 
                     await destinationStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken);
@@ -287,4 +308,13 @@ public sealed class LocalFileStorageService(
         string.IsNullOrWhiteSpace(fileName) ||
         fileName.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
         fileName.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
+    [LoggerMessage(EventId = LogEventIds.StorageInvalidImageFormat, Level = LogLevel.Warning, Message = "Rejected uploaded image '{FileName}' for folder '{FolderName}' because content does not match a supported image format.")]
+    private static partial void LogInvalidImageFormat(ILogger logger, string fileName, string folderName);
+
+    [LoggerMessage(EventId = LogEventIds.StoragePathTraversalBlocked, Level = LogLevel.Warning, Message = "Blocked path traversal attempt for folder '{FolderName}' and file '{FileName}'.")]
+    private static partial void LogPathTraversalBlocked(ILogger logger, string folderName, string fileName);
+
+    [LoggerMessage(EventId = LogEventIds.StorageQuotaExceeded, Level = LogLevel.Warning, Message = "Storage quota exceeded while saving {IncomingBytes} bytes to folder '{FolderName}' (limit: {MaxTotalBytes} bytes).")]
+    private static partial void LogStorageQuotaExceeded(ILogger logger, string folderName, long incomingBytes, long maxTotalBytes);
 }

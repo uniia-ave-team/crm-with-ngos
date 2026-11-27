@@ -1,10 +1,10 @@
 using System.Collections.Frozen;
 using System.Net.Mime;
-using Crm.Application.Common.Consts;
 using Crm.Application.Common.Validators;
 using Crm.Application.Features.Tasks.Commands;
 using Crm.Domain.Constants.Validation;
 using Crm.Domain.Extensions;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Tasks.Validators;
@@ -21,40 +21,39 @@ public sealed class UploadTaskAttachmentCommandValidator : AbstractValidator<Upl
     public UploadTaskAttachmentCommandValidator()
     {
         RuleFor(x => x.ProjectId)
-            .NotEmpty().WithMessage(ValidationMessages.ProjectIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationProjectIdRequired);
 
         RuleFor(x => x.TaskId)
-            .NotEmpty().WithMessage(ValidationMessages.TaskIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTaskIdRequired);
 
         RuleFor(x => x.OriginalFileName)
             .Cascade(CascadeMode.Stop)
-            .NotEmpty().WithMessage(ValidationMessages.AttachmentFileNameRequired)
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationAttachmentFileNameRequired)
             .NotContainNullChars()
             .MaximumLength(TaskValidationConstants.MaxAttachmentFileNameLength)
-            .WithMessage(ValidationMessages.AttachmentFileNameMaxLength)
+            .WithLocalizedMessage(ErrorCodes.ValidationAttachmentFileNameMaxLength, TaskValidationConstants.MaxAttachmentFileNameLength)
             .Must(HasAllowedExtension)
-            .WithMessage(ValidationMessages.UnsupportedAttachmentExtension);
+            .WithLocalizedMessage(ErrorCodes.ValidationUnsupportedAttachmentExtension);
 
         RuleFor(x => x.ContentType)
             .MaximumLength(TaskValidationConstants.MaxAttachmentContentTypeLength)
+            .WithLocalizedMessage(ErrorCodes.ValidationAttachmentContentTypeMaxLength, TaskValidationConstants.MaxAttachmentContentTypeLength)
             .NotContainNullChars()
             .When(x => !string.IsNullOrEmpty(x.ContentType));
 
         RuleFor(x => x)
             .Must(HasConsistentContentType)
             .WithName(nameof(UploadTaskAttachmentCommand.ContentType))
-            .WithMessage(ValidationMessages.AttachmentContentTypeMismatch)
+            .WithLocalizedMessage(ErrorCodes.ValidationAttachmentContentTypeMismatch)
             .When(x => !string.IsNullOrWhiteSpace(x.OriginalFileName) && HasAllowedExtension(x.OriginalFileName));
 
         RuleFor(x => x.ContentStream)
-            .ApplyNonEmptyStreamRules(
-                ValidationMessages.AttachmentStreamNull,
-                ValidationMessages.AttachmentStreamEmpty);
+            .ApplyNonEmptyStreamRules();
 
         RuleFor(x => x.FileSize)
-            .GreaterThan(0).WithMessage(ValidationMessages.AttachmentFileEmpty)
+            .GreaterThan(0).WithLocalizedMessage(ErrorCodes.ValidationAttachmentFileEmpty)
             .LessThanOrEqualTo(TaskValidationConstants.MaxAttachmentFileSize)
-            .WithMessage(ValidationMessages.AttachmentFileSizeMaxBytes);
+            .WithLocalizedMessage(ErrorCodes.ValidationAttachmentFileSizeMaxBytes, TaskValidationConstants.MaxAttachmentFileSize);
     }
 
     private static bool HasAllowedExtension(string? originalFileName)

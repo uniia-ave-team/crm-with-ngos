@@ -1,0 +1,945 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="str00000" xml:space="preserve">
+    <value>Під час обробки вашого запиту сталася неочікувана помилка. Будь ласка, спробуйте пізніше.</value>
+    <comment>UnexpectedServerError: HTTP 500 fallback detail in production.</comment>
+  </data>
+  <data name="str00001" xml:space="preserve">
+    <value>Сутність &apos;{0}&apos; не знайдено.</value>
+    <comment>EntityNotFound: {0} = EntityType</comment>
+  </data>
+  <data name="str00002" xml:space="preserve">
+    <value>Сутність &apos;{0}&apos; із ключем &apos;{1}&apos; не знайдено.</value>
+    <comment>EntityNotFoundByKey: {0} = EntityType, {1} = Key</comment>
+  </data>
+  <data name="str00003" xml:space="preserve">
+    <value>Одну або кілька сутностей типу &apos;{0}&apos; не знайдено.</value>
+    <comment>EntitiesNotFound: {0} = EntityType</comment>
+  </data>
+  <data name="str00004" xml:space="preserve">
+    <value>Сутності типу &apos;{0}&apos; із ключами [{1}] не знайдено.</value>
+    <comment>EntitiesNotFoundByKeys: {0} = EntityType, {1} = FormattedKeys</comment>
+  </data>
+  <data name="str00005" xml:space="preserve">
+    <value>Поле &apos;{0}&apos; для сутності &apos;{1}&apos; не знайдено або воно порожнє.</value>
+    <comment>EntityFieldNotFound: {0} = FieldName, {1} = EntityType</comment>
+  </data>
+  <data name="str00006" xml:space="preserve">
+    <value>Сутність &apos;{0}&apos; уже існує.</value>
+    <comment>EntityAlreadyExists: {0} = EntityType</comment>
+  </data>
+  <data name="str00007" xml:space="preserve">
+    <value>Сутність &apos;{0}&apos; із ключем &apos;{1}&apos; уже існує.</value>
+    <comment>EntityAlreadyExistsByKey: {0} = EntityType, {1} = Key</comment>
+  </data>
+  <data name="str00008" xml:space="preserve">
+    <value>Ресурс із таким самим унікальним значенням уже існує.</value>
+    <comment>DatabaseUniqueViolation: PostgreSQL 23505 unique constraint conflict.</comment>
+  </data>
+  <data name="str00009" xml:space="preserve">
+    <value>Не вдалося виконати операцію, оскільки повʼязаний або залежний ресурс не існує чи досі використовується.</value>
+    <comment>DatabaseForeignKeyViolation: PostgreSQL 23503 foreign key constraint conflict.</comment>
+  </data>
+  <data name="str00010" xml:space="preserve">
+    <value>Ресурс було одночасно змінено або видалено.</value>
+    <comment>DatabaseConcurrencyConflict: EF Core optimistic concurrency conflict.</comment>
+  </data>
+  <data name="str00011" xml:space="preserve">
+    <value>Дата завершення не може бути ранішою за дату початку.</value>
+    <comment>InvalidDateRange: Inverted start/end date range.</comment>
+  </data>
+  <data name="str00012" xml:space="preserve">
+    <value>Час завершення вікна технічного обслуговування має бути строго пізнішим за час початку.</value>
+    <comment>InvalidMaintenanceWindow: Maintenance notice end &lt;= start.</comment>
+  </data>
+  <data name="str00013" xml:space="preserve">
+    <value>Повідомлення про технічне обслуговування не може бути порожнім.</value>
+    <comment>MaintenanceNoticeMessageEmpty: Blank maintenance notice message.</comment>
+  </data>
+  <data name="str00014" xml:space="preserve">
+    <value>Значення порядку відображення мають бути безперервними й послідовними, починаючи з 0 без пропусків.</value>
+    <comment>NonSequentialOrder: Generic non-sequential display order.</comment>
+  </data>
+  <data name="str00015" xml:space="preserve">
+    <value>Дублювання значення порядку відображення &apos;{0}&apos; не допускається.</value>
+    <comment>DuplicateDisplayOrderValue: {0} = Order</comment>
+  </data>
+  <data name="str00016" xml:space="preserve">
+    <value>Неможливо перевищити максимальний ліміт послідовного порядку відображення у {0} елементів.</value>
+    <comment>SequentialOrderLimitExceeded: {0} = MaxItems</comment>
+  </data>
+  <data name="str00017" xml:space="preserve">
+    <value>Значення &apos;{0}&apos; є некоректним.</value>
+    <comment>InvalidModelValue: {0} = RawValue (UtcDateTimeModelBinder)</comment>
+  </data>
+  <data name="str00018" xml:space="preserve">
+    <value>Очікувався рядковий JSON-токен для DateTime.</value>
+    <comment>ExpectedJsonStringDateTime: UtcDateTimeJsonConverter non-string token.</comment>
+  </data>
+  <data name="str00019" xml:space="preserve">
+    <value>Значення &apos;{0}&apos; не є коректною датою та часом (DateTime).</value>
+    <comment>InvalidDateTimeValue: {0} = RawValue (UtcDateTimeJsonConverter)</comment>
+  </data>
+  <data name="str00020" xml:space="preserve">
+    <value>Невірна електронна пошта або пароль.</value>
+    <comment>InvalidEmailOrPassword: Failed login credentials.</comment>
+  </data>
+  <data name="str00021" xml:space="preserve">
+    <value>Недійсний або прострочений токен оновлення.</value>
+    <comment>InvalidOrExpiredRefreshToken: Refresh token rejected.</comment>
+  </data>
+  <data name="str00022" xml:space="preserve">
+    <value>Недійсний токен доступу.</value>
+    <comment>InvalidAccessToken: Access token rejected during refresh.</comment>
+  </data>
+  <data name="str00023" xml:space="preserve">
+    <value>Некоректні твердження (claims) токена.</value>
+    <comment>InvalidTokenClaims: Missing/invalid user ID claim during refresh.</comment>
+  </data>
+  <data name="str00024" xml:space="preserve">
+    <value>Акаунт користувача вимкнено.</value>
+    <comment>UserAccountDeactivated: Deactivated user account.</comment>
+  </data>
+  <data name="str00025" xml:space="preserve">
+    <value>Ідентифікатор користувача відсутній або недійсний у поточному контексті безпеки.</value>
+    <comment>MissingUserIdSecurityContext: CurrentUserService missing sub/nameidentifier claim.</comment>
+  </data>
+  <data name="str00026" xml:space="preserve">
+    <value>Недійсний або прострочений токен запрошення.</value>
+    <comment>InvalidOrExpiredInvitationToken: Invitation token rejected or already consumed.</comment>
+  </data>
+  <data name="str00027" xml:space="preserve">
+    <value>Ідентифікатор організації в токені запрошення не збігається з активною організацією.</value>
+    <comment>InvitationTokenNgoMismatch: Invitation token NGO mismatch.</comment>
+  </data>
+  <data name="str00028" xml:space="preserve">
+    <value>Недійсний або прострочений токен скидання пароля.</value>
+    <comment>InvalidOrExpiredPasswordResetToken: Password reset token invalid, revoked, or expired.</comment>
+  </data>
+  <data name="str00029" xml:space="preserve">
+    <value>Користувач не може активувати власний акаунт.</value>
+    <comment>CannotActivateOwnAccount: Self-activation guard.</comment>
+  </data>
+  <data name="str00030" xml:space="preserve">
+    <value>Користувач не може деактивувати власний акаунт.</value>
+    <comment>CannotDeactivateOwnAccount: Self-deactivation guard.</comment>
+  </data>
+  <data name="str00031" xml:space="preserve">
+    <value>Неможливо деактивувати користувача, оскільки це останній адміністратор системи.</value>
+    <comment>CannotDeactivateLastAdmin: Last admin deactivation guard.</comment>
+  </data>
+  <data name="str00032" xml:space="preserve">
+    <value>Неможливо видалити користувача, оскільки це останній адміністратор системи.</value>
+    <comment>CannotDeleteLastAdmin: Last admin deletion guard.</comment>
+  </data>
+  <data name="str00033" xml:space="preserve">
+    <value>Неможливо зняти роль адміністратора з останнього активного адміністратора.</value>
+    <comment>CannotRemoveLastAdminRole: Last admin role removal guard.</comment>
+  </data>
+  <data name="str00034" xml:space="preserve">
+    <value>Операція з користувачем &apos;{0}&apos; завершилася помилкою: {1}</value>
+    <comment>UserOperationFailed: {0} = UserOperation, {1} = ErrorDetails</comment>
+  </data>
+  <data name="str00035" xml:space="preserve">
+    <value>Дозвіл &apos;{0}&apos; не існує в системі.</value>
+    <comment>PermissionDoesNotExist: {0} = ClaimValue</comment>
+  </data>
+  <data name="str00036" xml:space="preserve">
+    <value>Зміна прав доступу для ролі адміністратора суворо заборонена.</value>
+    <comment>AdminRoleClaimsModificationProhibited: System Admin role claims guard.</comment>
+  </data>
+  <data name="str00037" xml:space="preserve">
+    <value>Системну роль &apos;{0}&apos; не можна змінювати.</value>
+    <comment>SystemRoleCannotBeModified: {0} = RoleName</comment>
+  </data>
+  <data name="str00038" xml:space="preserve">
+    <value>Системну роль &apos;{0}&apos; не можна видаляти.</value>
+    <comment>SystemRoleCannotBeDeleted: {0} = RoleName</comment>
+  </data>
+  <data name="str00039" xml:space="preserve">
+    <value>Неможливо видалити роль &apos;{0}&apos;, оскільки її призначено {1} користувачам.</value>
+    <comment>RoleCannotBeDeletedAssignedUsers: {0} = RoleName, {1} = UserCount</comment>
+  </data>
+  <data name="str00040" xml:space="preserve">
+    <value>Шаблон таблиці з ID &apos;{0}&apos; не можна змінити або видалити, оскільки це системний шаблон.</value>
+    <comment>CannotModifySystemPreset: {0} = TemplateId</comment>
+  </data>
+  <data name="str00041" xml:space="preserve">
+    <value>Назва поля шаблону не може бути порожньою.</value>
+    <comment>TemplateFieldNameEmpty: TemplateFieldDefinition empty name.</comment>
+  </data>
+  <data name="str00042" xml:space="preserve">
+    <value>Схема полів має містити принаймні одне поле.</value>
+    <comment>FieldSchemaEmpty: Empty field schema guard.</comment>
+  </data>
+  <data name="str00043" xml:space="preserve">
+    <value>Схема полів не може містити однакові значення порядку відображення (Order).</value>
+    <comment>DuplicateFieldOrder: DuplicateFieldOrderException.</comment>
+  </data>
+  <data name="str00044" xml:space="preserve">
+    <value>Значення порядку відображення у схемі полів мають бути безперервними та послідовними без пропусків.</value>
+    <comment>NonSequentialFieldOrder: NonSequentialFieldOrderException.</comment>
+  </data>
+  <data name="str00045" xml:space="preserve">
+    <value>Дублювання ID поля &apos;{0}&apos; у запиті на оновлення.</value>
+    <comment>DuplicateFieldIdInUpdate: {0} = FieldId</comment>
+  </data>
+  <data name="str00046" xml:space="preserve">
+    <value>Дані містять невідомі поля: &apos;{0}&apos;.</value>
+    <comment>PayloadUnknownFields: {0} = JoinedFieldKeys</comment>
+  </data>
+  <data name="str00047" xml:space="preserve">
+    <value>Поле &apos;{0}&apos; є обовʼязковим.</value>
+    <comment>PayloadFieldRequired: {0} = FieldKey</comment>
+  </data>
+  <data name="str00048" xml:space="preserve">
+    <value>Поле &apos;{0}&apos; є обовʼязковим і не може дорівнювати null.</value>
+    <comment>PayloadFieldRequiredNotNull: {0} = FieldKey</comment>
+  </data>
+  <data name="str00049" xml:space="preserve">
+    <value>Поле &apos;{0}&apos; має некоректний тип значення. Очікувалося &apos;String&apos;, але отримано &apos;{1}&apos;.</value>
+    <comment>PayloadFieldInvalidValueType: {0} = FieldKey, {1} = JsonValueKind</comment>
+  </data>
+  <data name="str00050" xml:space="preserve">
+    <value>Вказані сусідні записи більше не є суміжними. Оновіть сторінку та спробуйте ще раз.</value>
+    <comment>NeighborsNoLongerAdjacent: CustomRecordPositionService stale neighbors.</comment>
+  </data>
+  <data name="str00051" xml:space="preserve">
+    <value>Вказаний попередній запис більше не є останнім у таблиці. Оновіть сторінку та спробуйте ще раз.</value>
+    <comment>PreviousRecordNoLongerLast: CustomRecordPositionService stale tail.</comment>
+  </data>
+  <data name="str00052" xml:space="preserve">
+    <value>Вказаний наступний запис більше не є першим у таблиці. Оновіть сторінку та спробуйте ще раз.</value>
+    <comment>NextRecordNoLongerFirst: CustomRecordPositionService stale head.</comment>
+  </data>
+  <data name="str00053" xml:space="preserve">
+    <value>ID попереднього запису не може бути порожнім GUID.</value>
+    <comment>PreviousRecordIdEmptyGuid: Empty PreviousRecordId.</comment>
+  </data>
+  <data name="str00054" xml:space="preserve">
+    <value>ID наступного запису не може бути порожнім GUID.</value>
+    <comment>NextRecordIdEmptyGuid: Empty NextRecordId.</comment>
+  </data>
+  <data name="str00055" xml:space="preserve">
+    <value>ID попереднього та наступного записів не можуть збігатися.</value>
+    <comment>PreviousAndNextRecordIdsSame: Identical previous and next neighbor IDs.</comment>
+  </data>
+  <data name="str00056" xml:space="preserve">
+    <value>Запис не може посилатися сам на себе як на сусідній запис.</value>
+    <comment>RecordCannotReferenceSelfAsNeighbor: CustomRecordPositionService self-reference.</comment>
+  </data>
+  <data name="str00057" xml:space="preserve">
+    <value>Користувач &apos;{0}&apos; не має дозволу &apos;{1}&apos; у проєкті &apos;{2}&apos;.</value>
+    <comment>ProjectPermissionDenied: {0} = UserId, {1} = ProjectClaim, {2} = ProjectId</comment>
+  </data>
+  <data name="str00058" xml:space="preserve">
+    <value>Користувача з ID &apos;{0}&apos; не можна призначити до проєкту: {1}</value>
+    <comment>CannotAssignUserToProject: {0} = UserId, {1} = Reason</comment>
+  </data>
+  <data name="str00059" xml:space="preserve">
+    <value>Користувача з ID &apos;{0}&apos; не можна призначити до завдання: {1}</value>
+    <comment>CannotAssignUserToTask: {0} = UserId, {1} = Reason</comment>
+  </data>
+  <data name="str00060" xml:space="preserve">
+    <value>Користувач не має доступу до приватного проєкту &apos;{0}&apos;.</value>
+    <comment>NoPrivateProjectAccess: {0} = ProjectId</comment>
+  </data>
+  <data name="str00061" xml:space="preserve">
+    <value>Тему з ID &apos;{0}&apos; неможливо видалити, оскільки вона все ще містить завдання.</value>
+    <comment>CannotDeleteTopicWithTasks: {0} = TopicId</comment>
+  </data>
+  <data name="str00062" xml:space="preserve">
+    <value>Значення порядку відображення тем мають бути безперервними й послідовними, починаючи з 0 без пропусків.</value>
+    <comment>NonSequentialTopicOrder: Non-sequential topic order.</comment>
+  </data>
+  <data name="str00063" xml:space="preserve">
+    <value>Неможливо видалити або понизити останнього менеджера проєкту &apos;{0}&apos;.</value>
+    <comment>CannotRemoveLastProjectManager: {0} = ProjectId</comment>
+  </data>
+  <data name="str00064" xml:space="preserve">
+    <value>Неможливо деактивувати або видалити користувача &apos;{0}&apos;, оскільки він є єдиним активним менеджером у {1} проєкті(ах). Передайте керування проєктами перед продовженням.</value>
+    <comment>CannotDeactivateOrDeleteSoleProjectManager: {0} = UserId, {1} = ProjectCount</comment>
+  </data>
+  <data name="str00065" xml:space="preserve">
+    <value>Видалити цей коментар може лише його автор або менеджер проєкту.</value>
+    <comment>CommentDeleteForbidden: Task comment delete authorization.</comment>
+  </data>
+  <data name="str00066" xml:space="preserve">
+    <value>Редагувати цей коментар може лише його автор.</value>
+    <comment>CommentUpdateForbidden: Task comment update authorization.</comment>
+  </data>
+  <data name="str00067" xml:space="preserve">
+    <value>URL зовнішнього посилання не може бути порожнім.</value>
+    <comment>ExternalLinkUrlEmpty: TaskExternalLink empty URL.</comment>
+  </data>
+  <data name="str00068" xml:space="preserve">
+    <value>Завдання не може містити більше ніж {0} вкладень.</value>
+    <comment>TaskAttachmentLimitExceeded: {0} = MaxAttachments</comment>
+  </data>
+  <data name="str00069" xml:space="preserve">
+    <value>Загальний розмір вкладень для завдання не може перевищувати {0} байтів.</value>
+    <comment>TaskTotalAttachmentSizeExceeded: {0} = MaxTotalBytes</comment>
+  </data>
+  <data name="str00070" xml:space="preserve">
+    <value>Файл &apos;{0}&apos; не знайдено у папці сховища &apos;{1}&apos;.</value>
+    <comment>StorageFileNotFound: {0} = FileName, {1} = FolderName</comment>
+  </data>
+  <data name="str00071" xml:space="preserve">
+    <value>Перевищено квоту сховища файлів у {0} байтів. Видаліть невикористовувані файли або зверніться до адміністратора.</value>
+    <comment>StorageQuotaExceeded: {0} = MaxTotalBytes</comment>
+  </data>
+  <data name="str00072" xml:space="preserve">
+    <value>Вміст файлу не відповідає підтримуваному формату зображення.</value>
+    <comment>UnsupportedImageFormat: LocalFileStorageService image validation.</comment>
+  </data>
+  <data name="str00073" xml:space="preserve">
+    <value>Вказаний ідентифікатор файлу є зовнішнім URL або некоректним, а не локально збереженим файлом.</value>
+    <comment>InvalidLocalFileIdentifier: LocalFileStorageService external URL guard.</comment>
+  </data>
+  <data name="str00074" xml:space="preserve">
+    <value>Виявлено спробу обходу шляху (path traversal) у назві файлу.</value>
+    <comment>PathTraversalInFileName: LocalFileStorageService file name traversal guard.</comment>
+  </data>
+  <data name="str00075" xml:space="preserve">
+    <value>Виявлено спробу обходу шляху (path traversal) у назві папки.</value>
+    <comment>PathTraversalInFolderName: LocalFileStorageService folder name traversal guard.</comment>
+  </data>
+  <data name="str00076" xml:space="preserve">
+    <value>Потік файлу не може бути порожнім.</value>
+    <comment>FileStreamEmpty: Empty upload stream.</comment>
+  </data>
+  <data name="str00077" xml:space="preserve">
+    <value>Оригінальна назва файлу є обовʼязковою.</value>
+    <comment>OriginalFileNameRequired: Missing original file name.</comment>
+  </data>
+  <data name="str00078" xml:space="preserve">
+    <value>Сталася невідома помилка.</value>
+    <comment>IdentityDefaultError: IdentityErrorDescriber.DefaultError</comment>
+  </data>
+  <data name="str00079" xml:space="preserve">
+    <value>Помилка оптимістичного блокування: обʼєкт було змінено.</value>
+    <comment>IdentityConcurrencyFailure: IdentityErrorDescriber.ConcurrencyFailure</comment>
+  </data>
+  <data name="str00080" xml:space="preserve">
+    <value>Невірний пароль.</value>
+    <comment>IdentityPasswordMismatch: IdentityErrorDescriber.PasswordMismatch</comment>
+  </data>
+  <data name="str00081" xml:space="preserve">
+    <value>Недійсний токен.</value>
+    <comment>IdentityInvalidToken: IdentityErrorDescriber.InvalidToken</comment>
+  </data>
+  <data name="str00082" xml:space="preserve">
+    <value>Користувач із таким логіном уже існує.</value>
+    <comment>IdentityLoginAlreadyAssociated: IdentityErrorDescriber.LoginAlreadyAssociated</comment>
+  </data>
+  <data name="str00083" xml:space="preserve">
+    <value>Імʼя користувача &apos;{0}&apos; є некоректним: воно може містити лише літери або цифри.</value>
+    <comment>IdentityInvalidUserName: {0} = UserName</comment>
+  </data>
+  <data name="str00084" xml:space="preserve">
+    <value>Електронна пошта &apos;{0}&apos; є некоректною.</value>
+    <comment>IdentityInvalidEmail: {0} = Email</comment>
+  </data>
+  <data name="str00085" xml:space="preserve">
+    <value>Імʼя користувача &apos;{0}&apos; уже зайняте.</value>
+    <comment>IdentityDuplicateUserName: {0} = UserName</comment>
+  </data>
+  <data name="str00086" xml:space="preserve">
+    <value>Електронна пошта &apos;{0}&apos; уже використовується.</value>
+    <comment>IdentityDuplicateEmail: {0} = Email</comment>
+  </data>
+  <data name="str00087" xml:space="preserve">
+    <value>Назва ролі &apos;{0}&apos; є некоректною.</value>
+    <comment>IdentityInvalidRoleName: {0} = RoleName</comment>
+  </data>
+  <data name="str00088" xml:space="preserve">
+    <value>Назва ролі &apos;{0}&apos; уже зайнята.</value>
+    <comment>IdentityDuplicateRoleName: {0} = RoleName</comment>
+  </data>
+  <data name="str00089" xml:space="preserve">
+    <value>У користувача вже встановлено пароль.</value>
+    <comment>IdentityUserAlreadyHasPassword: IdentityErrorDescriber.UserAlreadyHasPassword</comment>
+  </data>
+  <data name="str00090" xml:space="preserve">
+    <value>Блокування акаунта не ввімкнено для цього користувача.</value>
+    <comment>IdentityUserLockoutNotEnabled: IdentityErrorDescriber.UserLockoutNotEnabled</comment>
+  </data>
+  <data name="str00091" xml:space="preserve">
+    <value>Користувач уже має роль &apos;{0}&apos;.</value>
+    <comment>IdentityUserAlreadyInRole: {0} = RoleName</comment>
+  </data>
+  <data name="str00092" xml:space="preserve">
+    <value>Користувач не має ролі &apos;{0}&apos;.</value>
+    <comment>IdentityUserNotInRole: {0} = RoleName</comment>
+  </data>
+  <data name="str00093" xml:space="preserve">
+    <value>Пароль має містити щонайменше {0} символів.</value>
+    <comment>IdentityPasswordTooShort: {0} = Length</comment>
+  </data>
+  <data name="str00094" xml:space="preserve">
+    <value>Пароль має містити принаймні один неалфавітно-цифровий символ.</value>
+    <comment>IdentityPasswordRequiresNonAlphanumeric: IdentityErrorDescriber.PasswordRequiresNonAlphanumeric</comment>
+  </data>
+  <data name="str00095" xml:space="preserve">
+    <value>Пароль має містити принаймні одну цифру (&apos;0&apos;-&apos;9&apos;).</value>
+    <comment>IdentityPasswordRequiresDigit: IdentityErrorDescriber.PasswordRequiresDigit</comment>
+  </data>
+  <data name="str00096" xml:space="preserve">
+    <value>Пароль має містити принаймні одну малу латинську літеру (&apos;a&apos;-&apos;z&apos;).</value>
+    <comment>IdentityPasswordRequiresLower: IdentityErrorDescriber.PasswordRequiresLower</comment>
+  </data>
+  <data name="str00097" xml:space="preserve">
+    <value>Пароль має містити принаймні одну велику латинську літеру (&apos;A&apos;-&apos;Z&apos;).</value>
+    <comment>IdentityPasswordRequiresUpper: IdentityErrorDescriber.PasswordRequiresUpper</comment>
+  </data>
+  <data name="str00098" xml:space="preserve">
+    <value>Пароль має містити щонайменше {0} різних символів.</value>
+    <comment>IdentityPasswordRequiresUniqueChars: {0} = UniqueChars</comment>
+  </data>
+  <data name="str00099" xml:space="preserve">
+    <value>Ідентифікатор є обовʼязковим.</value>
+    <comment>ValidationIdentifierRequired: ValidationBehavior IHasEntityId.</comment>
+  </data>
+  <data name="str00100" xml:space="preserve">
+    <value>Значення не може містити нульові символи (null).</value>
+    <comment>ValidationNullCharacterNotAllowed: Common NUL character guard.</comment>
+  </data>
+  <data name="str00101" xml:space="preserve">
+    <value>Неприпустиме розширення файлу. Дозволені розширення: {0}.</value>
+    <comment>ValidationAllowedImageExtensions: {0} = AllowedExtensionsList</comment>
+  </data>
+  <data name="str00102" xml:space="preserve">
+    <value>Потік файлу не може дорівнювати null.</value>
+    <comment>ValidationFileStreamNull: Upload stream null.</comment>
+  </data>
+  <data name="str00103" xml:space="preserve">
+    <value>Номер сторінки має бути не меншим за {0}.</value>
+    <comment>ValidationPageNumberMin: {0} = MinPageNumber</comment>
+  </data>
+  <data name="str00104" xml:space="preserve">
+    <value>Розмір сторінки має бути в межах від {0} до {1}.</value>
+    <comment>ValidationPageSizeRange: {0} = MinPageSize, {1} = MaxPageSize</comment>
+  </data>
+  <data name="str00105" xml:space="preserve">
+    <value>Поле сортування не може перевищувати {0} символів.</value>
+    <comment>ValidationOrderByMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00106" xml:space="preserve">
+    <value>Напрямок сортування має бути &apos;{0}&apos; або &apos;{1}&apos;.</value>
+    <comment>ValidationSortOrderInvalid: {0} = Ascending, {1} = Descending</comment>
+  </data>
+  <data name="str00107" xml:space="preserve">
+    <value>Пошуковий запит не може перевищувати {0} символів.</value>
+    <comment>ValidationSearchTermMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00108" xml:space="preserve">
+    <value>Пошуковий запит має містити щонайменше {0} символів.</value>
+    <comment>ValidationSearchTermMinLength: {0} = MinLength</comment>
+  </data>
+  <data name="str00109" xml:space="preserve">
+    <value>Параметр OrderBy має бути одним із таких значень: {0}.</value>
+    <comment>ValidationOrderByAllowedValues: {0} = AllowedFields</comment>
+  </data>
+  <data name="str00110" xml:space="preserve">
+    <value>Назва поля є обовʼязковою.</value>
+    <comment>ValidationFieldNameRequired: FieldValidationRules name required.</comment>
+  </data>
+  <data name="str00111" xml:space="preserve">
+    <value>Назва поля не може перевищувати {0} символів.</value>
+    <comment>ValidationFieldNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00112" xml:space="preserve">
+    <value>Колекція полів не може дорівнювати null.</value>
+    <comment>ValidationFieldCollectionNull: FieldListValidator.</comment>
+  </data>
+  <data name="str00113" xml:space="preserve">
+    <value>Елемент поля не може дорівнювати null.</value>
+    <comment>ValidationFieldItemNull: FieldListValidator.</comment>
+  </data>
+  <data name="str00114" xml:space="preserve">
+    <value>Схема не може містити більше ніж {0} полів.</value>
+    <comment>ValidationSchemaMaxFields: {0} = MaxFields</comment>
+  </data>
+  <data name="str00115" xml:space="preserve">
+    <value>Значення порядку відображення полів мають бути унікальними в межах схеми.</value>
+    <comment>ValidationFieldOrdersUnique: FieldListValidator.</comment>
+  </data>
+  <data name="str00116" xml:space="preserve">
+    <value>Значення порядку відображення полів мають утворювати безперервну послідовність, починаючи з 0.</value>
+    <comment>ValidationFieldOrdersSequential: FieldListValidator.</comment>
+  </data>
+  <data name="str00117" xml:space="preserve">
+    <value>ID поля не може бути порожнім GUID, якщо воно вказане.</value>
+    <comment>ValidationFieldIdEmptyGuid: IdentifiableFieldListValidator.</comment>
+  </data>
+  <data name="str00118" xml:space="preserve">
+    <value>ID полів мають бути унікальними в межах схеми.</value>
+    <comment>ValidationFieldIdsUnique: IdentifiableFieldListValidator.</comment>
+  </data>
+  <data name="str00119" xml:space="preserve">
+    <value>Потрібно вказати принаймні одне поле.</value>
+    <comment>ValidationAtLeastOneFieldRequired: Table/template schema non-empty.</comment>
+  </data>
+  <data name="str00120" xml:space="preserve">
+    <value>ID таблиці є обовʼязковим.</value>
+    <comment>ValidationTableIdRequired: CustomTable and CustomRecord validators.</comment>
+  </data>
+  <data name="str00121" xml:space="preserve">
+    <value>Назва таблиці є обовʼязковою.</value>
+    <comment>ValidationTableNameRequired: CustomTable name required.</comment>
+  </data>
+  <data name="str00122" xml:space="preserve">
+    <value>Назва таблиці не може перевищувати {0} символів.</value>
+    <comment>ValidationTableNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00123" xml:space="preserve">
+    <value>Опис не може перевищувати {0} символів.</value>
+    <comment>ValidationDescriptionMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00124" xml:space="preserve">
+    <value>ID вихідного шаблону є обовʼязковим.</value>
+    <comment>ValidationSourceTemplateIdRequired: CreateCustomTableFromTemplateCommandValidator.</comment>
+  </data>
+  <data name="str00125" xml:space="preserve">
+    <value>ID шаблону є обовʼязковим.</value>
+    <comment>ValidationTemplateIdRequired: UpdateTableTemplateCommandValidator.</comment>
+  </data>
+  <data name="str00126" xml:space="preserve">
+    <value>Назва шаблону є обовʼязковою.</value>
+    <comment>ValidationTemplateNameRequired: TableTemplate name required.</comment>
+  </data>
+  <data name="str00127" xml:space="preserve">
+    <value>Назва шаблону не може перевищувати {0} символів.</value>
+    <comment>ValidationTemplateNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00128" xml:space="preserve">
+    <value>ID користувацького запису є обовʼязковим.</value>
+    <comment>ValidationCustomRecordIdRequired: CustomRecord validators.</comment>
+  </data>
+  <data name="str00129" xml:space="preserve">
+    <value>Дані запису є обовʼязковими.</value>
+    <comment>ValidationRecordDataPayloadRequired: CustomRecordDataValidationExtensions.</comment>
+  </data>
+  <data name="str00130" xml:space="preserve">
+    <value>Дані запису не можуть містити більше ніж {0} полів.</value>
+    <comment>ValidationRecordDataMaxFields: {0} = MaxFields</comment>
+  </data>
+  <data name="str00131" xml:space="preserve">
+    <value>Рядкові значення даних запису не можуть перевищувати {0} символів.</value>
+    <comment>ValidationRecordDataMaxStringLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00132" xml:space="preserve">
+    <value>ID попереднього запису не може посилатися на сам запис.</value>
+    <comment>ValidationPreviousRecordSelfReference: CustomRecordPlacementValidationExtensions.</comment>
+  </data>
+  <data name="str00133" xml:space="preserve">
+    <value>ID наступного запису не може посилатися на сам запис.</value>
+    <comment>ValidationNextRecordSelfReference: CustomRecordPlacementValidationExtensions.</comment>
+  </data>
+  <data name="str00134" xml:space="preserve">
+    <value>Назва організації є обовʼязковою.</value>
+    <comment>ValidationNgoNameRequired: NGO validators.</comment>
+  </data>
+  <data name="str00135" xml:space="preserve">
+    <value>Назва організації не може перевищувати {0} символів.</value>
+    <comment>ValidationNgoNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00136" xml:space="preserve">
+    <value>ID зображення сторінки входу є обовʼязковим.</value>
+    <comment>ValidationLoginPageImageIdRequired: LoginPageImage validators.</comment>
+  </data>
+  <data name="str00137" xml:space="preserve">
+    <value>ID ролі є обовʼязковим.</value>
+    <comment>ValidationRoleIdRequired: Role validators.</comment>
+  </data>
+  <data name="str00138" xml:space="preserve">
+    <value>Назва ролі є обовʼязковою.</value>
+    <comment>ValidationRoleNameRequired: Role name required.</comment>
+  </data>
+  <data name="str00139" xml:space="preserve">
+    <value>Назва ролі не може перевищувати {0} символів.</value>
+    <comment>ValidationRoleNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00140" xml:space="preserve">
+    <value>Назва-фемінітив не може бути порожньою або складатися лише з пробілів, якщо вона вказана.</value>
+    <comment>ValidationFeminitiveNameNotBlank: Role feminitive name.</comment>
+  </data>
+  <data name="str00141" xml:space="preserve">
+    <value>Назва-фемінітив не може перевищувати {0} символів.</value>
+    <comment>ValidationFeminitiveNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00142" xml:space="preserve">
+    <value>Назва у множині не може бути порожньою або складатися лише з пробілів, якщо вона вказана.</value>
+    <comment>ValidationPluralNameNotBlank: Role plural name.</comment>
+  </data>
+  <data name="str00143" xml:space="preserve">
+    <value>Назва у множині не може перевищувати {0} символів.</value>
+    <comment>ValidationPluralNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00144" xml:space="preserve">
+    <value>Значення права доступу (claim) є обовʼязковим.</value>
+    <comment>ValidationClaimValueRequired: Role claim validators.</comment>
+  </data>
+  <data name="str00145" xml:space="preserve">
+    <value>Вказане право доступу не існує в системі.</value>
+    <comment>ValidationClaimDoesNotExist: Role claim validators.</comment>
+  </data>
+  <data name="str00146" xml:space="preserve">
+    <value>ID користувача є обовʼязковим.</value>
+    <comment>ValidationUserIdRequired: User/Project/Task validators.</comment>
+  </data>
+  <data name="str00147" xml:space="preserve">
+    <value>ID користувача CreatedBy не може бути порожнім.</value>
+    <comment>ValidationCreatedByUserIdNotEmpty: Optional CreatedBy filter.</comment>
+  </data>
+  <data name="str00148" xml:space="preserve">
+    <value>Імʼя є обовʼязковим.</value>
+    <comment>ValidationFirstNameRequired: User FirstName required.</comment>
+  </data>
+  <data name="str00149" xml:space="preserve">
+    <value>Імʼя не може перевищувати {0} символів.</value>
+    <comment>ValidationFirstNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00150" xml:space="preserve">
+    <value>Прізвище є обовʼязковим.</value>
+    <comment>ValidationLastNameRequired: User LastName required.</comment>
+  </data>
+  <data name="str00151" xml:space="preserve">
+    <value>Прізвище не може перевищувати {0} символів.</value>
+    <comment>ValidationLastNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00152" xml:space="preserve">
+    <value>По батькові не може перевищувати {0} символів.</value>
+    <comment>ValidationPatronymicMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00153" xml:space="preserve">
+    <value>Номер телефону не може перевищувати {0} символів.</value>
+    <comment>ValidationPhoneNumberMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00154" xml:space="preserve">
+    <value>Назва країни не може перевищувати {0} символів.</value>
+    <comment>ValidationCountryMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00155" xml:space="preserve">
+    <value>Екстрений контакт не може перевищувати {0} символів.</value>
+    <comment>ValidationEmergencyContactMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00156" xml:space="preserve">
+    <value>Мова інтерфейсу не може перевищувати {0} символів.</value>
+    <comment>ValidationPreferredLanguageMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00157" xml:space="preserve">
+    <value>Займенники не можуть перевищувати {0} символів.</value>
+    <comment>ValidationPronounsMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00158" xml:space="preserve">
+    <value>Некоректне значення категорії займенників.</value>
+    <comment>ValidationInvalidPronounCategory: UpdateUserProfileCommandValidator.</comment>
+  </data>
+  <data name="str00159" xml:space="preserve">
+    <value>Адреса електронної пошти є обовʼязковою.</value>
+    <comment>ValidationEmailRequired: User email required.</comment>
+  </data>
+  <data name="str00160" xml:space="preserve">
+    <value>Потрібна коректна адреса електронної пошти.</value>
+    <comment>ValidationEmailInvalid: User email format.</comment>
+  </data>
+  <data name="str00161" xml:space="preserve">
+    <value>Адреса електронної пошти не може перевищувати {0} символів.</value>
+    <comment>ValidationEmailMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00162" xml:space="preserve">
+    <value>Пароль є обовʼязковим.</value>
+    <comment>ValidationPasswordRequired: Password required.</comment>
+  </data>
+  <data name="str00163" xml:space="preserve">
+    <value>Поточний пароль є обовʼязковим.</value>
+    <comment>ValidationCurrentPasswordRequired: UpdatePasswordCommandValidator.</comment>
+  </data>
+  <data name="str00164" xml:space="preserve">
+    <value>Підтвердження пароля є обовʼязковим.</value>
+    <comment>ValidationConfirmPasswordRequired: ConfirmPassword required.</comment>
+  </data>
+  <data name="str00165" xml:space="preserve">
+    <value>Паролі не збігаються.</value>
+    <comment>ValidationPasswordsDoNotMatch: ConfirmPassword mismatch.</comment>
+  </data>
+  <data name="str00166" xml:space="preserve">
+    <value>Новий пароль має відрізнятися від поточного пароля.</value>
+    <comment>ValidationNewPasswordMustDiffer: UpdatePasswordCommandValidator.</comment>
+  </data>
+  <data name="str00167" xml:space="preserve">
+    <value>Пароль має містити щонайменше {0} символів.</value>
+    <comment>ValidationPasswordMinLength: {0} = MinLength</comment>
+  </data>
+  <data name="str00168" xml:space="preserve">
+    <value>Пароль не може перевищувати {0} символів.</value>
+    <comment>ValidationPasswordMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00169" xml:space="preserve">
+    <value>Пароль має містити принаймні одну цифру.</value>
+    <comment>ValidationPasswordRequireDigit: Password complexity.</comment>
+  </data>
+  <data name="str00170" xml:space="preserve">
+    <value>Пароль має містити принаймні одну велику літеру.</value>
+    <comment>ValidationPasswordRequireUppercase: Password complexity.</comment>
+  </data>
+  <data name="str00171" xml:space="preserve">
+    <value>Пароль має містити принаймні одну малу літеру.</value>
+    <comment>ValidationPasswordRequireLowercase: Password complexity.</comment>
+  </data>
+  <data name="str00172" xml:space="preserve">
+    <value>Пароль має містити принаймні один неалфавітно-цифровий символ.</value>
+    <comment>ValidationPasswordRequireNonAlphanumeric: Password complexity.</comment>
+  </data>
+  <data name="str00173" xml:space="preserve">
+    <value>Токен реєстрації є обовʼязковим.</value>
+    <comment>ValidationRegistrationTokenRequired: CompleteRegistrationCommandValidator.</comment>
+  </data>
+  <data name="str00174" xml:space="preserve">
+    <value>Токен запрошення є обовʼязковим.</value>
+    <comment>ValidationInvitationTokenRequired: ValidateInvitationTokenQueryValidator.</comment>
+  </data>
+  <data name="str00175" xml:space="preserve">
+    <value>Токен скидання пароля є обовʼязковим.</value>
+    <comment>ValidationPasswordResetTokenRequired: ResetPassword/ValidatePasswordResetToken validators.</comment>
+  </data>
+  <data name="str00176" xml:space="preserve">
+    <value>Токен доступу є обовʼязковим.</value>
+    <comment>ValidationAccessTokenRequired: RefreshTokensCommandValidator.</comment>
+  </data>
+  <data name="str00177" xml:space="preserve">
+    <value>Токен оновлення є обовʼязковим.</value>
+    <comment>ValidationRefreshTokenRequired: RefreshTokens/Logout validators.</comment>
+  </data>
+  <data name="str00178" xml:space="preserve">
+    <value>ID токена дії є обовʼязковим.</value>
+    <comment>ValidationActionTokenIdRequired: RevokeActionTokenCommandValidator.</comment>
+  </data>
+  <data name="str00179" xml:space="preserve">
+    <value>Некоректний тип токена дії.</value>
+    <comment>ValidationInvalidActionTokenType: RevokeActionTokenCommandValidator.</comment>
+  </data>
+  <data name="str00180" xml:space="preserve">
+    <value>Колекція ID ролей не може дорівнювати null.</value>
+    <comment>ValidationRoleIdsCollectionNull: GetUserPermissionsQueryValidator.</comment>
+  </data>
+  <data name="str00181" xml:space="preserve">
+    <value>Потрібно вказати принаймні один ID ролі.</value>
+    <comment>ValidationAtLeastOneRoleIdRequired: InviteUserCommandValidator.</comment>
+  </data>
+  <data name="str00182" xml:space="preserve">
+    <value>Властивість сортування OrderBy &apos;{0}&apos; є некоректною. Дозволені значення: {1}.</value>
+    <comment>ValidationOrderByPropertyInvalidAllowed: {0} = OrderBy, {1} = AllowedList</comment>
+  </data>
+  <data name="str00183" xml:space="preserve">
+    <value>Властивість сортування OrderBy &apos;{0}&apos; є некоректною. Вкажіть стандартне поле сортування користувачів або дійсний ID користувацького поля.</value>
+    <comment>ValidationUsersOrderByInvalid: {0} = OrderBy</comment>
+  </data>
+  <data name="str00184" xml:space="preserve">
+    <value>ID проєкту є обовʼязковим.</value>
+    <comment>ValidationProjectIdRequired: Project/Task validators.</comment>
+  </data>
+  <data name="str00185" xml:space="preserve">
+    <value>ID завдання є обовʼязковим.</value>
+    <comment>ValidationTaskIdRequired: Task validators.</comment>
+  </data>
+  <data name="str00186" xml:space="preserve">
+    <value>ID теми є обовʼязковим.</value>
+    <comment>ValidationTopicIdRequired: Topic/Task validators.</comment>
+  </data>
+  <data name="str00187" xml:space="preserve">
+    <value>ID тегу є обовʼязковим.</value>
+    <comment>ValidationTagIdRequired: Tag/Task validators.</comment>
+  </data>
+  <data name="str00188" xml:space="preserve">
+    <value>ID коментаря є обовʼязковим.</value>
+    <comment>ValidationCommentIdRequired: Task comment validators.</comment>
+  </data>
+  <data name="str00189" xml:space="preserve">
+    <value>ID вкладення є обовʼязковим.</value>
+    <comment>ValidationAttachmentIdRequired: Task attachment validators.</comment>
+  </data>
+  <data name="str00190" xml:space="preserve">
+    <value>Назва проєкту є обовʼязковою.</value>
+    <comment>ValidationProjectTitleRequired: Project title required.</comment>
+  </data>
+  <data name="str00191" xml:space="preserve">
+    <value>Назва проєкту не може перевищувати {0} символів.</value>
+    <comment>ValidationProjectTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00192" xml:space="preserve">
+    <value>Опис проєкту не може перевищувати {0} символів.</value>
+    <comment>ValidationProjectDescriptionMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00193" xml:space="preserve">
+    <value>Назва ролі в проєкті не може перевищувати {0} символів.</value>
+    <comment>ValidationProjectRoleTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00194" xml:space="preserve">
+    <value>Некоректне значення видимості проєкту.</value>
+    <comment>ValidationInvalidProjectVisibility: Project visibility enum.</comment>
+  </data>
+  <data name="str00195" xml:space="preserve">
+    <value>Некоректне значення права доступу до проєкту.</value>
+    <comment>ValidationInvalidProjectClaim: Project claim enum.</comment>
+  </data>
+  <data name="str00196" xml:space="preserve">
+    <value>Назва тегу є обовʼязковою.</value>
+    <comment>ValidationTagTitleRequired: Tag title required.</comment>
+  </data>
+  <data name="str00197" xml:space="preserve">
+    <value>Назва тегу не може перевищувати {0} символів.</value>
+    <comment>ValidationTagTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00198" xml:space="preserve">
+    <value>Назва теми є обовʼязковою.</value>
+    <comment>ValidationTopicTitleRequired: Topic title required.</comment>
+  </data>
+  <data name="str00199" xml:space="preserve">
+    <value>Назва теми не може перевищувати {0} символів.</value>
+    <comment>ValidationTopicTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00200" xml:space="preserve">
+    <value>Назва завдання є обовʼязковою.</value>
+    <comment>ValidationTaskTitleRequired: Task title required.</comment>
+  </data>
+  <data name="str00201" xml:space="preserve">
+    <value>Назва завдання не може перевищувати {0} символів.</value>
+    <comment>ValidationTaskTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00202" xml:space="preserve">
+    <value>Опис завдання не може перевищувати {0} символів.</value>
+    <comment>ValidationTaskDescriptionMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00203" xml:space="preserve">
+    <value>Некоректний статус завдання.</value>
+    <comment>ValidationInvalidTaskStatus: Task status enum.</comment>
+  </data>
+  <data name="str00204" xml:space="preserve">
+    <value>Некоректний пріоритет завдання.</value>
+    <comment>ValidationInvalidTaskPriority: Task priority enum.</comment>
+  </data>
+  <data name="str00205" xml:space="preserve">
+    <value>Дата початку є обовʼязковою.</value>
+    <comment>ValidationStartDateRequired: Project/Task StartDate.</comment>
+  </data>
+  <data name="str00206" xml:space="preserve">
+    <value>Якщо фільтр вказано, його значення має бути &apos;{0}&apos;.</value>
+    <comment>ValidationTaskFilterInvalid: {0} = MineFilterValue</comment>
+  </data>
+  <data name="str00207" xml:space="preserve">
+    <value>Текст коментаря є обовʼязковим.</value>
+    <comment>ValidationCommentContentRequired: Task comment content required.</comment>
+  </data>
+  <data name="str00208" xml:space="preserve">
+    <value>Текст коментаря не може перевищувати {0} символів.</value>
+    <comment>ValidationCommentContentMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00209" xml:space="preserve">
+    <value>Завдання не може містити більше ніж {0} зовнішніх посилань.</value>
+    <comment>ValidationExternalLinksMaxCount: {0} = MaxCount</comment>
+  </data>
+  <data name="str00210" xml:space="preserve">
+    <value>Кожне зовнішнє посилання має містити коректний HTTP або HTTPS URL (до {0} символів) та необовʼязкову назву (до {1} символів).</value>
+    <comment>ValidationExternalLinkInvalid: {0} = MaxUrlLength, {1} = MaxTitleLength</comment>
+  </data>
+  <data name="str00211" xml:space="preserve">
+    <value>Метадані завдання не можуть містити більше ніж {0} властивостей.</value>
+    <comment>ValidationMetadataMaxProperties: {0} = MaxProperties</comment>
+  </data>
+  <data name="str00212" xml:space="preserve">
+    <value>Ключі метаданих завдання не можуть бути порожніми (до {0} символів), а глибина вкладеності не може перевищувати {1}.</value>
+    <comment>ValidationMetadataInvalidStructure: {0} = MaxKeyLength, {1} = MaxDepth</comment>
+  </data>
+  <data name="str00213" xml:space="preserve">
+    <value>Серіалізований розмір метаданих завдання не може перевищувати {0} символів.</value>
+    <comment>ValidationMetadataMaxSerializedChars: {0} = MaxChars</comment>
+  </data>
+  <data name="str00214" xml:space="preserve">
+    <value>Назва файлу є обовʼязковою.</value>
+    <comment>ValidationAttachmentFileNameRequired: Task attachment file name.</comment>
+  </data>
+  <data name="str00215" xml:space="preserve">
+    <value>Назва файлу не може перевищувати {0} символів.</value>
+    <comment>ValidationAttachmentFileNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00216" xml:space="preserve">
+    <value>Тип вмісту (Content-Type) не може перевищувати {0} символів.</value>
+    <comment>ValidationAttachmentContentTypeMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00217" xml:space="preserve">
+    <value>Непідтримуване або заборонене розширення файлу.</value>
+    <comment>ValidationUnsupportedAttachmentExtension: Task attachment extension.</comment>
+  </data>
+  <data name="str00218" xml:space="preserve">
+    <value>Тип вмісту файлу не відповідає дозволеним MIME-типам для завантаженого розширення файлу.</value>
+    <comment>ValidationAttachmentContentTypeMismatch: Task attachment MIME mismatch.</comment>
+  </data>
+  <data name="str00219" xml:space="preserve">
+    <value>Завантажений файл не може бути порожнім.</value>
+    <comment>ValidationAttachmentFileEmpty: Task attachment size &gt; 0.</comment>
+  </data>
+  <data name="str00220" xml:space="preserve">
+    <value>Розмір файлу не може перевищувати {0} байтів.</value>
+    <comment>ValidationAttachmentFileSizeMaxBytes: {0} = MaxBytes</comment>
+  </data>
+</root>

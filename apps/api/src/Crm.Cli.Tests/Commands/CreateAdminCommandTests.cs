@@ -9,6 +9,7 @@ using Crm.Cli.Commands;
 using Crm.Cli.Parsing;
 using Crm.Domain.Entities;
 using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -174,7 +175,9 @@ public class CreateAdminCommandTests
     public async Task ExecuteShouldRollbackAndFailWhenIdentityRejectsCreation()
     {
         var ct = TestContext.Current.CancellationToken;
-        var handler = new StubCreateUserHandler(_ => throw new UserOperationException(UserOperation.Create, "Identity validation failed."));
+        var handler = new StubCreateUserHandler(_ => throw new UserOperationException(
+            UserOperation.Create,
+            new LocalizedMessageList([new LocalizedMessage("Identity validation failed.")])));
 
         var unitOfWork = Substitute.For<IUnitOfWork>();
         var optionService = CreateDefaultOptionService();

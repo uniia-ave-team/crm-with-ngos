@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.LoginPageImages.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.LoginPageImages.Validators;
@@ -14,6 +16,6 @@ public sealed class DeleteLoginPageImageCommandValidator : AbstractValidator<Del
     public DeleteLoginPageImageCommandValidator()
     {
         RuleFor(x => x.Id)
-            .NotEmpty().WithMessage("Login page image ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationLoginPageImageIdRequired);
     }
 }

@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -10,6 +12,7 @@ public sealed class ActivateUserCommandValidator : AbstractValidator<ActivateUse
 {
     public ActivateUserCommandValidator()
     {
-        RuleFor(x => x.UserId).NotEmpty();
+        RuleFor(x => x.UserId)
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationUserIdRequired);
     }
 }

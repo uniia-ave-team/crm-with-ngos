@@ -1,4 +1,5 @@
 using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 
 namespace Crm.Domain.ValueObjects;
 
@@ -16,7 +17,7 @@ public sealed record TaskExternalLink
     {
         if (string.IsNullOrWhiteSpace(url))
         {
-            throw new DomainValidationException("External link URL cannot be empty.");
+            throw new DomainValidationException(ErrorCodes.ExternalLinkUrlEmpty);
         }
 
         Url = url.Trim();

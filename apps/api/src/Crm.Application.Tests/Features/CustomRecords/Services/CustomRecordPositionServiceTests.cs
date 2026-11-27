@@ -31,7 +31,10 @@ public class CustomRecordPositionServiceTests
 
     public CustomRecordPositionServiceTests()
     {
-        _service = new CustomRecordPositionService(_tableRepository, _recordRepository);
+        _service = new CustomRecordPositionService(
+            _tableRepository,
+            _recordRepository,
+            NullLogger<CustomRecordPositionService>.Instance);
     }
 
     [Fact]

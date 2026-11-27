@@ -1,5 +1,5 @@
-using Crm.Application.Common.Consts;
 using Crm.Domain.Constants;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Common.Validators;
@@ -10,8 +10,8 @@ namespace Crm.Application.Common.Validators;
 /// </summary>
 internal static class CommonValidationExtensions
 {
-    private static readonly string AllowedImageExtensionsMessage =
-        $"Invalid file extension. Allowed extensions are: {string.Join(", ", FileStorageConstants.AllowedExtensions)}.";
+    private static readonly string AllowedImageExtensionsArg =
+        string.Join(", ", FileStorageConstants.AllowedExtensions);
 
     /// <summary>
     /// Checks whether <paramref name="value"/> is <see langword="null"/> or free of NUL (<c>'\0'</c>) characters.
@@ -22,18 +22,18 @@ internal static class CommonValidationExtensions
         => value is null || !value.Contains('\0', StringComparison.Ordinal);
 
     /// <summary>
-    /// Forbids NUL (<c>'\0'</c>) characters in a string property, using <see cref="ValidationMessages.NullCharacterNotAllowed"/>.
+    /// Forbids NUL (<c>'\0'</c>) characters in a string property, defaulting to <see cref="ErrorCodes.ValidationNullCharacterNotAllowed"/>.
     /// </summary>
     /// <typeparam name="T">The validated command or query type.</typeparam>
     /// <param name="ruleBuilder">The FluentValidation rule builder.</param>
-    /// <param name="message">Optional custom error message overriding <see cref="ValidationMessages.NullCharacterNotAllowed"/>.</param>
+    /// <param name="errorCode">Optional custom resource key overriding <see cref="ErrorCodes.ValidationNullCharacterNotAllowed"/>.</param>
     /// <returns>The configured rule builder options.</returns>
     public static IRuleBuilderOptions<T, string?> NotContainNullChars<T>(
         this IRuleBuilder<T, string?> ruleBuilder,
-        string? message = null)
+        string? errorCode = null)
         => ruleBuilder
             .Must(ContainsNoNullChar)
-            .WithMessage(message ?? ValidationMessages.NullCharacterNotAllowed);
+            .WithLocalizedMessage(errorCode ?? ErrorCodes.ValidationNullCharacterNotAllowed);
 
     /// <summary>
     /// Applies required, max-length, and no-NUL-character rules to a mandatory text property.
@@ -41,19 +41,19 @@ internal static class CommonValidationExtensions
     /// <typeparam name="T">The validated command type.</typeparam>
     /// <param name="ruleBuilder">The FluentValidation rule builder.</param>
     /// <param name="maxLength">The maximum permitted length.</param>
-    /// <param name="requiredMessage">The error message when empty.</param>
-    /// <param name="maxLengthMessage">The error message when exceeding <paramref name="maxLength"/>.</param>
+    /// <param name="requiredErrorCode">The resource key used when empty.</param>
+    /// <param name="maxLengthErrorCode">The resource key used when exceeding <paramref name="maxLength"/> (receives <paramref name="maxLength"/> as <c>{0}</c>).</param>
     /// <returns>The configured rule builder options.</returns>
     public static IRuleBuilderOptions<T, string> ApplyRequiredTextRules<T>(
         this IRuleBuilderInitial<T, string> ruleBuilder,
         int maxLength,
-        string requiredMessage,
-        string maxLengthMessage)
+        string requiredErrorCode,
+        string maxLengthErrorCode)
         => ruleBuilder
             .Cascade(CascadeMode.Stop)
-            .NotEmpty().WithMessage(requiredMessage)
-            .MaximumLength(maxLength).WithMessage(maxLengthMessage)
-            .Must(ContainsNoNullChar).WithMessage(ValidationMessages.NullCharacterNotAllowed);
+            .NotEmpty().WithLocalizedMessage(requiredErrorCode)
+            .MaximumLength(maxLength).WithLocalizedMessage(maxLengthErrorCode, maxLength)
+            .Must(ContainsNoNullChar).WithLocalizedMessage(ErrorCodes.ValidationNullCharacterNotAllowed);
 
     /// <summary>
     /// Applies max-length and no-NUL-character rules to an optional text property.
@@ -61,14 +61,14 @@ internal static class CommonValidationExtensions
     /// <typeparam name="T">The validated command type.</typeparam>
     /// <param name="ruleBuilder">The FluentValidation rule builder.</param>
     /// <param name="maxLength">The maximum permitted length.</param>
-    /// <param name="maxLengthMessage">The error message when exceeding <paramref name="maxLength"/>.</param>
+    /// <param name="maxLengthErrorCode">The resource key used when exceeding <paramref name="maxLength"/> (receives <paramref name="maxLength"/> as <c>{0}</c>).</param>
     /// <returns>The configured rule builder options.</returns>
     public static IRuleBuilderOptions<T, string?> ApplyOptionalTextRules<T>(
         this IRuleBuilder<T, string?> ruleBuilder,
         int maxLength,
-        string maxLengthMessage)
+        string maxLengthErrorCode)
         => ruleBuilder
-            .MaximumLength(maxLength).WithMessage(maxLengthMessage)
+            .MaximumLength(maxLength).WithLocalizedMessage(maxLengthErrorCode, maxLength)
             .NotContainNullChars();
 
     /// <summary>
@@ -78,18 +78,18 @@ internal static class CommonValidationExtensions
     /// <typeparam name="T">The validated command type.</typeparam>
     /// <param name="ruleBuilder">The FluentValidation rule builder.</param>
     /// <param name="maxLength">The maximum permitted length.</param>
-    /// <param name="blankMessage">The error message when empty or whitespace.</param>
-    /// <param name="maxLengthMessage">The error message when exceeding <paramref name="maxLength"/>.</param>
+    /// <param name="blankErrorCode">The resource key used when empty or whitespace.</param>
+    /// <param name="maxLengthErrorCode">The resource key used when exceeding <paramref name="maxLength"/> (receives <paramref name="maxLength"/> as <c>{0}</c>).</param>
     /// <returns>The configured rule builder options.</returns>
     public static IRuleBuilderOptions<T, string?> ApplyOptionalNonBlankTextRules<T>(
         this IRuleBuilderInitial<T, string?> ruleBuilder,
         int maxLength,
-        string blankMessage,
-        string maxLengthMessage)
+        string blankErrorCode,
+        string maxLengthErrorCode)
         => ruleBuilder
             .Cascade(CascadeMode.Stop)
-            .Must(v => !string.IsNullOrWhiteSpace(v)).WithMessage(blankMessage)
-            .MaximumLength(maxLength).WithMessage(maxLengthMessage)
+            .Must(v => !string.IsNullOrWhiteSpace(v)).WithLocalizedMessage(blankErrorCode)
+            .MaximumLength(maxLength).WithLocalizedMessage(maxLengthErrorCode, maxLength)
             .NotContainNullChars();
 
     /// <summary>
@@ -97,34 +97,34 @@ internal static class CommonValidationExtensions
     /// </summary>
     /// <typeparam name="T">The validated command type.</typeparam>
     /// <param name="ruleBuilder">The FluentValidation rule builder for the file name property.</param>
-    /// <param name="nullCharMessage">Optional custom message for NUL characters.</param>
+    /// <param name="nullCharErrorCode">Optional custom resource key for NUL characters.</param>
     /// <returns>The configured rule builder options.</returns>
     public static IRuleBuilderOptions<T, string> ApplyImageFileNameRules<T>(
         this IRuleBuilderInitial<T, string> ruleBuilder,
-        string? nullCharMessage = null)
+        string? nullCharErrorCode = null)
         => ruleBuilder
             .Cascade(CascadeMode.Stop)
-            .NotEmpty().WithMessage("Original file name is required.")
-            .Must(ContainsNoNullChar).WithMessage(nullCharMessage ?? ValidationMessages.NullCharacterNotAllowed)
-            .Must(HasAllowedImageExtension).WithMessage(AllowedImageExtensionsMessage);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.OriginalFileNameRequired)
+            .Must(ContainsNoNullChar).WithLocalizedMessage(nullCharErrorCode ?? ErrorCodes.ValidationNullCharacterNotAllowed)
+            .Must(HasAllowedImageExtension).WithLocalizedMessage(ErrorCodes.ValidationAllowedImageExtensions, AllowedImageExtensionsArg);
 
     /// <summary>
     /// Applies standard validation rules for a readable, seekable, non-empty upload stream.
     /// </summary>
     /// <typeparam name="T">The validated command type.</typeparam>
     /// <param name="ruleBuilder">The FluentValidation rule builder for the stream property.</param>
-    /// <param name="nullMessage">Optional error message when the stream is <see langword="null"/>.</param>
-    /// <param name="emptyMessage">Optional error message when the stream is unreadable, non-seekable, or empty.</param>
+    /// <param name="nullErrorCode">Optional resource key used when the stream is <see langword="null"/>.</param>
+    /// <param name="emptyErrorCode">Optional resource key used when the stream is unreadable, non-seekable, or empty.</param>
     /// <returns>The configured rule builder options.</returns>
     public static IRuleBuilderOptions<T, Stream> ApplyNonEmptyStreamRules<T>(
         this IRuleBuilderInitial<T, Stream> ruleBuilder,
-        string? nullMessage = null,
-        string? emptyMessage = null)
+        string? nullErrorCode = null,
+        string? emptyErrorCode = null)
         => ruleBuilder
             .Cascade(CascadeMode.Stop)
-            .NotNull().WithMessage(nullMessage ?? "File stream cannot be null.")
+            .NotNull().WithLocalizedMessage(nullErrorCode ?? ErrorCodes.ValidationFileStreamNull)
             .Must(stream => stream is not null && stream.CanRead && stream.CanSeek && stream.Length > 0)
-            .WithMessage(emptyMessage ?? "File stream cannot be empty.");
+            .WithLocalizedMessage(emptyErrorCode ?? ErrorCodes.FileStreamEmpty);
 
     private static bool HasAllowedImageExtension(string? fileName)
     {

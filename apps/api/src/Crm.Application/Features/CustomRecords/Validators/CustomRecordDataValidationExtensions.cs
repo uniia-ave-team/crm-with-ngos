@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
-using Crm.Application.Common.Consts;
 using Crm.Application.Common.Validators;
 using Crm.Domain.Constants.Validation;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.CustomRecords.Validators;
@@ -27,13 +27,13 @@ internal static class CustomRecordDataValidationExtensions
         this IRuleBuilder<T, JsonObject> ruleBuilder)
     {
         return ruleBuilder
-            .NotNull().WithMessage("Record data payload is required.")
+            .NotNull().WithLocalizedMessage(ErrorCodes.ValidationRecordDataPayloadRequired)
             .Must(data => data is null || data.Count <= CustomRecordValidationConstants.MaxFields)
-            .WithMessage($"Record data payload cannot contain more than {CustomRecordValidationConstants.MaxFields} fields.")
+            .WithLocalizedMessage(ErrorCodes.ValidationRecordDataMaxFields, CustomRecordValidationConstants.MaxFields)
             .Must(NotContainNullCharacters)
-            .WithMessage(ValidationMessages.NullCharacterNotAllowed)
+            .WithLocalizedMessage(ErrorCodes.ValidationNullCharacterNotAllowed)
             .Must(NotExceedMaxStringValueLength)
-            .WithMessage($"Record data string values must not exceed {MaxStringValueLength} characters.");
+            .WithLocalizedMessage(ErrorCodes.ValidationRecordDataMaxStringLength, MaxStringValueLength);
     }
 
     private static bool NotContainNullCharacters(JsonObject? data)

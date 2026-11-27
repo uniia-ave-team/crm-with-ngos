@@ -2,6 +2,7 @@ using Crm.Application.Common.Consts;
 using Crm.Application.Interfaces;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -22,7 +23,7 @@ public sealed partial class ActivateUserCommandHandler(
         if (command.UserId == command.CurrentUserId)
         {
             LogCannotActivateSelf(logger, command.UserId);
-            throw new DomainValidationException("A user cannot activate their own account.");
+            throw new DomainValidationException(ErrorCodes.CannotActivateOwnAccount);
         }
 
         LogActivatingUser(logger, command.UserId);

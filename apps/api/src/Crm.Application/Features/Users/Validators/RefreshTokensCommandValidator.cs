@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -14,9 +16,9 @@ public sealed class RefreshTokensCommandValidator : AbstractValidator<RefreshTok
     public RefreshTokensCommandValidator()
     {
         RuleFor(x => x.AccessToken)
-            .NotEmpty().WithMessage("Access token is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationAccessTokenRequired);
 
         RuleFor(x => x.RefreshToken)
-            .NotEmpty().WithMessage("Refresh token is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationRefreshTokenRequired);
     }
 }

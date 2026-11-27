@@ -1,0 +1,945 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="str00000" xml:space="preserve">
+    <value>An unexpected error occurred while processing your request. Please try again later.</value>
+    <comment>UnexpectedServerError: HTTP 500 fallback detail in production.</comment>
+  </data>
+  <data name="str00001" xml:space="preserve">
+    <value>Entity &apos;{0}&apos; was not found.</value>
+    <comment>EntityNotFound: {0} = EntityType</comment>
+  </data>
+  <data name="str00002" xml:space="preserve">
+    <value>Entity &apos;{0}&apos; with key &apos;{1}&apos; was not found.</value>
+    <comment>EntityNotFoundByKey: {0} = EntityType, {1} = Key</comment>
+  </data>
+  <data name="str00003" xml:space="preserve">
+    <value>One or more entities of type &apos;{0}&apos; were not found.</value>
+    <comment>EntitiesNotFound: {0} = EntityType</comment>
+  </data>
+  <data name="str00004" xml:space="preserve">
+    <value>Entities of type &apos;{0}&apos; with keys [{1}] were not found.</value>
+    <comment>EntitiesNotFoundByKeys: {0} = EntityType, {1} = FormattedKeys</comment>
+  </data>
+  <data name="str00005" xml:space="preserve">
+    <value>Field &apos;{0}&apos; for entity &apos;{1}&apos; was not found or is empty.</value>
+    <comment>EntityFieldNotFound: {0} = FieldName, {1} = EntityType</comment>
+  </data>
+  <data name="str00006" xml:space="preserve">
+    <value>Entity &apos;{0}&apos; already exists.</value>
+    <comment>EntityAlreadyExists: {0} = EntityType</comment>
+  </data>
+  <data name="str00007" xml:space="preserve">
+    <value>Entity &apos;{0}&apos; with key &apos;{1}&apos; already exists.</value>
+    <comment>EntityAlreadyExistsByKey: {0} = EntityType, {1} = Key</comment>
+  </data>
+  <data name="str00008" xml:space="preserve">
+    <value>A resource with the same unique value already exists.</value>
+    <comment>DatabaseUniqueViolation: PostgreSQL 23505 unique constraint conflict.</comment>
+  </data>
+  <data name="str00009" xml:space="preserve">
+    <value>The operation could not be completed because a referenced or dependent resource does not exist or is still in use.</value>
+    <comment>DatabaseForeignKeyViolation: PostgreSQL 23503 foreign key constraint conflict.</comment>
+  </data>
+  <data name="str00010" xml:space="preserve">
+    <value>The resource was modified or deleted concurrently.</value>
+    <comment>DatabaseConcurrencyConflict: EF Core optimistic concurrency conflict.</comment>
+  </data>
+  <data name="str00011" xml:space="preserve">
+    <value>End date cannot be earlier than start date.</value>
+    <comment>InvalidDateRange: Inverted start/end date range.</comment>
+  </data>
+  <data name="str00012" xml:space="preserve">
+    <value>Maintenance window end time must be strictly after start time.</value>
+    <comment>InvalidMaintenanceWindow: Maintenance notice end &lt;= start.</comment>
+  </data>
+  <data name="str00013" xml:space="preserve">
+    <value>Maintenance notice message cannot be empty.</value>
+    <comment>MaintenanceNoticeMessageEmpty: Blank maintenance notice message.</comment>
+  </data>
+  <data name="str00014" xml:space="preserve">
+    <value>Display order values must be continuous and sequential starting from 0 without gaps.</value>
+    <comment>NonSequentialOrder: Generic non-sequential display order.</comment>
+  </data>
+  <data name="str00015" xml:space="preserve">
+    <value>Duplicate display order value &apos;{0}&apos; is not allowed.</value>
+    <comment>DuplicateDisplayOrderValue: {0} = Order</comment>
+  </data>
+  <data name="str00016" xml:space="preserve">
+    <value>Cannot exceed the maximum sequential display order limit of {0} items.</value>
+    <comment>SequentialOrderLimitExceeded: {0} = MaxItems</comment>
+  </data>
+  <data name="str00017" xml:space="preserve">
+    <value>The value &apos;{0}&apos; is not valid.</value>
+    <comment>InvalidModelValue: {0} = RawValue (UtcDateTimeModelBinder)</comment>
+  </data>
+  <data name="str00018" xml:space="preserve">
+    <value>Expected a JSON string token for DateTime.</value>
+    <comment>ExpectedJsonStringDateTime: UtcDateTimeJsonConverter non-string token.</comment>
+  </data>
+  <data name="str00019" xml:space="preserve">
+    <value>The value &apos;{0}&apos; is not a valid DateTime.</value>
+    <comment>InvalidDateTimeValue: {0} = RawValue (UtcDateTimeJsonConverter)</comment>
+  </data>
+  <data name="str00020" xml:space="preserve">
+    <value>Invalid email or password.</value>
+    <comment>InvalidEmailOrPassword: Failed login credentials.</comment>
+  </data>
+  <data name="str00021" xml:space="preserve">
+    <value>Invalid or expired refresh token.</value>
+    <comment>InvalidOrExpiredRefreshToken: Refresh token rejected.</comment>
+  </data>
+  <data name="str00022" xml:space="preserve">
+    <value>Invalid access token.</value>
+    <comment>InvalidAccessToken: Access token rejected during refresh.</comment>
+  </data>
+  <data name="str00023" xml:space="preserve">
+    <value>Invalid token claims.</value>
+    <comment>InvalidTokenClaims: Missing/invalid user ID claim during refresh.</comment>
+  </data>
+  <data name="str00024" xml:space="preserve">
+    <value>The user account is deactivated.</value>
+    <comment>UserAccountDeactivated: Deactivated user account.</comment>
+  </data>
+  <data name="str00025" xml:space="preserve">
+    <value>User ID claim is missing or invalid in the current security context.</value>
+    <comment>MissingUserIdSecurityContext: CurrentUserService missing sub/nameidentifier claim.</comment>
+  </data>
+  <data name="str00026" xml:space="preserve">
+    <value>Invalid or expired invitation token.</value>
+    <comment>InvalidOrExpiredInvitationToken: Invitation token rejected or already consumed.</comment>
+  </data>
+  <data name="str00027" xml:space="preserve">
+    <value>Invitation token NGO identifier does not match the active organization.</value>
+    <comment>InvitationTokenNgoMismatch: Invitation token NGO mismatch.</comment>
+  </data>
+  <data name="str00028" xml:space="preserve">
+    <value>Invalid or expired password reset token.</value>
+    <comment>InvalidOrExpiredPasswordResetToken: Password reset token invalid, revoked, or expired.</comment>
+  </data>
+  <data name="str00029" xml:space="preserve">
+    <value>A user cannot activate their own account.</value>
+    <comment>CannotActivateOwnAccount: Self-activation guard.</comment>
+  </data>
+  <data name="str00030" xml:space="preserve">
+    <value>A user cannot deactivate their own account.</value>
+    <comment>CannotDeactivateOwnAccount: Self-deactivation guard.</comment>
+  </data>
+  <data name="str00031" xml:space="preserve">
+    <value>Cannot deactivate the user because they are the last system administrator.</value>
+    <comment>CannotDeactivateLastAdmin: Last admin deactivation guard.</comment>
+  </data>
+  <data name="str00032" xml:space="preserve">
+    <value>Cannot delete the user because they are the last system administrator.</value>
+    <comment>CannotDeleteLastAdmin: Last admin deletion guard.</comment>
+  </data>
+  <data name="str00033" xml:space="preserve">
+    <value>Cannot remove the Administrator role from the last active administrator.</value>
+    <comment>CannotRemoveLastAdminRole: Last admin role removal guard.</comment>
+  </data>
+  <data name="str00034" xml:space="preserve">
+    <value>User operation &apos;{0}&apos; failed: {1}</value>
+    <comment>UserOperationFailed: {0} = UserOperation, {1} = ErrorDetails</comment>
+  </data>
+  <data name="str00035" xml:space="preserve">
+    <value>The permission &apos;{0}&apos; does not exist in the system.</value>
+    <comment>PermissionDoesNotExist: {0} = ClaimValue</comment>
+  </data>
+  <data name="str00036" xml:space="preserve">
+    <value>Modification of claims for the Administrator role is strictly prohibited.</value>
+    <comment>AdminRoleClaimsModificationProhibited: System Admin role claims guard.</comment>
+  </data>
+  <data name="str00037" xml:space="preserve">
+    <value>The system role &apos;{0}&apos; cannot be modified.</value>
+    <comment>SystemRoleCannotBeModified: {0} = RoleName</comment>
+  </data>
+  <data name="str00038" xml:space="preserve">
+    <value>The system role &apos;{0}&apos; cannot be deleted.</value>
+    <comment>SystemRoleCannotBeDeleted: {0} = RoleName</comment>
+  </data>
+  <data name="str00039" xml:space="preserve">
+    <value>Cannot delete role &apos;{0}&apos; because it has {1} assigned user(s).</value>
+    <comment>RoleCannotBeDeletedAssignedUsers: {0} = RoleName, {1} = UserCount</comment>
+  </data>
+  <data name="str00040" xml:space="preserve">
+    <value>Table template with ID &apos;{0}&apos; cannot be modified or deleted because it is a system preset.</value>
+    <comment>CannotModifySystemPreset: {0} = TemplateId</comment>
+  </data>
+  <data name="str00041" xml:space="preserve">
+    <value>Template field name cannot be empty.</value>
+    <comment>TemplateFieldNameEmpty: TemplateFieldDefinition empty name.</comment>
+  </data>
+  <data name="str00042" xml:space="preserve">
+    <value>A field schema must contain at least one field.</value>
+    <comment>FieldSchemaEmpty: Empty field schema guard.</comment>
+  </data>
+  <data name="str00043" xml:space="preserve">
+    <value>Field schema cannot contain duplicate display order (Order) values.</value>
+    <comment>DuplicateFieldOrder: DuplicateFieldOrderException.</comment>
+  </data>
+  <data name="str00044" xml:space="preserve">
+    <value>Field schema display order values must be continuous and sequential without gaps.</value>
+    <comment>NonSequentialFieldOrder: NonSequentialFieldOrderException.</comment>
+  </data>
+  <data name="str00045" xml:space="preserve">
+    <value>Duplicate field ID &apos;{0}&apos; in update request.</value>
+    <comment>DuplicateFieldIdInUpdate: {0} = FieldId</comment>
+  </data>
+  <data name="str00046" xml:space="preserve">
+    <value>Payload contains unknown field(s): &apos;{0}&apos;.</value>
+    <comment>PayloadUnknownFields: {0} = JoinedFieldKeys</comment>
+  </data>
+  <data name="str00047" xml:space="preserve">
+    <value>Field &apos;{0}&apos; is required.</value>
+    <comment>PayloadFieldRequired: {0} = FieldKey</comment>
+  </data>
+  <data name="str00048" xml:space="preserve">
+    <value>Field &apos;{0}&apos; is required and cannot be null.</value>
+    <comment>PayloadFieldRequiredNotNull: {0} = FieldKey</comment>
+  </data>
+  <data name="str00049" xml:space="preserve">
+    <value>Field &apos;{0}&apos; has an invalid value type. Expected &apos;String&apos;, but received &apos;{1}&apos;.</value>
+    <comment>PayloadFieldInvalidValueType: {0} = FieldKey, {1} = JsonValueKind</comment>
+  </data>
+  <data name="str00050" xml:space="preserve">
+    <value>The specified neighboring records are no longer adjacent. Please refresh and retry.</value>
+    <comment>NeighborsNoLongerAdjacent: CustomRecordPositionService stale neighbors.</comment>
+  </data>
+  <data name="str00051" xml:space="preserve">
+    <value>The specified previous record is no longer the last record in the table. Please refresh and retry.</value>
+    <comment>PreviousRecordNoLongerLast: CustomRecordPositionService stale tail.</comment>
+  </data>
+  <data name="str00052" xml:space="preserve">
+    <value>The specified next record is no longer the first record in the table. Please refresh and retry.</value>
+    <comment>NextRecordNoLongerFirst: CustomRecordPositionService stale head.</comment>
+  </data>
+  <data name="str00053" xml:space="preserve">
+    <value>Previous record ID cannot be an empty GUID.</value>
+    <comment>PreviousRecordIdEmptyGuid: Empty PreviousRecordId.</comment>
+  </data>
+  <data name="str00054" xml:space="preserve">
+    <value>Next record ID cannot be an empty GUID.</value>
+    <comment>NextRecordIdEmptyGuid: Empty NextRecordId.</comment>
+  </data>
+  <data name="str00055" xml:space="preserve">
+    <value>Previous and next record IDs cannot be the same.</value>
+    <comment>PreviousAndNextRecordIdsSame: Identical previous and next neighbor IDs.</comment>
+  </data>
+  <data name="str00056" xml:space="preserve">
+    <value>A record cannot reference itself as a neighboring record.</value>
+    <comment>RecordCannotReferenceSelfAsNeighbor: CustomRecordPositionService self-reference.</comment>
+  </data>
+  <data name="str00057" xml:space="preserve">
+    <value>User &apos;{0}&apos; does not have &apos;{1}&apos; permission on project &apos;{2}&apos;.</value>
+    <comment>ProjectPermissionDenied: {0} = UserId, {1} = ProjectClaim, {2} = ProjectId</comment>
+  </data>
+  <data name="str00058" xml:space="preserve">
+    <value>User with ID &apos;{0}&apos; cannot be assigned to the project: {1}</value>
+    <comment>CannotAssignUserToProject: {0} = UserId, {1} = Reason</comment>
+  </data>
+  <data name="str00059" xml:space="preserve">
+    <value>User with ID &apos;{0}&apos; cannot be assigned to the task: {1}</value>
+    <comment>CannotAssignUserToTask: {0} = UserId, {1} = Reason</comment>
+  </data>
+  <data name="str00060" xml:space="preserve">
+    <value>The user does not have access to private project &apos;{0}&apos;.</value>
+    <comment>NoPrivateProjectAccess: {0} = ProjectId</comment>
+  </data>
+  <data name="str00061" xml:space="preserve">
+    <value>Topic with ID &apos;{0}&apos; cannot be deleted because it still contains tasks.</value>
+    <comment>CannotDeleteTopicWithTasks: {0} = TopicId</comment>
+  </data>
+  <data name="str00062" xml:space="preserve">
+    <value>Topic display order values must be continuous and sequential starting from 0 without gaps.</value>
+    <comment>NonSequentialTopicOrder: Non-sequential topic order.</comment>
+  </data>
+  <data name="str00063" xml:space="preserve">
+    <value>Cannot remove or demote the last remaining manager of project &apos;{0}&apos;.</value>
+    <comment>CannotRemoveLastProjectManager: {0} = ProjectId</comment>
+  </data>
+  <data name="str00064" xml:space="preserve">
+    <value>Cannot deactivate or delete user &apos;{0}&apos; because they are the sole active manager of {1} project(s). Transfer project management before proceeding.</value>
+    <comment>CannotDeactivateOrDeleteSoleProjectManager: {0} = UserId, {1} = ProjectCount</comment>
+  </data>
+  <data name="str00065" xml:space="preserve">
+    <value>Only the comment author or a project manager can delete this comment.</value>
+    <comment>CommentDeleteForbidden: Task comment delete authorization.</comment>
+  </data>
+  <data name="str00066" xml:space="preserve">
+    <value>Only the comment author can update this comment.</value>
+    <comment>CommentUpdateForbidden: Task comment update authorization.</comment>
+  </data>
+  <data name="str00067" xml:space="preserve">
+    <value>External link URL cannot be empty.</value>
+    <comment>ExternalLinkUrlEmpty: TaskExternalLink empty URL.</comment>
+  </data>
+  <data name="str00068" xml:space="preserve">
+    <value>Task cannot have more than {0} attachments.</value>
+    <comment>TaskAttachmentLimitExceeded: {0} = MaxAttachments</comment>
+  </data>
+  <data name="str00069" xml:space="preserve">
+    <value>Total attachment size for a task cannot exceed {0} bytes.</value>
+    <comment>TaskTotalAttachmentSizeExceeded: {0} = MaxTotalBytes</comment>
+  </data>
+  <data name="str00070" xml:space="preserve">
+    <value>The file &apos;{0}&apos; was not found in storage folder &apos;{1}&apos;.</value>
+    <comment>StorageFileNotFound: {0} = FileName, {1} = FolderName</comment>
+  </data>
+  <data name="str00071" xml:space="preserve">
+    <value>File storage quota of {0} bytes exceeded. Delete unused files or contact your administrator.</value>
+    <comment>StorageQuotaExceeded: {0} = MaxTotalBytes</comment>
+  </data>
+  <data name="str00072" xml:space="preserve">
+    <value>The file content does not match a supported image format.</value>
+    <comment>UnsupportedImageFormat: LocalFileStorageService image validation.</comment>
+  </data>
+  <data name="str00073" xml:space="preserve">
+    <value>The specified file identifier is an external URL or invalid, not a local stored file.</value>
+    <comment>InvalidLocalFileIdentifier: LocalFileStorageService external URL guard.</comment>
+  </data>
+  <data name="str00074" xml:space="preserve">
+    <value>Path traversal attempt detected in file name.</value>
+    <comment>PathTraversalInFileName: LocalFileStorageService file name traversal guard.</comment>
+  </data>
+  <data name="str00075" xml:space="preserve">
+    <value>Path traversal attempt detected in folder name.</value>
+    <comment>PathTraversalInFolderName: LocalFileStorageService folder name traversal guard.</comment>
+  </data>
+  <data name="str00076" xml:space="preserve">
+    <value>File stream cannot be empty.</value>
+    <comment>FileStreamEmpty: Empty upload stream.</comment>
+  </data>
+  <data name="str00077" xml:space="preserve">
+    <value>Original file name is required.</value>
+    <comment>OriginalFileNameRequired: Missing original file name.</comment>
+  </data>
+  <data name="str00078" xml:space="preserve">
+    <value>An unknown failure has occurred.</value>
+    <comment>IdentityDefaultError: IdentityErrorDescriber.DefaultError</comment>
+  </data>
+  <data name="str00079" xml:space="preserve">
+    <value>Optimistic concurrency failure, object has been modified.</value>
+    <comment>IdentityConcurrencyFailure: IdentityErrorDescriber.ConcurrencyFailure</comment>
+  </data>
+  <data name="str00080" xml:space="preserve">
+    <value>Incorrect password.</value>
+    <comment>IdentityPasswordMismatch: IdentityErrorDescriber.PasswordMismatch</comment>
+  </data>
+  <data name="str00081" xml:space="preserve">
+    <value>Invalid token.</value>
+    <comment>IdentityInvalidToken: IdentityErrorDescriber.InvalidToken</comment>
+  </data>
+  <data name="str00082" xml:space="preserve">
+    <value>A user with this login already exists.</value>
+    <comment>IdentityLoginAlreadyAssociated: IdentityErrorDescriber.LoginAlreadyAssociated</comment>
+  </data>
+  <data name="str00083" xml:space="preserve">
+    <value>Username &apos;{0}&apos; is invalid, can only contain letters or digits.</value>
+    <comment>IdentityInvalidUserName: {0} = UserName</comment>
+  </data>
+  <data name="str00084" xml:space="preserve">
+    <value>Email &apos;{0}&apos; is invalid.</value>
+    <comment>IdentityInvalidEmail: {0} = Email</comment>
+  </data>
+  <data name="str00085" xml:space="preserve">
+    <value>Username &apos;{0}&apos; is already taken.</value>
+    <comment>IdentityDuplicateUserName: {0} = UserName</comment>
+  </data>
+  <data name="str00086" xml:space="preserve">
+    <value>Email &apos;{0}&apos; is already taken.</value>
+    <comment>IdentityDuplicateEmail: {0} = Email</comment>
+  </data>
+  <data name="str00087" xml:space="preserve">
+    <value>Role name &apos;{0}&apos; is invalid.</value>
+    <comment>IdentityInvalidRoleName: {0} = RoleName</comment>
+  </data>
+  <data name="str00088" xml:space="preserve">
+    <value>Role name &apos;{0}&apos; is already taken.</value>
+    <comment>IdentityDuplicateRoleName: {0} = RoleName</comment>
+  </data>
+  <data name="str00089" xml:space="preserve">
+    <value>User already has a password set.</value>
+    <comment>IdentityUserAlreadyHasPassword: IdentityErrorDescriber.UserAlreadyHasPassword</comment>
+  </data>
+  <data name="str00090" xml:space="preserve">
+    <value>Lockout is not enabled for this user.</value>
+    <comment>IdentityUserLockoutNotEnabled: IdentityErrorDescriber.UserLockoutNotEnabled</comment>
+  </data>
+  <data name="str00091" xml:space="preserve">
+    <value>User already in role &apos;{0}&apos;.</value>
+    <comment>IdentityUserAlreadyInRole: {0} = RoleName</comment>
+  </data>
+  <data name="str00092" xml:space="preserve">
+    <value>User is not in role &apos;{0}&apos;.</value>
+    <comment>IdentityUserNotInRole: {0} = RoleName</comment>
+  </data>
+  <data name="str00093" xml:space="preserve">
+    <value>Passwords must be at least {0} characters.</value>
+    <comment>IdentityPasswordTooShort: {0} = Length</comment>
+  </data>
+  <data name="str00094" xml:space="preserve">
+    <value>Passwords must have at least one non alphanumeric character.</value>
+    <comment>IdentityPasswordRequiresNonAlphanumeric: IdentityErrorDescriber.PasswordRequiresNonAlphanumeric</comment>
+  </data>
+  <data name="str00095" xml:space="preserve">
+    <value>Passwords must have at least one digit (&apos;0&apos;-&apos;9&apos;).</value>
+    <comment>IdentityPasswordRequiresDigit: IdentityErrorDescriber.PasswordRequiresDigit</comment>
+  </data>
+  <data name="str00096" xml:space="preserve">
+    <value>Passwords must have at least one lowercase (&apos;a&apos;-&apos;z&apos;).</value>
+    <comment>IdentityPasswordRequiresLower: IdentityErrorDescriber.PasswordRequiresLower</comment>
+  </data>
+  <data name="str00097" xml:space="preserve">
+    <value>Passwords must have at least one uppercase (&apos;A&apos;-&apos;Z&apos;).</value>
+    <comment>IdentityPasswordRequiresUpper: IdentityErrorDescriber.PasswordRequiresUpper</comment>
+  </data>
+  <data name="str00098" xml:space="preserve">
+    <value>Passwords must use at least {0} different characters.</value>
+    <comment>IdentityPasswordRequiresUniqueChars: {0} = UniqueChars</comment>
+  </data>
+  <data name="str00099" xml:space="preserve">
+    <value>Identifier is required.</value>
+    <comment>ValidationIdentifierRequired: ValidationBehavior IHasEntityId.</comment>
+  </data>
+  <data name="str00100" xml:space="preserve">
+    <value>Value cannot contain null characters.</value>
+    <comment>ValidationNullCharacterNotAllowed: Common NUL character guard.</comment>
+  </data>
+  <data name="str00101" xml:space="preserve">
+    <value>Invalid file extension. Allowed extensions are: {0}.</value>
+    <comment>ValidationAllowedImageExtensions: {0} = AllowedExtensionsList</comment>
+  </data>
+  <data name="str00102" xml:space="preserve">
+    <value>File stream cannot be null.</value>
+    <comment>ValidationFileStreamNull: Upload stream null.</comment>
+  </data>
+  <data name="str00103" xml:space="preserve">
+    <value>Page number must be greater than or equal to {0}.</value>
+    <comment>ValidationPageNumberMin: {0} = MinPageNumber</comment>
+  </data>
+  <data name="str00104" xml:space="preserve">
+    <value>Page size must be between {0} and {1}.</value>
+    <comment>ValidationPageSizeRange: {0} = MinPageSize, {1} = MaxPageSize</comment>
+  </data>
+  <data name="str00105" xml:space="preserve">
+    <value>Order by field must not exceed {0} characters.</value>
+    <comment>ValidationOrderByMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00106" xml:space="preserve">
+    <value>Sort order must be either &apos;{0}&apos; or &apos;{1}&apos;.</value>
+    <comment>ValidationSortOrderInvalid: {0} = Ascending, {1} = Descending</comment>
+  </data>
+  <data name="str00107" xml:space="preserve">
+    <value>Search term must not exceed {0} characters.</value>
+    <comment>ValidationSearchTermMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00108" xml:space="preserve">
+    <value>Search term must be at least {0} characters long.</value>
+    <comment>ValidationSearchTermMinLength: {0} = MinLength</comment>
+  </data>
+  <data name="str00109" xml:space="preserve">
+    <value>OrderBy must be one of the following: {0}.</value>
+    <comment>ValidationOrderByAllowedValues: {0} = AllowedFields</comment>
+  </data>
+  <data name="str00110" xml:space="preserve">
+    <value>Field name is required.</value>
+    <comment>ValidationFieldNameRequired: FieldValidationRules name required.</comment>
+  </data>
+  <data name="str00111" xml:space="preserve">
+    <value>Field name must not exceed {0} characters.</value>
+    <comment>ValidationFieldNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00112" xml:space="preserve">
+    <value>Field collection cannot be null.</value>
+    <comment>ValidationFieldCollectionNull: FieldListValidator.</comment>
+  </data>
+  <data name="str00113" xml:space="preserve">
+    <value>Field item cannot be null.</value>
+    <comment>ValidationFieldItemNull: FieldListValidator.</comment>
+  </data>
+  <data name="str00114" xml:space="preserve">
+    <value>Schema cannot contain more than {0} fields.</value>
+    <comment>ValidationSchemaMaxFields: {0} = MaxFields</comment>
+  </data>
+  <data name="str00115" xml:space="preserve">
+    <value>Field display orders must be unique within the schema.</value>
+    <comment>ValidationFieldOrdersUnique: FieldListValidator.</comment>
+  </data>
+  <data name="str00116" xml:space="preserve">
+    <value>Field display orders must form a contiguous 0-based sequence.</value>
+    <comment>ValidationFieldOrdersSequential: FieldListValidator.</comment>
+  </data>
+  <data name="str00117" xml:space="preserve">
+    <value>Field ID cannot be an empty GUID when provided.</value>
+    <comment>ValidationFieldIdEmptyGuid: IdentifiableFieldListValidator.</comment>
+  </data>
+  <data name="str00118" xml:space="preserve">
+    <value>Field IDs must be unique within the schema.</value>
+    <comment>ValidationFieldIdsUnique: IdentifiableFieldListValidator.</comment>
+  </data>
+  <data name="str00119" xml:space="preserve">
+    <value>At least one field is required.</value>
+    <comment>ValidationAtLeastOneFieldRequired: Table/template schema non-empty.</comment>
+  </data>
+  <data name="str00120" xml:space="preserve">
+    <value>Table ID is required.</value>
+    <comment>ValidationTableIdRequired: CustomTable and CustomRecord validators.</comment>
+  </data>
+  <data name="str00121" xml:space="preserve">
+    <value>Table name is required.</value>
+    <comment>ValidationTableNameRequired: CustomTable name required.</comment>
+  </data>
+  <data name="str00122" xml:space="preserve">
+    <value>Table name must not exceed {0} characters.</value>
+    <comment>ValidationTableNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00123" xml:space="preserve">
+    <value>Description must not exceed {0} characters.</value>
+    <comment>ValidationDescriptionMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00124" xml:space="preserve">
+    <value>Source template ID is required.</value>
+    <comment>ValidationSourceTemplateIdRequired: CreateCustomTableFromTemplateCommandValidator.</comment>
+  </data>
+  <data name="str00125" xml:space="preserve">
+    <value>Template ID is required.</value>
+    <comment>ValidationTemplateIdRequired: UpdateTableTemplateCommandValidator.</comment>
+  </data>
+  <data name="str00126" xml:space="preserve">
+    <value>Template name is required.</value>
+    <comment>ValidationTemplateNameRequired: TableTemplate name required.</comment>
+  </data>
+  <data name="str00127" xml:space="preserve">
+    <value>Template name must not exceed {0} characters.</value>
+    <comment>ValidationTemplateNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00128" xml:space="preserve">
+    <value>Custom record ID is required.</value>
+    <comment>ValidationCustomRecordIdRequired: CustomRecord validators.</comment>
+  </data>
+  <data name="str00129" xml:space="preserve">
+    <value>Record data payload is required.</value>
+    <comment>ValidationRecordDataPayloadRequired: CustomRecordDataValidationExtensions.</comment>
+  </data>
+  <data name="str00130" xml:space="preserve">
+    <value>Record data payload cannot contain more than {0} fields.</value>
+    <comment>ValidationRecordDataMaxFields: {0} = MaxFields</comment>
+  </data>
+  <data name="str00131" xml:space="preserve">
+    <value>Record data string values must not exceed {0} characters.</value>
+    <comment>ValidationRecordDataMaxStringLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00132" xml:space="preserve">
+    <value>Previous record ID cannot reference the record itself.</value>
+    <comment>ValidationPreviousRecordSelfReference: CustomRecordPlacementValidationExtensions.</comment>
+  </data>
+  <data name="str00133" xml:space="preserve">
+    <value>Next record ID cannot reference the record itself.</value>
+    <comment>ValidationNextRecordSelfReference: CustomRecordPlacementValidationExtensions.</comment>
+  </data>
+  <data name="str00134" xml:space="preserve">
+    <value>NGO name is required.</value>
+    <comment>ValidationNgoNameRequired: NGO validators.</comment>
+  </data>
+  <data name="str00135" xml:space="preserve">
+    <value>NGO name must not exceed {0} characters.</value>
+    <comment>ValidationNgoNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00136" xml:space="preserve">
+    <value>Login page image ID is required.</value>
+    <comment>ValidationLoginPageImageIdRequired: LoginPageImage validators.</comment>
+  </data>
+  <data name="str00137" xml:space="preserve">
+    <value>Role ID is required.</value>
+    <comment>ValidationRoleIdRequired: Role validators.</comment>
+  </data>
+  <data name="str00138" xml:space="preserve">
+    <value>Role name is required.</value>
+    <comment>ValidationRoleNameRequired: Role name required.</comment>
+  </data>
+  <data name="str00139" xml:space="preserve">
+    <value>Role name must not exceed {0} characters.</value>
+    <comment>ValidationRoleNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00140" xml:space="preserve">
+    <value>Feminitive name cannot be empty or whitespace when provided.</value>
+    <comment>ValidationFeminitiveNameNotBlank: Role feminitive name.</comment>
+  </data>
+  <data name="str00141" xml:space="preserve">
+    <value>Feminitive name must not exceed {0} characters.</value>
+    <comment>ValidationFeminitiveNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00142" xml:space="preserve">
+    <value>Plural name cannot be empty or whitespace when provided.</value>
+    <comment>ValidationPluralNameNotBlank: Role plural name.</comment>
+  </data>
+  <data name="str00143" xml:space="preserve">
+    <value>Plural name must not exceed {0} characters.</value>
+    <comment>ValidationPluralNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00144" xml:space="preserve">
+    <value>Claim value is required.</value>
+    <comment>ValidationClaimValueRequired: Role claim validators.</comment>
+  </data>
+  <data name="str00145" xml:space="preserve">
+    <value>The specified permission claim does not exist in the system.</value>
+    <comment>ValidationClaimDoesNotExist: Role claim validators.</comment>
+  </data>
+  <data name="str00146" xml:space="preserve">
+    <value>User ID is required.</value>
+    <comment>ValidationUserIdRequired: User/Project/Task validators.</comment>
+  </data>
+  <data name="str00147" xml:space="preserve">
+    <value>CreatedBy user ID must not be empty.</value>
+    <comment>ValidationCreatedByUserIdNotEmpty: Optional CreatedBy filter.</comment>
+  </data>
+  <data name="str00148" xml:space="preserve">
+    <value>First name is required.</value>
+    <comment>ValidationFirstNameRequired: User FirstName required.</comment>
+  </data>
+  <data name="str00149" xml:space="preserve">
+    <value>First name must not exceed {0} characters.</value>
+    <comment>ValidationFirstNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00150" xml:space="preserve">
+    <value>Last name is required.</value>
+    <comment>ValidationLastNameRequired: User LastName required.</comment>
+  </data>
+  <data name="str00151" xml:space="preserve">
+    <value>Last name must not exceed {0} characters.</value>
+    <comment>ValidationLastNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00152" xml:space="preserve">
+    <value>Patronymic must not exceed {0} characters.</value>
+    <comment>ValidationPatronymicMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00153" xml:space="preserve">
+    <value>Phone number must not exceed {0} characters.</value>
+    <comment>ValidationPhoneNumberMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00154" xml:space="preserve">
+    <value>Country must not exceed {0} characters.</value>
+    <comment>ValidationCountryMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00155" xml:space="preserve">
+    <value>Emergency contact must not exceed {0} characters.</value>
+    <comment>ValidationEmergencyContactMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00156" xml:space="preserve">
+    <value>Preferred language must not exceed {0} characters.</value>
+    <comment>ValidationPreferredLanguageMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00157" xml:space="preserve">
+    <value>Pronouns must not exceed {0} characters.</value>
+    <comment>ValidationPronounsMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00158" xml:space="preserve">
+    <value>Invalid pronoun category value.</value>
+    <comment>ValidationInvalidPronounCategory: UpdateUserProfileCommandValidator.</comment>
+  </data>
+  <data name="str00159" xml:space="preserve">
+    <value>Email address is required.</value>
+    <comment>ValidationEmailRequired: User email required.</comment>
+  </data>
+  <data name="str00160" xml:space="preserve">
+    <value>A valid email address is required.</value>
+    <comment>ValidationEmailInvalid: User email format.</comment>
+  </data>
+  <data name="str00161" xml:space="preserve">
+    <value>Email address must not exceed {0} characters.</value>
+    <comment>ValidationEmailMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00162" xml:space="preserve">
+    <value>Password is required.</value>
+    <comment>ValidationPasswordRequired: Password required.</comment>
+  </data>
+  <data name="str00163" xml:space="preserve">
+    <value>Current password is required.</value>
+    <comment>ValidationCurrentPasswordRequired: UpdatePasswordCommandValidator.</comment>
+  </data>
+  <data name="str00164" xml:space="preserve">
+    <value>Confirm password is required.</value>
+    <comment>ValidationConfirmPasswordRequired: ConfirmPassword required.</comment>
+  </data>
+  <data name="str00165" xml:space="preserve">
+    <value>Passwords do not match.</value>
+    <comment>ValidationPasswordsDoNotMatch: ConfirmPassword mismatch.</comment>
+  </data>
+  <data name="str00166" xml:space="preserve">
+    <value>New password must be different from the current password.</value>
+    <comment>ValidationNewPasswordMustDiffer: UpdatePasswordCommandValidator.</comment>
+  </data>
+  <data name="str00167" xml:space="preserve">
+    <value>Password must be at least {0} characters long.</value>
+    <comment>ValidationPasswordMinLength: {0} = MinLength</comment>
+  </data>
+  <data name="str00168" xml:space="preserve">
+    <value>Password must not exceed {0} characters.</value>
+    <comment>ValidationPasswordMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00169" xml:space="preserve">
+    <value>Password must contain at least one digit.</value>
+    <comment>ValidationPasswordRequireDigit: Password complexity.</comment>
+  </data>
+  <data name="str00170" xml:space="preserve">
+    <value>Password must contain at least one uppercase letter.</value>
+    <comment>ValidationPasswordRequireUppercase: Password complexity.</comment>
+  </data>
+  <data name="str00171" xml:space="preserve">
+    <value>Password must contain at least one lowercase letter.</value>
+    <comment>ValidationPasswordRequireLowercase: Password complexity.</comment>
+  </data>
+  <data name="str00172" xml:space="preserve">
+    <value>Password must contain at least one non-alphanumeric character.</value>
+    <comment>ValidationPasswordRequireNonAlphanumeric: Password complexity.</comment>
+  </data>
+  <data name="str00173" xml:space="preserve">
+    <value>Registration token is required.</value>
+    <comment>ValidationRegistrationTokenRequired: CompleteRegistrationCommandValidator.</comment>
+  </data>
+  <data name="str00174" xml:space="preserve">
+    <value>Invitation token is required.</value>
+    <comment>ValidationInvitationTokenRequired: ValidateInvitationTokenQueryValidator.</comment>
+  </data>
+  <data name="str00175" xml:space="preserve">
+    <value>Password reset token is required.</value>
+    <comment>ValidationPasswordResetTokenRequired: ResetPassword/ValidatePasswordResetToken validators.</comment>
+  </data>
+  <data name="str00176" xml:space="preserve">
+    <value>Access token is required.</value>
+    <comment>ValidationAccessTokenRequired: RefreshTokensCommandValidator.</comment>
+  </data>
+  <data name="str00177" xml:space="preserve">
+    <value>Refresh token is required.</value>
+    <comment>ValidationRefreshTokenRequired: RefreshTokens/Logout validators.</comment>
+  </data>
+  <data name="str00178" xml:space="preserve">
+    <value>Action token ID is required.</value>
+    <comment>ValidationActionTokenIdRequired: RevokeActionTokenCommandValidator.</comment>
+  </data>
+  <data name="str00179" xml:space="preserve">
+    <value>Invalid action token type.</value>
+    <comment>ValidationInvalidActionTokenType: RevokeActionTokenCommandValidator.</comment>
+  </data>
+  <data name="str00180" xml:space="preserve">
+    <value>Role IDs collection cannot be null.</value>
+    <comment>ValidationRoleIdsCollectionNull: GetUserPermissionsQueryValidator.</comment>
+  </data>
+  <data name="str00181" xml:space="preserve">
+    <value>At least one Role ID is required.</value>
+    <comment>ValidationAtLeastOneRoleIdRequired: InviteUserCommandValidator.</comment>
+  </data>
+  <data name="str00182" xml:space="preserve">
+    <value>OrderBy property &apos;{0}&apos; is invalid. Allowed values are: {1}.</value>
+    <comment>ValidationOrderByPropertyInvalidAllowed: {0} = OrderBy, {1} = AllowedList</comment>
+  </data>
+  <data name="str00183" xml:space="preserve">
+    <value>OrderBy property &apos;{0}&apos; is invalid. Provide a standard user sort field or a valid custom field ID.</value>
+    <comment>ValidationUsersOrderByInvalid: {0} = OrderBy</comment>
+  </data>
+  <data name="str00184" xml:space="preserve">
+    <value>Project ID is required.</value>
+    <comment>ValidationProjectIdRequired: Project/Task validators.</comment>
+  </data>
+  <data name="str00185" xml:space="preserve">
+    <value>Task ID is required.</value>
+    <comment>ValidationTaskIdRequired: Task validators.</comment>
+  </data>
+  <data name="str00186" xml:space="preserve">
+    <value>Topic ID is required.</value>
+    <comment>ValidationTopicIdRequired: Topic/Task validators.</comment>
+  </data>
+  <data name="str00187" xml:space="preserve">
+    <value>Tag ID is required.</value>
+    <comment>ValidationTagIdRequired: Tag/Task validators.</comment>
+  </data>
+  <data name="str00188" xml:space="preserve">
+    <value>Comment ID is required.</value>
+    <comment>ValidationCommentIdRequired: Task comment validators.</comment>
+  </data>
+  <data name="str00189" xml:space="preserve">
+    <value>Attachment ID is required.</value>
+    <comment>ValidationAttachmentIdRequired: Task attachment validators.</comment>
+  </data>
+  <data name="str00190" xml:space="preserve">
+    <value>Project title is required.</value>
+    <comment>ValidationProjectTitleRequired: Project title required.</comment>
+  </data>
+  <data name="str00191" xml:space="preserve">
+    <value>Project title must not exceed {0} characters.</value>
+    <comment>ValidationProjectTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00192" xml:space="preserve">
+    <value>Project description must not exceed {0} characters.</value>
+    <comment>ValidationProjectDescriptionMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00193" xml:space="preserve">
+    <value>Role title must not exceed {0} characters.</value>
+    <comment>ValidationProjectRoleTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00194" xml:space="preserve">
+    <value>Invalid project visibility value.</value>
+    <comment>ValidationInvalidProjectVisibility: Project visibility enum.</comment>
+  </data>
+  <data name="str00195" xml:space="preserve">
+    <value>Invalid project claim value.</value>
+    <comment>ValidationInvalidProjectClaim: Project claim enum.</comment>
+  </data>
+  <data name="str00196" xml:space="preserve">
+    <value>Tag title is required.</value>
+    <comment>ValidationTagTitleRequired: Tag title required.</comment>
+  </data>
+  <data name="str00197" xml:space="preserve">
+    <value>Tag title must not exceed {0} characters.</value>
+    <comment>ValidationTagTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00198" xml:space="preserve">
+    <value>Topic title is required.</value>
+    <comment>ValidationTopicTitleRequired: Topic title required.</comment>
+  </data>
+  <data name="str00199" xml:space="preserve">
+    <value>Topic title must not exceed {0} characters.</value>
+    <comment>ValidationTopicTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00200" xml:space="preserve">
+    <value>Task title is required.</value>
+    <comment>ValidationTaskTitleRequired: Task title required.</comment>
+  </data>
+  <data name="str00201" xml:space="preserve">
+    <value>Task title must not exceed {0} characters.</value>
+    <comment>ValidationTaskTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00202" xml:space="preserve">
+    <value>Task description must not exceed {0} characters.</value>
+    <comment>ValidationTaskDescriptionMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00203" xml:space="preserve">
+    <value>Invalid task status.</value>
+    <comment>ValidationInvalidTaskStatus: Task status enum.</comment>
+  </data>
+  <data name="str00204" xml:space="preserve">
+    <value>Invalid task priority.</value>
+    <comment>ValidationInvalidTaskPriority: Task priority enum.</comment>
+  </data>
+  <data name="str00205" xml:space="preserve">
+    <value>Start date is required.</value>
+    <comment>ValidationStartDateRequired: Project/Task StartDate.</comment>
+  </data>
+  <data name="str00206" xml:space="preserve">
+    <value>Filter must be &apos;{0}&apos; when specified.</value>
+    <comment>ValidationTaskFilterInvalid: {0} = MineFilterValue</comment>
+  </data>
+  <data name="str00207" xml:space="preserve">
+    <value>Comment content is required.</value>
+    <comment>ValidationCommentContentRequired: Task comment content required.</comment>
+  </data>
+  <data name="str00208" xml:space="preserve">
+    <value>Comment content must not exceed {0} characters.</value>
+    <comment>ValidationCommentContentMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00209" xml:space="preserve">
+    <value>Task cannot have more than {0} external links.</value>
+    <comment>ValidationExternalLinksMaxCount: {0} = MaxCount</comment>
+  </data>
+  <data name="str00210" xml:space="preserve">
+    <value>Each external link must have a valid HTTP or HTTPS URL (up to {0} characters) and an optional title (up to {1} characters).</value>
+    <comment>ValidationExternalLinkInvalid: {0} = MaxUrlLength, {1} = MaxTitleLength</comment>
+  </data>
+  <data name="str00211" xml:space="preserve">
+    <value>Task metadata cannot contain more than {0} properties.</value>
+    <comment>ValidationMetadataMaxProperties: {0} = MaxProperties</comment>
+  </data>
+  <data name="str00212" xml:space="preserve">
+    <value>Task metadata keys must be non-empty (up to {0} characters) and nesting depth must not exceed {1}.</value>
+    <comment>ValidationMetadataInvalidStructure: {0} = MaxKeyLength, {1} = MaxDepth</comment>
+  </data>
+  <data name="str00213" xml:space="preserve">
+    <value>Task metadata serialized size must not exceed {0} characters.</value>
+    <comment>ValidationMetadataMaxSerializedChars: {0} = MaxChars</comment>
+  </data>
+  <data name="str00214" xml:space="preserve">
+    <value>File name is required.</value>
+    <comment>ValidationAttachmentFileNameRequired: Task attachment file name.</comment>
+  </data>
+  <data name="str00215" xml:space="preserve">
+    <value>File name must not exceed {0} characters.</value>
+    <comment>ValidationAttachmentFileNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00216" xml:space="preserve">
+    <value>Content type must not exceed {0} characters.</value>
+    <comment>ValidationAttachmentContentTypeMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00217" xml:space="preserve">
+    <value>Unsupported or disallowed file extension.</value>
+    <comment>ValidationUnsupportedAttachmentExtension: Task attachment extension.</comment>
+  </data>
+  <data name="str00218" xml:space="preserve">
+    <value>File content type does not match the allowed MIME types for the uploaded file extension.</value>
+    <comment>ValidationAttachmentContentTypeMismatch: Task attachment MIME mismatch.</comment>
+  </data>
+  <data name="str00219" xml:space="preserve">
+    <value>Uploaded file cannot be empty.</value>
+    <comment>ValidationAttachmentFileEmpty: Task attachment size &gt; 0.</comment>
+  </data>
+  <data name="str00220" xml:space="preserve">
+    <value>File size must not exceed {0} bytes.</value>
+    <comment>ValidationAttachmentFileSizeMaxBytes: {0} = MaxBytes</comment>
+  </data>
+</root>

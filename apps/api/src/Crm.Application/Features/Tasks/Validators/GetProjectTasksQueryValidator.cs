@@ -2,6 +2,7 @@ using Crm.Application.Common.Consts;
 using Crm.Application.Common.Validators;
 using Crm.Application.Features.Tasks.Queries;
 using Crm.Domain.Extensions;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Tasks.Validators;
@@ -17,38 +18,38 @@ public sealed class GetProjectTasksQueryValidator : AbstractValidator<GetProject
     public GetProjectTasksQueryValidator()
     {
         RuleFor(x => x.ProjectId)
-            .Must(id => id != Guid.Empty).WithMessage(ValidationMessages.ProjectIdCannotBeEmpty)
+            .Must(id => id != Guid.Empty).WithLocalizedMessage(ErrorCodes.ValidationProjectIdRequired)
             .When(x => x.ProjectId.HasValue);
 
         RuleFor(x => x.TopicId)
-            .Must(id => id != Guid.Empty).WithMessage(ValidationMessages.TopicIdCannotBeEmpty)
+            .Must(id => id != Guid.Empty).WithLocalizedMessage(ErrorCodes.ValidationTopicIdRequired)
             .When(x => x.TopicId.HasValue);
 
         RuleFor(x => x.Filter)
             .Must(f => string.Equals(f!.Trim(), TaskFilterConstants.MineFilterValue, StringComparison.OrdinalIgnoreCase))
-            .WithMessage($"Filter must be '{TaskFilterConstants.MineFilterValue}' when specified.")
+            .WithLocalizedMessage(ErrorCodes.ValidationTaskFilterInvalid, TaskFilterConstants.MineFilterValue)
             .When(x => !string.IsNullOrWhiteSpace(x.Filter));
 
         RuleFor(x => x.Status)
-            .IsInEnum().WithMessage(ValidationMessages.InvalidTaskStatus)
+            .IsInEnum().WithLocalizedMessage(ErrorCodes.ValidationInvalidTaskStatus)
             .When(x => x.Status.HasValue);
 
         RuleFor(x => x.Priority)
-            .IsInEnum().WithMessage(ValidationMessages.InvalidTaskPriority)
+            .IsInEnum().WithLocalizedMessage(ErrorCodes.ValidationInvalidTaskPriority)
             .When(x => x.Priority.HasValue);
 
         RuleForEach(x => x.TagIds)
-            .NotEmpty().WithMessage(ValidationMessages.TagIdRequired)
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTagIdRequired)
             .When(x => x.TagIds is not null);
 
         RuleFor(x => x.StartDateTo)
             .Must((query, startDateTo) => startDateTo!.Value.ToUtc() >= query.StartDateFrom!.Value.ToUtc())
-            .WithMessage(ValidationMessages.EndDateBeforeStartDate)
+            .WithLocalizedMessage(ErrorCodes.InvalidDateRange)
             .When(x => x.StartDateFrom.HasValue && x.StartDateTo.HasValue);
 
         RuleFor(x => x.EndDateTo)
             .Must((query, endDateTo) => endDateTo!.Value.ToUtc() >= query.EndDateFrom!.Value.ToUtc())
-            .WithMessage(ValidationMessages.EndDateBeforeStartDate)
+            .WithLocalizedMessage(ErrorCodes.InvalidDateRange)
             .When(x => x.EndDateFrom.HasValue && x.EndDateTo.HasValue);
 
         Include(new PagedSearchQueryValidationRules());

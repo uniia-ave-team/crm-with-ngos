@@ -1,5 +1,6 @@
-using Crm.Application.Common.Consts;
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Projects.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Projects.Validators;
@@ -15,10 +16,10 @@ public sealed class UpdateTopicCommandValidator : AbstractValidator<UpdateTopicC
     public UpdateTopicCommandValidator()
     {
         RuleFor(x => x.ProjectId)
-            .NotEmpty().WithMessage(ValidationMessages.ProjectIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationProjectIdRequired);
 
         RuleFor(x => x.TopicId)
-            .NotEmpty().WithMessage(ValidationMessages.TopicIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTopicIdRequired);
 
         RuleFor(x => x.Title)
             .ValidTopicTitle();

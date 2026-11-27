@@ -1,10 +1,10 @@
-using System.Security.Authentication;
 using Crm.Application.Common.Consts;
 using Crm.Application.Exceptions;
 using Crm.Application.Features.Users.Extensions;
 using Crm.Application.Interfaces;
 using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -27,7 +27,7 @@ public sealed partial class ResetPasswordCommandHandler(
     /// <param name="command">The command containing the opaque reset token and the new password.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
     /// <returns>A task representing the asynchronous operation.</returns>
-    /// <exception cref="InvalidCredentialException">Thrown when the token is invalid, revoked, or expired.</exception>
+    /// <exception cref="AuthenticationFailedException">Thrown when the token is invalid, revoked, or expired.</exception>
     /// <exception cref="NotFoundException">Thrown when the user referenced in the token does not exist.</exception>
     /// <exception cref="UserOperationException">Thrown when the underlying identity provider fails to reset the password.</exception>
     public async ValueTask<Unit> Handle(ResetPasswordCommand command, CancellationToken cancellationToken)
@@ -40,7 +40,7 @@ public sealed partial class ResetPasswordCommandHandler(
             || !await actionTokenService.TryConsumeAsync(resolved.Token.Id, ActionTokenType.PasswordReset, cancellationToken))
         {
             LogInvalidPasswordResetToken(logger);
-            throw new InvalidCredentialException("The password reset token is invalid or has expired.");
+            throw new AuthenticationFailedException(ErrorCodes.InvalidOrExpiredPasswordResetToken);
         }
 
         Guid userId = resolved.Token.TargetUserId!.Value;

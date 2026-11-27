@@ -1,5 +1,6 @@
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Entities;
+using Crm.Domain.Resources;
 
 namespace Crm.Domain.Extensions;
 
@@ -30,7 +31,7 @@ public static class FieldDefinitionExtensions
                 return;
             }
 
-            throw new DomainValidationException("A field schema must contain at least one field.");
+            throw new DomainValidationException(ErrorCodes.FieldSchemaEmpty);
         }
 
         list.EnsureSequentialOrders(

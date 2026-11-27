@@ -2,6 +2,7 @@ using Crm.Application.Common.Consts;
 using Crm.Application.Interfaces;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -25,7 +26,7 @@ public sealed partial class DeactivateUserCommandHandler(
         if (command.UserId == command.CurrentUserId)
         {
             LogCannotDeactivateSelf(logger, command.UserId);
-            throw new DomainValidationException("A user cannot deactivate their own account.");
+            throw new DomainValidationException(ErrorCodes.CannotDeactivateOwnAccount);
         }
 
         LogDeactivatingUser(logger, command.UserId);
@@ -58,7 +59,7 @@ public sealed partial class DeactivateUserCommandHandler(
         if (await roleRepository.IsUserLastAdminAsync(userId, cancellationToken))
         {
             LogCannotDeactivateLastAdmin(logger, userId);
-            throw new DomainValidationException("Cannot deactivate the user because they are the last system administrator.");
+            throw new DomainValidationException(ErrorCodes.CannotDeactivateLastAdmin);
         }
     }
 

@@ -1,8 +1,11 @@
+using Crm.Application.Common.Consts;
 using Crm.Application.Common.Interfaces;
 using Crm.Application.Interfaces;
 using Crm.Domain.Common;
+using Crm.Domain.Enums;
 using Crm.Domain.Interfaces.Repositories;
 using Mediator;
+using Microsoft.Extensions.Logging;
 
 namespace Crm.Application.Common.Behaviors;
 
@@ -14,9 +17,11 @@ namespace Crm.Application.Common.Behaviors;
 /// <typeparam name="TResponse">The type of the response returned by the handler.</typeparam>
 /// <param name="projectAccessService">The scoped service resolving and caching project access metadata.</param>
 /// <param name="taskRepository">The repository for verifying task existence in a project when <see cref="ITaskScoped"/> is implemented.</param>
-public sealed class ProjectAuthorizationBehavior<TRequest, TResponse>(
+/// <param name="logger">The logger instance used to record project authorization denials.</param>
+public sealed partial class ProjectAuthorizationBehavior<TRequest, TResponse>(
     IProjectAccessService projectAccessService,
-    IProjectTaskRepository taskRepository) : IPipelineBehavior<TRequest, TResponse>
+    IProjectTaskRepository taskRepository,
+    ILogger<ProjectAuthorizationBehavior<TRequest, TResponse>> logger) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : IProjectScoped, IMessage
 {
     /// <inheritdoc />
@@ -31,7 +36,15 @@ public sealed class ProjectAuthorizationBehavior<TRequest, TResponse>(
         }
 
         ProjectAccess access = await projectAccessService.GetRequiredAsync(projectId, cancellationToken);
-        access.EnsureHasClaim(projectId, message.RequiredProjectClaim);
+        try
+        {
+            access.EnsureHasClaim(projectId, message.RequiredProjectClaim);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            LogProjectAccessDenied(logger, access.UserId, projectId, message.RequiredProjectClaim);
+            throw;
+        }
 
         if (message is ITaskScoped taskScoped && taskScoped.TaskId != Guid.Empty)
         {
@@ -40,4 +53,7 @@ public sealed class ProjectAuthorizationBehavior<TRequest, TResponse>(
 
         return await next(message, cancellationToken);
     }
+
+    [LoggerMessage(EventId = LogEventIds.ProjectAccessDenied, Level = LogLevel.Warning, Message = "Project access denied for user ID '{UserId}' on project ID '{ProjectId}' lacking required claim '{RequiredClaim}'.")]
+    private static partial void LogProjectAccessDenied(ILogger logger, Guid userId, Guid projectId, ProjectClaim requiredClaim);
 }

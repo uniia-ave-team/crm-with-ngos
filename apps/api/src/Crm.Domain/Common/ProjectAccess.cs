@@ -1,6 +1,7 @@
 using Crm.Domain.Entities;
 using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 
 namespace Crm.Domain.Common;
 
@@ -60,7 +61,7 @@ public sealed record ProjectAccess(
 
         if (!allowed)
         {
-            throw new UnauthorizedAccessException($"User '{UserId}' does not have '{requiredClaim}' permission on project '{projectId}'.");
+            throw new ForbiddenAccessException(ErrorCodes.ProjectPermissionDenied, UserId, requiredClaim, projectId);
         }
     }
 }

@@ -1,6 +1,6 @@
-using Crm.Application.Common.Consts;
 using Crm.Application.Common.Validators;
 using Crm.Application.Features.Projects.Queries;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Projects.Validators;
@@ -16,7 +16,7 @@ public sealed class GetProjectTagsQueryValidator : AbstractValidator<GetProjectT
     public GetProjectTagsQueryValidator()
     {
         RuleFor(x => x.ProjectId)
-            .NotEmpty().WithMessage(ValidationMessages.ProjectIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationProjectIdRequired);
 
         Include(new PagedSearchQueryValidationRules());
     }

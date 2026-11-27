@@ -47,9 +47,9 @@ public sealed partial class UpdateUserCustomFieldsCommandHandler(
         return Unit.Value;
     }
 
-    [LoggerMessage(EventId = LogEventIds.UpdatingUserCustomField, Level = LogLevel.Information, Message = "Initiating custom fields update for user ID: {UserId}")]
+    [LoggerMessage(EventId = LogEventIds.UpdatingUserCustomFields, Level = LogLevel.Information, Message = "Initiating custom fields update for user ID: {UserId}")]
     private static partial void LogUpdatingUserCustomFields(ILogger logger, Guid userId);
 
-    [LoggerMessage(EventId = LogEventIds.UserCustomFieldUpdatedSuccessfully, Level = LogLevel.Information, Message = "Successfully updated custom fields for user ID: {UserId}")]
+    [LoggerMessage(EventId = LogEventIds.UserCustomFieldsUpdatedSuccessfully, Level = LogLevel.Information, Message = "Successfully updated custom fields for user ID: {UserId}")]
     private static partial void LogUserCustomFieldsUpdatedSuccessfully(ILogger logger, Guid userId);
 }

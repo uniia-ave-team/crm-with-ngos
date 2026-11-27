@@ -3,6 +3,7 @@ using Crm.Application.Interfaces;
 using Crm.Domain.Constants;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -46,7 +47,7 @@ public sealed partial class DeleteUserCommandHandler(
         if (await roleRepository.IsUserLastAdminAsync(userId, cancellationToken))
         {
             LogCannotDeleteLastAdmin(logger, userId);
-            throw new DomainValidationException("Cannot delete the user because they are the last system administrator.");
+            throw new DomainValidationException(ErrorCodes.CannotDeleteLastAdmin);
         }
     }
 

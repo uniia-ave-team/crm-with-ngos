@@ -1,5 +1,6 @@
 using Crm.Domain.Entities;
 using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 
 namespace Crm.Domain.Extensions;
 
@@ -31,7 +32,7 @@ public static class MaintenanceNoticeExtensions
 
         if (string.IsNullOrWhiteSpace(message))
         {
-            throw new DomainValidationException("Maintenance notice message cannot be empty.");
+            throw new DomainValidationException(ErrorCodes.MaintenanceNoticeMessageEmpty);
         }
 
         DateTime startsAtUtc = startsAt.ToUtc();

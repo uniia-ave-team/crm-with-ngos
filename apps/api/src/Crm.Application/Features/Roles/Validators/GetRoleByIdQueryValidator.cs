@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Roles.Queries;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Roles.Validators;
@@ -14,6 +16,6 @@ public sealed class GetRoleByIdQueryValidator : AbstractValidator<GetRoleByIdQue
     public GetRoleByIdQueryValidator()
     {
         RuleFor(x => x.Id)
-            .NotEmpty().WithMessage("Role ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationRoleIdRequired);
     }
 }

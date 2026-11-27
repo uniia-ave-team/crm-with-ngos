@@ -1,6 +1,7 @@
-using Crm.Application.Common.Consts;
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Tasks.Commands;
 using Crm.Domain.Extensions;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Tasks.Validators;
@@ -16,10 +17,10 @@ public sealed class CreateTaskCommandValidator : AbstractValidator<CreateTaskCom
     public CreateTaskCommandValidator()
     {
         RuleFor(x => x.ProjectId)
-            .NotEmpty().WithMessage(ValidationMessages.ProjectIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationProjectIdRequired);
 
         RuleFor(x => x.TopicId)
-            .NotEmpty().WithMessage(ValidationMessages.TopicIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTopicIdRequired);
 
         RuleFor(x => x.Title)
             .ValidTaskTitle();
@@ -28,17 +29,17 @@ public sealed class CreateTaskCommandValidator : AbstractValidator<CreateTaskCom
             .ValidTaskDescription(x => x.Description);
 
         RuleFor(x => x.Status)
-            .IsInEnum().WithMessage(ValidationMessages.InvalidTaskStatus);
+            .IsInEnum().WithLocalizedMessage(ErrorCodes.ValidationInvalidTaskStatus);
 
         RuleFor(x => x.Priority)
-            .IsInEnum().WithMessage(ValidationMessages.InvalidTaskPriority);
+            .IsInEnum().WithLocalizedMessage(ErrorCodes.ValidationInvalidTaskPriority);
 
         RuleFor(x => x.StartDate)
-            .NotEmpty().WithMessage(ValidationMessages.StartDateRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationStartDateRequired);
 
         RuleFor(x => x.EndDate)
             .Must((command, endDate) => endDate!.Value.ToUtc() >= command.StartDate.ToUtc())
-            .WithMessage(ValidationMessages.EndDateBeforeStartDate)
+            .WithLocalizedMessage(ErrorCodes.InvalidDateRange)
             .When(x => x.EndDate.HasValue);
 
         RuleFor(x => x.ExternalLinks)
@@ -48,11 +49,11 @@ public sealed class CreateTaskCommandValidator : AbstractValidator<CreateTaskCom
             .ValidTaskMetadata();
 
         RuleForEach(x => x.AssigneeIds)
-            .NotEmpty().WithMessage(ValidationMessages.UserIdRequired)
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationUserIdRequired)
             .When(x => x.AssigneeIds is not null);
 
         RuleForEach(x => x.TagIds)
-            .NotEmpty().WithMessage(ValidationMessages.TagIdRequired)
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTagIdRequired)
             .When(x => x.TagIds is not null);
     }
 }

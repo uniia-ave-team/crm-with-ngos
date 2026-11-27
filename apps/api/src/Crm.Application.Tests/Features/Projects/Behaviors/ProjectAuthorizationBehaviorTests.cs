@@ -13,6 +13,7 @@ using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
 using Mediator;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Shouldly;
 
@@ -45,7 +46,8 @@ public class ProjectAuthorizationBehaviorTests
 
         var behavior = new ProjectAuthorizationBehavior<GetProjectByIdQuery, ProjectDto>(
             _accessService,
-            _taskRepository);
+            _taskRepository,
+            NullLogger<ProjectAuthorizationBehavior<GetProjectByIdQuery, ProjectDto>>.Instance);
 
         await Should.ThrowAsync<EntityNotFoundException<Project>>(() =>
             behavior.Handle(
@@ -65,7 +67,8 @@ public class ProjectAuthorizationBehaviorTests
 
         var behavior = new ProjectAuthorizationBehavior<DeleteProjectCommand, Unit>(
             _accessService,
-            _taskRepository);
+            _taskRepository,
+            NullLogger<ProjectAuthorizationBehavior<DeleteProjectCommand, Unit>>.Instance);
 
         await Should.ThrowAsync<UnauthorizedAccessException>(() =>
             behavior.Handle(
@@ -88,7 +91,8 @@ public class ProjectAuthorizationBehaviorTests
 
         var behavior = new ProjectAuthorizationBehavior<DeleteTaskCommand, Unit>(
             _accessService,
-            _taskRepository);
+            _taskRepository,
+            NullLogger<ProjectAuthorizationBehavior<DeleteTaskCommand, Unit>>.Instance);
 
         ProjectAccess? observedInsideHandler = null;
         await behavior.Handle(
@@ -110,7 +114,8 @@ public class ProjectAuthorizationBehaviorTests
     {
         var behavior = new ProjectAuthorizationBehavior<GetProjectTasksQuery, PagedResult<TaskSummaryDto>>(
             _accessService,
-            _taskRepository);
+            _taskRepository,
+            NullLogger<ProjectAuthorizationBehavior<GetProjectTasksQuery, PagedResult<TaskSummaryDto>>>.Instance);
 
         bool nextCalled = false;
         await behavior.Handle(

@@ -2,6 +2,7 @@ using Crm.Domain.Common;
 using Crm.Domain.Entities.Base;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Entities;
+using Crm.Domain.Resources;
 using Mapster;
 
 namespace Crm.Application.Extensions;
@@ -50,7 +51,7 @@ public static class FieldSchemaSynchronizer
 
                 if (!matchedIds.Add(id))
                 {
-                    throw new DomainValidationException($"Duplicate field ID '{id}' in update request.");
+                    throw new DomainValidationException(ErrorCodes.DuplicateFieldIdInUpdate, id);
                 }
 
                 pairs.Add((existing, dto));

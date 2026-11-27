@@ -4,6 +4,7 @@ using Crm.Application.Interfaces;
 using Crm.Domain.Constants;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -33,7 +34,7 @@ public sealed partial class RemoveUserRoleCommandHandler(
         if (string.Equals(role.Name, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase) &&
             await authRoleRepository.IsUserLastAdminAsync(command.UserId, cancellationToken))
         {
-            throw new DomainValidationException("Cannot remove the Administrator role from the last active administrator.");
+            throw new DomainValidationException(ErrorCodes.CannotRemoveLastAdminRole);
         }
 
         await identityService.RemoveFromRoleAsync(command.UserId, role.Name, cancellationToken);
