@@ -1,0 +1,170 @@
+{
+  "$comment": "Facts for scripts/third-party-notices.mjs that package metadata does not provide, and the license policy. License ids are SPDX. Notes are rendered into THIRD-PARTY-NOTICES.md as written, so they are in Ukrainian.",
+  "policy": {
+    "$comment": "compatible: may be combined with code under AGPL-3.0-or-later. freeNotCompatible: free licenses that must not be combined with it, acceptable for separate programs and for tools that are not distributed.",
+    "compatible": [
+      "0BSD",
+      "AGPL-3.0-only",
+      "AGPL-3.0-or-later",
+      "Apache-2.0",
+      "BlueOak-1.0.0",
+      "BSD-2-Clause",
+      "BSD-3-Clause",
+      "BSL-1.0",
+      "CC0-1.0",
+      "FTL",
+      "GPL-2.0-or-later",
+      "GPL-3.0-only",
+      "GPL-3.0-or-later",
+      "ICU",
+      "IJG",
+      "ISC",
+      "LGPL-2.0-or-later",
+      "LGPL-2.1-only",
+      "LGPL-2.1-or-later",
+      "LGPL-3.0-only",
+      "LGPL-3.0-or-later",
+      "libpng-2.0",
+      "MIT",
+      "MIT-0",
+      "MPL-2.0",
+      "PostgreSQL",
+      "Python-2.0",
+      "Unicode-3.0",
+      "Unicode-DFS-2016",
+      "Unlicense",
+      "W3C",
+      "X11",
+      "Zlib"
+    ],
+    "freeNotCompatible": [
+      "AFL-2.1",
+      "CDDL-1.0",
+      "CDDL-1.1",
+      "EPL-1.0",
+      "EPL-2.0",
+      "GPL-2.0-only",
+      "MS-PL",
+      "MS-RL",
+      "OFL-1.1"
+    ]
+  },
+  "nuget": {
+    "$comment": "licenseFiles: sha256 of a license file shipped in a package (CRLF normalized to LF) -> license; a changed file is reported until it is reviewed again. licenseUrls: deprecated <licenseUrl> values. packages: id@version without any license metadata.",
+    "licenseFiles": {
+      "6d1ad739d015b2039037ee89cac681cb49e86ccae9ef24117f01a262900e495b": {
+        "license": "MIT",
+        "checked": "Mediator.Abstractions і Mediator.SourceGenerator 3.0.2: MIT License, Copyright (c) 2022 Martin Othamar"
+      },
+      "84faff656276697847a1e18eb53ab32292c9e30eb5c7554bc4b71586b1730a51": {
+        "license": "MIT AND BSD-3-Clause",
+        "checked": "Bogus 35.6.5: MIT (Bogus, faker.js та їхні джерела) і BSD-3-Clause (код Sascha Droste)"
+      }
+    },
+    "licenseUrls": {
+      "http://opensource.org/licenses/mit-license.php": "MIT"
+    },
+    "packages": {
+      "NetArchTest.Rules@1.3.2": {
+        "license": "MIT",
+        "source": "https://github.com/BenMorris/NetArchTest/blob/master/LICENSE"
+      }
+    }
+  },
+  "images": {
+    "mcr.microsoft.com/dotnet/sdk": {
+      "license": "MIT",
+      "component": ".NET SDK",
+      "note": "Лише стадія збірки: у фінальний образ не потрапляє. Образ зібрано на Debian, його пакети ОС у перелік не входять."
+    },
+    "mcr.microsoft.com/dotnet/aspnet": {
+      "license": "MIT",
+      "component": ".NET Runtime і ASP.NET Core Runtime",
+      "note": "Основа образу API. Сторонні компоненти самого .NET перелічено в образі: `/usr/share/dotnet/ThirdPartyNotices.txt`. Пакети Alpine — у розділі «Пакети ОС в образі API»."
+    },
+    "postgres": {
+      "license": "PostgreSQL",
+      "component": "PostgreSQL",
+      "note": "Офіційний образ Docker. Окрема програма в окремому контейнері: з кодом API не компонується."
+    }
+  },
+  "os": {
+    "separatePrograms": {
+      "label": "Системна програма або дані",
+      "reason": "програми й дані базової системи Alpine (оболонка, менеджер пакетів, утиліти, ключі пакетів), які процес API не завантажує: з кодом API вони не компонуються (агрегація, а не похідний твір)",
+      "packages": [
+        "alpine-baselayout",
+        "alpine-baselayout-data",
+        "alpine-keys",
+        "alpine-release",
+        "apk-tools",
+        "busybox",
+        "busybox-binsh",
+        "libapk",
+        "musl-utils",
+        "scanelf",
+        "ssl_client"
+      ]
+    }
+  },
+  "notes": {
+    "nuget:SkiaSharp": "Тягне також нативні бібліотеки для macOS і Windows (`SkiaSharp.NativeAssets.macOS`, `SkiaSharp.NativeAssets.Win32`): вони є в образі, але на Linux не завантажуються.",
+    "nuget:SkiaSharp.NativeAssets.Linux.NoDependencies": "Нативна `libSkiaSharp.so` містить вшиті Skia (BSD-3-Clause), FreeType (FTL), libpng (libpng-2.0), libjpeg-turbo (IJG AND BSD-3-Clause AND Zlib), libwebp (BSD-3-Clause), zlib (Zlib) і Wuffs (Apache-2.0); тексти ліцензій — у `THIRD-PARTY-NOTICES.txt` пакета. Adobe DNG SDK, piex, HarfBuzz та ICU, які той файл теж згадує, у бібліотеки для Linux не вкомпільовані (перевірено для 4.157.0).",
+    "nuget:Mediator.SourceGenerator": "Генерує код, який входить у збірку `Crm.Application`; шаблони генератора під MIT.",
+    "os:libgcc": "Бібліотека підтримки GCC: GPL-3.0-or-later WITH GCC-exception-3.1, виняток дозволяє компонувати її з програмами під будь-якою ліцензією. Alpine вказує ліцензію пакета спрощено.",
+    "os:libstdc++": "Стандартна бібліотека C++ з GCC: GPL-3.0-or-later WITH GCC-exception-3.1, як і `libgcc`.",
+    "os:krb5-libs": "Kerberos (GSSAPI): його завантажує Npgsql під час підключення до PostgreSQL.",
+    "os:icu-libs": "ICU: культурозалежні операції з рядками в .NET.",
+    "docs:@scalar/api-reference": "Його браузерний бандл (`standalone.js`) копіюється на сайт і показує довідник API.",
+    "docs:sharp": "Лише для збірки сайту (обробка зображень Astro). libvips з `@img/sharp-libvips-*` (LGPL-3.0-or-later) на сайт не потрапляє.",
+    "action:github/codeql-action": "Завантажує CodeQL CLI на умовах GitHub CodeQL Terms and Conditions (не відкрита ліцензія). Умови дозволяють аналізувати код під ліцензією, схваленою OSI, — AGPL-3.0 такою є. CodeQL працює лише в CI.",
+    "action:aquasecurity/trivy-action": "Запускає Trivy (Apache-2.0).",
+    "action:oasdiff/oasdiff-action": "Запускає oasdiff (Apache-2.0).",
+    "action:extractions/setup-just": "Встановлює just (CC0-1.0).",
+    "action:actions/setup-dotnet": "Встановлює .NET SDK (MIT).",
+    "action:actions/setup-node": "Встановлює Node.js (MIT)."
+  },
+  "attention": [
+    "Якщо ГО розповсюджуватиме образ API (наприклад, публікуватиме в реєстрі образів), разом з ним треба надавати повідомлення про авторські права й тексти ліцензій компонентів: MIT, BSD і Apache-2.0 вимагають цього для бінарних копій. Для програм Alpine під GPL-2.0-only розповсюджувач має забезпечити доступ до їхнього вихідного коду (його публікує Alpine Linux). Поки образ не публікується, цих обов'язків немає: розгортання на власних серверах ГО розповсюдженням не є.",
+    "FreeType і libjpeg-turbo, вшиті в `libSkiaSharp.so`, вимагають фрази-подяки в документації до бінарних копій. Її наведено в розділі «Обов'язкові повідомлення».",
+    "libvips (LGPL-3.0-or-later) з пакета `sharp` потрібна лише для збірки сайту документації й на сайт не потрапляє; з кодом системи не поєднується."
+  ],
+  "acknowledgements": [
+    {
+      "component": "FreeType",
+      "text": "This software is based in part on the work of the FreeType Team (https://freetype.org)."
+    },
+    {
+      "component": "libjpeg-turbo",
+      "text": "This software is based in part on the work of the Independent JPEG Group."
+    }
+  ],
+  "tools": [
+    {
+      "name": ".NET SDK",
+      "version": "global.json",
+      "license": "MIT",
+      "url": "https://github.com/dotnet/sdk",
+      "note": "Збірка й тести API."
+    },
+    {
+      "name": "Node.js",
+      "version": ".nvmrc",
+      "license": "MIT",
+      "url": "https://nodejs.org",
+      "note": "Збірка сайту документації і цього переліку."
+    },
+    {
+      "name": "just",
+      "license": "CC0-1.0",
+      "url": "https://github.com/casey/just",
+      "note": "Команди розробки (`justfile`)."
+    },
+    {
+      "name": "Docker Engine, Docker Compose",
+      "license": "Apache-2.0",
+      "url": "https://github.com/moby/moby",
+      "note": "Збірка образів і запуск стеку. Docker Desktop для Windows і macOS має власні умови підписки: безкоштовний для малих організацій, освіти й некомерційних відкритих проєктів — перед використанням у ГО варто звірити умови на docker.com."
+    }
+  ]
+}
