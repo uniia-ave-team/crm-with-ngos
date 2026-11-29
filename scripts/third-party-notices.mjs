@@ -463,7 +463,8 @@ function collectTools() {
 
 const code = (text) => `\`${text}\``;
 const link = (text, url) => `[${text}](${url})`;
-const cell = (text) => String(text ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+// Table cells: escape backslashes first, then the pipes that would split the cell.
+const cell = (text) => String(text ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 
 // Ukrainian plural: plural(5, 'пакет', 'пакети', 'пакетів') -> '5 пакетів'.
 function plural(count, one, few, many) {
