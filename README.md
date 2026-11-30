@@ -4,12 +4,24 @@ CRM з відкритим кодом для громадських органі�
 гнучкими правами доступу, профілі організацій, запрошення, власні поля
 профілю.
 
-> **Статус: у розробці.** Розгортання на сервер ще не підготовлене.
+> **Статус: у розробці.**
 
 **Документація:** <https://uniia-ave-team.github.io/crm-with-ngos/>
 — швидкий старт, розгортання, посібник користувача,
 [розділ для розробників](https://uniia-ave-team.github.io/crm-with-ngos/developers/setup/)
 і [довідник API](https://uniia-ave-team.github.io/crm-with-ngos/api/).
+
+## Встановлення
+
+CRM запускається в Docker з готових образів. Кожен
+[реліз](https://github.com/uniia-ave-team/crm-with-ngos/releases) містить
+набір для встановлення:
+
+- [на сервер](https://uniia-ave-team.github.io/crm-with-ngos/deployment/installation/)
+  з доменом і HTTPS: `./yavir install`;
+- [на комп'ютер](https://uniia-ave-team.github.io/crm-with-ngos/deployment/laptop/)
+  з Docker Desktop: `start.cmd` на Windows, `./yavir install --laptop` на
+  macOS і Linux.
 
 ## Стек
 
@@ -26,6 +38,7 @@ apps/api/                ASP.NET Core API (рішення Crm.slnx), Dockerfile
 apps/web/                Ionic Angular клієнт, Dockerfile і nginx.conf
 packages/api-contract/   openapi.json — контракт API, генерується з коду
 docs/                    сайт документації (Starlight)
+deploy/                  набір для встановлення: Docker Compose, Caddy, скрипти yavir
 compose.yaml             локальний стек: PostgreSQL, API, вебклієнт
 justfile                 усі команди розробки
 ```
