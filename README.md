@@ -140,6 +140,13 @@ JWT-секрет. Наявні значення не перезаписують�
 >
 > As section 7(e) of the license allows, it grants no rights under trademark
 > law to use the name “Явір” (Yavir) or its logo.
+>
+> The partner logos in apps/web/src/assets/logos and
+> apps/web/src/assets/logos_white belong to their owners and are not
+> covered by this license.
 
 Сторонні компоненти мають власні ліцензії, їх перелік — у
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Логотипи партнерів у
+`apps/web/src/assets/logos` і `apps/web/src/assets/logos_white` (Унія,
+Ave Team, NED, PD, Let's NGO) належать їхнім власникам і не поширюються на
+умовах цієї ліцензії.
