@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Writes THIRD-PARTY-NOTICES.md: the third-party components of the API (apps/api), its Docker
-// image, the local stack (compose.yaml), CI (.github/workflows) and the documentation site (docs/),
-// with their licenses and a compatibility check against the project license, AGPL-3.0-or-later.
+// image, the local stack (compose.yaml), the deployment kit (deploy/), CI (.github/workflows) and
+// the documentation site (docs/), with their licenses and a compatibility check against the project
+// license, AGPL-3.0-or-later.
 // The web client (apps/web) keeps its own list.
 //
 // Usage: just third-party   (or: node scripts/third-party-notices.mjs)
@@ -27,7 +28,8 @@ const solution = 'apps/api/Crm.slnx';
 // The projects apps/api/Dockerfile publishes into the image.
 const imageProjects = ['Crm.Api', 'Crm.Cli'];
 const apiDockerfile = 'apps/api/Dockerfile';
-const composeFile = 'compose.yaml';
+// The local stack and the deployment kit; the kit's own images (crm-api, crm-web) are skipped.
+const composeFiles = ['compose.yaml', 'deploy/compose.yaml', 'deploy/compose.server.yaml'];
 const docsLockFile = 'docs/package-lock.json';
 const workflowsDir = '.github/workflows';
 const toolsManifest = 'dotnet-tools.json';
@@ -351,8 +353,14 @@ function collectDocker() {
     const where = `${code(apiDockerfile)}, стадія ${code(stage.name || String(index + 1))}${final ? ' (фінальна)' : ''}`;
     images.push({ reference: stage.image, where, final });
   });
-  for (const match of read(composeFile).matchAll(/^\s*image:\s*['"]?([^\s'"]+)/gm)) {
-    images.push({ reference: match[1], where: code(composeFile), final: false });
+  for (const file of composeFiles) {
+    for (const match of read(file).matchAll(/^\s*image:\s*['"]?([^\s'"]+)/gm)) {
+      // The project's own images: the tag comes from .env.
+      if (match[1].includes('${')) continue;
+      const known = images.find((image) => image.reference === match[1]);
+      if (!known) images.push({ reference: match[1], where: code(file), final: false });
+      else if (!known.where.includes(code(file))) known.where += `, ${code(file)}`;
+    }
   }
   const os = osPackages(runtime.image, runtime.apk);
   for (const image of images) {
@@ -581,7 +589,7 @@ function render({ nuget, docker, docs, actions, tools }) {
         ['[Пакети NuGet для збірки](#2-пакети-nuget-для-збірки)', nuget.build.length, `${code('dotnet list package --include-transitive')}, проєкти без тестів`],
         ['[Пакети NuGet для тестів](#3-пакети-nuget-для-тестів)', nuget.test.length, `те саме, лише тестові проєкти (${code('*.Tests')})`],
         ['[Інструменти .NET](#4-інструменти-net)', nuget.tools.length, code(toolsManifest)],
-        ['[Docker-образи](#5-docker-образи)', images.length, `${code(apiDockerfile)}, ${code(composeFile)}`],
+        ['[Docker-образи](#5-docker-образи)', images.length, [apiDockerfile, ...composeFiles].map(code).join(', ')],
         ['[Пакети ОС в образі API](#6-пакети-ос-в-образі-api)', os.packages.length, `${code('/lib/apk/db/installed')} базового образу після ${code('apk add')} з Dockerfile`],
         ['[Сайт документації](#7-сайт-документації)', docs.length, code(docsLockFile)],
         ['[GitHub Actions](#8-github-actions)', actions.length, `${code(workflowsDir)}, ліцензії — з API GitHub`],

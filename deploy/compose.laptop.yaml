@@ -1,0 +1,21 @@
+# This computer only: the web client on http://localhost:8080 and the API on
+# http://localhost:5065, where the web client looks for it. Browsers trust localhost without HTTPS.
+#
+# To let other devices in, set in .env (the documentation explains the risks):
+#   CRM_BIND=0.0.0.0
+#   CRM_WEB_URL=http://<address of this computer>:8080
+#   CRM_API_URL=http://<address of this computer>:5065
+
+services:
+  api:
+    ports:
+      - "${CRM_BIND:-127.0.0.1}:5065:8080"
+    environment:
+      FileStorage__BaseUrl: ${CRM_API_URL:-http://localhost:5065}
+      CorsSettings__AllowedOrigins__0: http://localhost:8080
+      CorsSettings__AllowedOrigins__1: http://127.0.0.1:8080
+      CorsSettings__AllowedOrigins__2: ${CRM_WEB_URL:-http://localhost:8080}
+
+  web:
+    ports:
+      - "${CRM_BIND:-127.0.0.1}:8080:8080"
