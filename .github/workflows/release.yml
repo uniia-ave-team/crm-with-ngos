@@ -86,7 +86,9 @@ jobs:
       - uses: actions/checkout@v7
 
       # yavir.tar.gz for Linux and macOS, yavir.zip for Windows: the same files, with the version
-      # the scripts install and the license of the program.
+      # the scripts install and the license of the program. The zip is written by Python, not by
+      # `zip`: `zip` marks the files as text, and some unzip tools on Windows then turn their line
+      # endings into CRLF, which breaks backup.sh inside its Linux container.
       - name: Package deploy/
         run: |
           mkdir -p dist/yavir
@@ -96,7 +98,16 @@ jobs:
           chmod +x dist/yavir/yavir
           cd dist
           tar -czf yavir.tar.gz yavir
-          zip -qr yavir.zip yavir
+          python3 - <<'EOF'
+          import os
+          import zipfile
+
+          with zipfile.ZipFile('yavir.zip', 'w', zipfile.ZIP_DEFLATED) as kit:
+              for folder, subfolders, files in os.walk('yavir'):
+                  subfolders.sort()
+                  for name in sorted(files):
+                      kit.write(os.path.join(folder, name))
+          EOF
 
       - name: Attach the kit to the release
         env:
