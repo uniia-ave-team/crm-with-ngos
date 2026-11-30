@@ -14,10 +14,10 @@
 | [Пакети NuGet для збірки](#2-пакети-nuget-для-збірки) | 24 | `dotnet list package --include-transitive`, проєкти без тестів |
 | [Пакети NuGet для тестів](#3-пакети-nuget-для-тестів) | 63 | те саме, лише тестові проєкти (`*.Tests`) |
 | [Інструменти .NET](#4-інструменти-net) | 2 | `dotnet-tools.json` |
-| [Docker-образи](#5-docker-образи) | 3 | `apps/api/Dockerfile`, `compose.yaml` |
+| [Docker-образи](#5-docker-образи) | 4 | `apps/api/Dockerfile`, `compose.yaml`, `deploy/compose.yaml`, `deploy/compose.server.yaml` |
 | [Пакети ОС в образі API](#6-пакети-ос-в-образі-api) | 25 | `/lib/apk/db/installed` базового образу після `apk add` з Dockerfile |
 | [Сайт документації](#7-сайт-документації) | 565 | `docs/package-lock.json` |
-| [GitHub Actions](#8-github-actions) | 11 | `.github/workflows`, ліцензії — з API GitHub |
+| [GitHub Actions](#8-github-actions) | 16 | `.github/workflows`, ліцензії — з API GitHub |
 
 Пакети NuGet подано разом із транзитивними; прямих залежностей — 37. Один пакет може бути в переліку у двох версіях, якщо різні проєкти отримують різні версії. Не показано старіших версій пакетів, які бачать лише бібліотечні проєкти (1): в образ потрапляє новіша версія з розділу 1.
 
@@ -254,7 +254,8 @@ Digest — стан на момент генерації переліку: те�
 | --- | --- | --- | --- | --- |
 | `mcr.microsoft.com/dotnet/sdk:10.0`<br>`sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d` | `apps/api/Dockerfile`, стадія `build` | .NET SDK | `MIT` | Лише стадія збірки: у фінальний образ не потрапляє. Образ зібрано на Debian, його пакети ОС у перелік не входять. |
 | `mcr.microsoft.com/dotnet/aspnet:10.0-alpine`<br>`sha256:21c3f9798416cba4c0576a947c286231cb71ea2884896cb968253f5c9668f930` | `apps/api/Dockerfile`, стадія `runtime` (фінальна) | .NET Runtime і ASP.NET Core Runtime 10.0.15 | `MIT` | Основа образу API. Сторонні компоненти самого .NET перелічено в образі: `/usr/share/dotnet/ThirdPartyNotices.txt`. Пакети Alpine — у розділі «Пакети ОС в образі API». |
-| `postgres:17-alpine`<br>`sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73` | `compose.yaml` | PostgreSQL | `PostgreSQL` | Офіційний образ Docker. Окрема програма в окремому контейнері: з кодом API не компонується. |
+| `postgres:17-alpine`<br>`sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73` | `compose.yaml`, `deploy/compose.yaml` | PostgreSQL | `PostgreSQL` | Офіційний образ Docker. Окрема програма в окремому контейнері: з кодом API не компонується. У наборі для встановлення той самий образ ще й робить резервні копії (`pg_dump`, `pg_restore`). |
+| `caddy:2.11.9-alpine`<br>`sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0` | `deploy/compose.server.yaml` | Caddy | `Apache-2.0` | Офіційний образ Docker. Зворотний проксі з HTTPS від Let's Encrypt у наборі для сервера. Окрема програма в окремому контейнері: з кодом API не компонується. |
 
 ## 6. Пакети ОС в образі API
 
@@ -883,13 +884,18 @@ Digest — стан на момент генерації переліку: те�
 
 | Дія | Версія | Workflow | Ліцензія |
 | --- | --- | --- | --- |
-| [actions/checkout](https://github.com/actions/checkout) | v7 | `ci.yml`, `codeql.yml`, `docs.yml` | `MIT` |
+| [actions/checkout](https://github.com/actions/checkout) | v7 | `ci.yml`, `codeql.yml`, `docs.yml`, `release.yml` | `MIT` |
 | [actions/deploy-pages](https://github.com/actions/deploy-pages) | v5 | `docs.yml` | `MIT` |
 | [actions/setup-dotnet](https://github.com/actions/setup-dotnet) | v6 | `ci.yml` | `MIT` |
 | [actions/setup-node](https://github.com/actions/setup-node) | v7 | `ci.yml`, `docs.yml` | `MIT` |
 | [actions/upload-pages-artifact](https://github.com/actions/upload-pages-artifact) | v5 | `docs.yml` | `MIT` |
 | [amannn/action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request) | v6.1.2 (2252a14) | `pr-title.yml` | `MIT` |
 | [aquasecurity/trivy-action](https://github.com/aquasecurity/trivy-action) | v0.36.0 (ed142fd) | `ci.yml` | `Apache-2.0` |
+| [docker/build-push-action](https://github.com/docker/build-push-action) | v7.4.0 (c3c9e26) | `release.yml` | `Apache-2.0` |
+| [docker/login-action](https://github.com/docker/login-action) | v4.8.0 (8aa5831) | `release.yml` | `Apache-2.0` |
+| [docker/metadata-action](https://github.com/docker/metadata-action) | v6.2.0 (dc80280) | `release.yml` | `Apache-2.0` |
+| [docker/setup-buildx-action](https://github.com/docker/setup-buildx-action) | v4.4.1 (f87e599) | `release.yml` | `Apache-2.0` |
+| [docker/setup-qemu-action](https://github.com/docker/setup-qemu-action) | v4.4.0 (9901266) | `release.yml` | `Apache-2.0` |
 | [dorny/paths-filter](https://github.com/dorny/paths-filter) | v4.0.3 (ceb8a2b) | `ci.yml` | `MIT` |
 | [extractions/setup-just](https://github.com/extractions/setup-just) | v4 (53165ef) | `ci.yml`, `docs.yml` | `Apache-2.0` |
 | [github/codeql-action](https://github.com/github/codeql-action) (`analyze`, `init`, `upload-sarif`) | v4 | `ci.yml`, `codeql.yml` | `MIT` |

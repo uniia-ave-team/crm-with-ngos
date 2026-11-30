@@ -1,0 +1,488 @@
+#!/usr/bin/env bash
+# Manages the Yavir CRM installation in this folder: ./yavir help lists the commands.
+# Needs Docker with Compose v2.20 or later. The documentation explains every step:
+# https://uniia-ave-team.github.io/crm-with-ngos/deployment/installation/
+
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+# Git Bash on Windows would turn paths inside containers into Windows paths.
+docker() { MSYS_NO_PATHCONV=1 command docker "$@"; }
+
+REPO=uniia-ave-team/crm-with-ngos
+DOCS=https://uniia-ave-team.github.io/crm-with-ngos/deployment
+SERVER_FILES=compose.yaml:compose.server.yaml
+LAPTOP_FILES=compose.yaml:compose.laptop.yaml
+LAPTOP_URL=http://localhost:8080
+BACKUP_NAME='^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}$'
+# Files of the kit that an update replaces; .env and backups/ stay as they are.
+KIT_FILES="compose.yaml compose.server.yaml compose.laptop.yaml Caddyfile backup.sh .env.example
+  README.md VERSION LICENSE yavir yavir.ps1 start.cmd stop.cmd backup.cmd update.cmd restore.cmd"
+
+info() { printf '%s\n' "$*"; }
+warn() { printf '%s\n' "$*" >&2; }
+fail() {
+  warn "Помилка: $*"
+  exit 1
+}
+
+usage() {
+  cat <<EOF
+Керування CRM «Явір» у цій теці.
+
+  ./yavir install             встановити на сервер із доменом і HTTPS
+  ./yavir install --laptop    встановити лише для цього комп'ютера: $LAPTOP_URL
+  ./yavir start | stop        запустити або зупинити
+  ./yavir status              стан сервісів і версія
+  ./yavir logs [сервіс]       журнал: api, web, db, backup, caddy
+  ./yavir backup              зробити резервну копію зараз
+  ./yavir backups             список копій
+  ./yavir restore <копія>     замінити дані даними з копії (latest — найновіша)
+  ./yavir update [версія]     оновити до найновішої або вказаної версії
+  ./yavir admin <команда>     утиліта адміністратора, наприклад:
+                              ./yavir admin reset-password -e admin@example.org
+
+Параметри install: --domain, --email (для Let's Encrypt), --admin-email, --first-name,
+--last-name, --version, --no-pull. Без них команда запитає потрібне.
+
+Документація: $DOCS/installation/
+EOF
+}
+
+# --- .env ------------------------------------------------------------------------
+
+env_get() {
+  [ -f .env ] || return 0
+  sed -n "s/^$1=//p" .env | tail -n 1
+}
+
+env_set() {
+  local key=$1 value=$2 tmp
+  tmp=$(mktemp)
+  if grep -q "^$key=" .env; then
+    awk -v key="$key" -v value="$value" \
+      'index($0, key "=") == 1 { print key "=" value; next } { print }' .env > "$tmp"
+  else
+    cat .env > "$tmp"
+    printf '%s=%s\n' "$key" "$value" >> "$tmp"
+  fi
+  # Rewrite in place, so that .env keeps its permissions.
+  cat "$tmp" > .env
+  rm -f "$tmp"
+}
+
+random_hex() {
+  if command -v openssl > /dev/null 2>&1; then
+    openssl rand -hex "$1"
+  else
+    od -An -tx1 -N "$1" /dev/urandom | tr -d ' \n'
+  fi
+}
+
+mode() {
+  case "$(env_get COMPOSE_FILE)" in
+    *laptop*) echo laptop ;;
+    *) echo server ;;
+  esac
+}
+
+site_url() {
+  if [ "$(mode)" = laptop ]; then
+    echo "$LAPTOP_URL"
+  else
+    echo "https://$(env_get CRM_DOMAIN)"
+  fi
+}
+
+# --- Checks ----------------------------------------------------------------------
+
+require_docker() {
+  command -v docker > /dev/null 2>&1 \
+    || fail "не знайдено Docker. Що встановити: $DOCS/requirements/"
+  docker compose version > /dev/null 2>&1 \
+    || fail "не знайдено Docker Compose v2: команда «docker compose» не працює."
+  docker info > /dev/null 2>&1 \
+    || fail "Docker не відповідає: він не запущений, або цьому користувачу бракує прав (додайте його до групи docker)."
+}
+
+require_installed() {
+  [ -f .env ] || fail "у цій теці CRM ще не встановлено: спершу ./yavir install"
+}
+
+ask() {
+  local value=$1
+  if [ -z "$value" ]; then
+    [ -t 0 ] || fail "не вказано: $2"
+    read -r -p "$2: " value
+    [ -n "$value" ] || fail "порожнє значення: $2"
+  fi
+  printf '%s' "$value"
+}
+
+confirm() {
+  local answer
+  [ -t 0 ] || fail "потрібне підтвердження: додайте --yes"
+  read -r -p "$1 [y/N] " answer
+  case "$answer" in
+    y | Y | yes | так | Так) ;;
+    *) fail "скасовано" ;;
+  esac
+}
+
+open_browser() {
+  if [ "${YAVIR_NO_BROWSER:-}" = 1 ]; then
+    return 0
+  elif command -v open > /dev/null 2>&1; then
+    open "$1" || true
+  elif command -v xdg-open > /dev/null 2>&1; then
+    xdg-open "$1" > /dev/null 2>&1 || true
+  fi
+}
+
+# Waits until a URL answers; curl skips the certificate check for localhost, whose certificate
+# comes from Caddy's own CA.
+wait_for_url() {
+  local url=$1 seconds=$2 insecure="" i
+  command -v curl > /dev/null 2>&1 || return 0
+  case "$url" in https://localhost* | https://*.localhost*) insecure=--insecure ;; esac
+  for ((i = 0; i < seconds; i += 3)); do
+    if curl -fsS $insecure --max-time 5 "$url" > /dev/null 2>&1; then
+      return 0
+    fi
+    sleep 3
+  done
+  return 1
+}
+
+running_version() {
+  docker compose exec -T api wget -qO- http://127.0.0.1:8080/api/v1/system/status 2> /dev/null \
+    | sed -n 's/.*"version":"\([^"]*\)".*/\1/p'
+}
+
+latest_version() {
+  command -v curl > /dev/null 2>&1 || fail "для оновлення потрібен curl"
+  curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
+    | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n 1
+}
+
+# --- Backups ---------------------------------------------------------------------
+
+# Creates a backup through the backup service and prints its name.
+backup_now() {
+  docker compose up -d --wait db backup >&2
+  docker compose exec -T backup sh /usr/local/bin/yavir-backup now "$1"
+}
+
+backup_version() {
+  sed -n 's/^ *"version": "\(.*\)",$/\1/p' "backups/$1/meta.json" 2> /dev/null || true
+}
+
+list_backups() {
+  local dir name kind found=false
+  for dir in backups/*/; do
+    name=$(basename "$dir")
+    if [ -f "$dir/meta.json" ] && echo "$name" | grep -qE "$BACKUP_NAME"; then
+      found=true
+      kind=$(sed -n 's/^ *"kind": "\(.*\)"$/\1/p' "$dir/meta.json")
+      printf '%s  %6s  версія %-10s %s\n' "$name" "$(du -sh "$dir" | cut -f1)" "$(backup_version "$name")" "$kind"
+    fi
+  done
+  [ "$found" = true ] || info "Копій ще немає."
+}
+
+latest_backup() {
+  local dir latest=""
+  for dir in backups/*/; do
+    if [ -f "$dir/meta.json" ] && basename "$dir" | grep -qE "$BACKUP_NAME"; then
+      latest=$(basename "$dir")
+    fi
+  done
+  echo "$latest"
+}
+
+restore_backup() {
+  docker compose up -d --wait db backup >&2
+  docker compose stop api web
+  docker compose exec -T backup sh /usr/local/bin/yavir-backup restore "$1"
+}
+
+# --- Commands --------------------------------------------------------------------
+
+install_failed() {
+  warn ""
+  warn "Встановлення не завершилося. Прибираю створене: контейнери, нові томи і .env."
+  docker compose down --volumes --remove-orphans > /dev/null 2>&1 || true
+  rm -f .env
+}
+
+cmd_install() {
+  local laptop=false pull=true domain="" email="" admin_email="" first_name="" last_name=""
+  local version="" output password
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --laptop) laptop=true ;;
+      --server) laptop=false ;;
+      --no-pull) pull=false ;;
+      --domain | --email | --admin-email | --first-name | --last-name | --version)
+        [ $# -ge 2 ] || fail "після $1 потрібне значення"
+        case "$1" in
+          --domain) domain=$2 ;;
+          --email) email=$2 ;;
+          --admin-email) admin_email=$2 ;;
+          --first-name) first_name=$2 ;;
+          --last-name) last_name=$2 ;;
+          --version) version=${2#v} ;;
+        esac
+        shift
+        ;;
+      *) fail "невідомий параметр: $1" ;;
+    esac
+    shift
+  done
+
+  [ ! -f .env ] || fail "CRM уже встановлено в цій теці (є .env). Оновлення: ./yavir update"
+  require_docker
+  if docker volume inspect yavir_db_data > /dev/null 2>&1; then
+    fail "цей Docker уже має базу CRM (том yavir_db_data) від іншої інсталяції. Щоб не втратити її дані, встановлення зупинено."
+  fi
+  [ -n "$version" ] || version=$(cat VERSION 2> /dev/null || true)
+  [ -n "$version" ] || fail "невідома версія: додайте --version, наприклад --version 1.0.0"
+
+  if [ "$laptop" = false ]; then
+    domain=$(ask "$domain" "Домен, який указує на цей сервер (наприклад, crm.example.org)")
+    case "$domain" in
+      *://* | */* | *' '* | *:*) fail "домен без протоколу, шляху й порту, наприклад crm.example.org" ;;
+    esac
+    email=$(ask "$email" "E-mail для сповіщень Let's Encrypt про сертифікат")
+    admin_email=$(ask "$admin_email" "E-mail першого адміністратора CRM")
+    first_name=$(ask "$first_name" "Ім'я адміністратора")
+    last_name=$(ask "$last_name" "Прізвище адміністратора")
+  fi
+
+  info "Створюю .env із випадковими паролем бази й ключем підпису…"
+  (umask 077 && cp .env.example .env)
+  trap install_failed EXIT
+  env_set CRM_VERSION "$version"
+  env_set POSTGRES_PASSWORD "$(random_hex 24)"
+  env_set JWT_SECRET "$(random_hex 32)"
+  env_set BACKUP_UID "$(id -u)"
+  env_set BACKUP_GID "$(id -g)"
+  env_set COMPOSE_PATH_SEPARATOR :
+  if [ "$laptop" = true ]; then
+    env_set COMPOSE_FILE "$LAPTOP_FILES"
+  else
+    env_set COMPOSE_FILE "$SERVER_FILES"
+    env_set CRM_DOMAIN "$domain"
+    env_set ACME_EMAIL "$email"
+  fi
+  mkdir -p backups
+
+  if [ "$pull" = true ]; then
+    info "Завантажую образи версії $version…"
+    docker compose pull
+  fi
+
+  if [ "$laptop" = true ]; then
+    info "Запускаю…"
+    docker compose up -d --wait
+    trap - EXIT
+    info ""
+    info "Готово: $LAPTOP_URL"
+    info "Відкрийте цю адресу в браузері й створіть адміністратора."
+    info "Резервні копії: щодня о $(env_get BACKUP_TIME) у $(pwd)/backups, поки працює Docker."
+    open_browser "$LAPTOP_URL"
+    return 0
+  fi
+
+  # The administrator is created before Caddy starts, so nobody can take an empty installation.
+  info "Запускаю базу й API…"
+  docker compose up -d --wait db api
+  info "Створюю адміністратора $admin_email…"
+  output=$(docker compose exec -T api crm create-admin \
+    --email "$admin_email" --first-name "$first_name" --last-name "$last_name")
+  password=$(printf '%s\n' "$output" | sed -n 's/^Generated password: //p')
+  [ -n "$password" ] || fail "утиліта не повідомила пароль адміністратора"
+
+  info "Запускаю вебклієнт, HTTPS і резервні копії…"
+  docker compose up -d --wait
+  trap - EXIT
+
+  info "Чекаю на сертифікат і відповідь https://$domain…"
+  if ! wait_for_url "https://$domain/health" 120 || ! wait_for_url "https://$domain:5065/health" 30; then
+    warn "HTTPS ще не відповідає. Перевірте, що DNS-запис $domain указує на цей сервер, а порти"
+    warn "80, 443 і 5065 відкриті. Подробиці: ./yavir logs caddy"
+  fi
+
+  info ""
+  info "CRM «Явір» встановлено."
+  info "  Адреса:         https://$domain"
+  info "  Адміністратор:  $admin_email"
+  info "  Пароль:         $password"
+  info "                  (показано один раз: збережіть його й змініть після першого входу)"
+  info "  Резервні копії: щодня о $(env_get BACKUP_TIME) у $(pwd)/backups"
+  info "  Керування:      ./yavir help"
+}
+
+cmd_start() {
+  require_installed
+  require_docker
+  docker compose up -d --wait
+  info "Працює: $(site_url)"
+  if [ "$(mode)" = laptop ]; then
+    open_browser "$LAPTOP_URL"
+  fi
+}
+
+cmd_stop() {
+  require_installed
+  require_docker
+  docker compose stop
+}
+
+cmd_status() {
+  require_installed
+  require_docker
+  docker compose ps
+  info ""
+  info "Адреса: $(site_url)"
+  info "Версія: $(running_version || true) (у .env: $(env_get CRM_VERSION))"
+  info "Остання копія: $(latest_backup || true)"
+}
+
+cmd_logs() {
+  require_installed
+  require_docker
+  docker compose logs --follow --tail=200 "$@"
+}
+
+cmd_backup() {
+  local name
+  require_installed
+  require_docker
+  name=$(backup_now manual)
+  info "Копія: $(pwd)/backups/$name"
+}
+
+cmd_restore() {
+  local name="" yes=false version
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --yes) yes=true ;;
+      *) name=$1 ;;
+    esac
+    shift
+  done
+  require_installed
+  require_docker
+  if [ -z "$name" ]; then
+    list_backups
+    fail "укажіть копію: ./yavir restore <назва> або ./yavir restore latest"
+  fi
+  [ "$name" != latest ] || name=$(latest_backup)
+  if [ -z "$name" ] || [ ! -f "backups/$name/meta.json" ] || [ ! -f "backups/$name/db.dump" ]; then
+    fail "немає завершеної копії backups/$name"
+  fi
+
+  version=$(backup_version "$name")
+  if [ -n "$version" ] && [ "$version" != "$(env_get CRM_VERSION)" ]; then
+    warn "Копію зроблено у версії $version, а встановлено $(env_get CRM_VERSION). Новішу версію API"
+    warn "на старішій копії оновить сама; якщо ж копія новіша, спершу: ./yavir update $version"
+  fi
+  [ "$yes" = true ] || confirm "Дані CRM буде замінено даними з копії $name. Продовжити?"
+
+  info "Роблю копію поточного стану на випадок помилки…"
+  info "Копія поточного стану: backups/$(backup_now pre-restore)"
+  restore_backup "$name"
+  docker compose up -d --wait
+  info "Відновлено з копії $name."
+}
+
+cmd_update() {
+  local target=${1:-} current name tmp f
+  require_installed
+  require_docker
+  command -v curl > /dev/null 2>&1 || fail "для оновлення потрібен curl"
+  current=$(env_get CRM_VERSION)
+  [ -n "$target" ] || target=$(latest_version)
+  target=${target#v}
+  [ -n "$target" ] || fail "не вдалося дізнатися найновішу версію: $REPO на GitHub"
+  if [ "$target" = "$current" ]; then
+    info "Уже встановлено версію $current."
+    return 0
+  fi
+
+  info "Оновлення $current → $target"
+  tmp=$(mktemp -d)
+  # YAVIR_KIT_URL replaces the release download, e.g. for a mirror or a test.
+  curl -fsSL "${YAVIR_KIT_URL:-https://github.com/$REPO/releases/download/v$target/yavir.tar.gz}" \
+    -o "$tmp/kit.tar.gz" || fail "не вдалося завантажити набір версії $target"
+  tar -xzf "$tmp/kit.tar.gz" -C "$tmp"
+  [ -f "$tmp/yavir/compose.yaml" ] || fail "у наборі версії $target немає compose.yaml"
+
+  info "Роблю резервну копію перед оновленням…"
+  name=$(backup_now pre-update)
+  info "Копія: backups/$name"
+
+  rm -rf .rollback
+  mkdir .rollback
+  for f in $KIT_FILES .env; do
+    [ ! -e "$f" ] || cp -p "$f" .rollback/
+  done
+  # This script is still running: the new one replaces it by a rename, only after a success.
+  for f in $KIT_FILES; do
+    [ -e "$tmp/yavir/$f" ] || continue
+    if [ "$f" = yavir ]; then
+      cp -p "$tmp/yavir/$f" yavir.new
+    else
+      cp -p "$tmp/yavir/$f" "$f"
+    fi
+  done
+  env_set CRM_VERSION "$target"
+
+  if docker compose pull && docker compose up -d --wait --wait-timeout 300 --remove-orphans \
+    && [ "$(running_version || true)" = "$target" ]; then
+    [ ! -f yavir.new ] || mv yavir.new yavir
+    rm -rf .rollback "$tmp"
+    info "Оновлено до версії $target."
+    return 0
+  fi
+
+  warn "Версія $target не запустилася. Повертаю версію $current і дані з копії $name…"
+  rm -f yavir.new
+  for f in $KIT_FILES .env; do
+    [ "$f" != yavir ] || continue
+    [ ! -e ".rollback/$f" ] || cp -p ".rollback/$f" "$f"
+  done
+  restore_backup "$name"
+  docker compose up -d --wait --remove-orphans
+  rm -rf .rollback "$tmp"
+  fail "оновлення до $target не вдалося; працює версія $current з даними на момент копії $name"
+}
+
+cmd_admin() {
+  require_installed
+  require_docker
+  docker compose exec api crm "$@"
+}
+
+command=${1:-help}
+[ $# -eq 0 ] || shift
+case "$command" in
+  install) cmd_install "$@" ;;
+  start) cmd_start ;;
+  stop) cmd_stop ;;
+  restart) cmd_stop && cmd_start ;;
+  status) cmd_status ;;
+  logs) cmd_logs "$@" ;;
+  backup) cmd_backup ;;
+  backups) list_backups ;;
+  restore) cmd_restore "$@" ;;
+  update) cmd_update "$@" ;;
+  admin) cmd_admin "$@" ;;
+  help | -h | --help) usage ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

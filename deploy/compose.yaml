@@ -1,0 +1,87 @@
+# Yavir CRM installation: PostgreSQL, the API, the web client and daily backups.
+#
+# Use the scripts next to this file: ./yavir on Linux and macOS, the .cmd files on Windows.
+# Settings live in .env; COMPOSE_FILE there adds one of
+#   compose.server.yaml   a server with a domain name and HTTPS
+#   compose.laptop.yaml   this computer only, http://localhost:8080
+
+name: yavir
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: crm
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    stop_grace_period: 1m
+    logging: *logging
+
+  api:
+    image: ${CRM_IMAGES:-ghcr.io/uniia-ave-team}/crm-api:${CRM_VERSION:?Set CRM_VERSION in .env}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__PostgreSqlConnection: Host=db;Port=5432;Database=crm;Username=crm;Password=${POSTGRES_PASSWORD}
+      JwtOptions__Secret: ${JWT_SECRET:?Set JWT_SECRET in .env}
+    volumes:
+      - api_uploads:/data/uploads
+      - api_logs:/data/logs
+      - api_keys:/home/app/.aspnet/DataProtection-Keys
+    logging: *logging
+
+  web:
+    image: ${CRM_IMAGES:-ghcr.io/uniia-ave-team}/crm-web:${CRM_VERSION}
+    restart: unless-stopped
+    logging: *logging
+
+  # Daily backups into ./backups and the commands the scripts run: see backup.sh.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["sh", "/usr/local/bin/yavir-backup"]
+    command: ["schedule"]
+    environment:
+      PGHOST: db
+      PGDATABASE: crm
+      PGUSER: crm
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      CRM_VERSION: ${CRM_VERSION}
+      BACKUP_TIME: ${BACKUP_TIME:-03:00}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_KEEP_MIN: ${BACKUP_KEEP_MIN:-3}
+      BACKUP_UID: ${BACKUP_UID:-0}
+      BACKUP_GID: ${BACKUP_GID:-0}
+      TZ: ${TZ:-Europe/Kyiv}
+    volumes:
+      - ./backup.sh:/usr/local/bin/yavir-backup:ro
+      - ./backups:/backups
+      - ./.env:/kit/.env:ro
+      - api_uploads:/data/uploads
+      - api_keys:/data/keys
+    logging: *logging
+
+volumes:
+  db_data:
+  api_uploads:
+  api_logs:
+  api_keys:

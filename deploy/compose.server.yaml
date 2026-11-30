@@ -1,0 +1,40 @@
+# A server with a domain name. Caddy gets a Let's Encrypt certificate for CRM_DOMAIN and serves
+# the web client on https://<domain> and the API on https://<domain>:5065: the web client looks
+# for the API on port 5065 of the domain it was opened from. Ports 80, 443 and 5065 must be open.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  api:
+    environment:
+      FileStorage__BaseUrl: https://${CRM_DOMAIN:?Set CRM_DOMAIN in .env}:5065
+      CorsSettings__AllowedOrigins__0: https://${CRM_DOMAIN}
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+      - "5065:5065"
+      - "5065:5065/udp"
+    environment:
+      CRM_DOMAIN: ${CRM_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
