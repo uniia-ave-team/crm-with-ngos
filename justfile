@@ -171,6 +171,12 @@ _clean-test-results:
 _clean-test-results:
     @rm -rf {{test_results}}
 
+# --- Licenses ----------------------------------------------------------------
+
+# Regenerate THIRD-PARTY-NOTICES.md (needs Docker and network access).
+third-party:
+    node scripts/third-party-notices.mjs
+
 # --- CI ----------------------------------------------------------------------
 
 # Run every check CI runs.
