@@ -1,6 +1,7 @@
 using Crm.Application.Common.Validators;
 using Crm.Application.Features.Roles.Commands;
 using Crm.Domain.Constants.Validation;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Roles.Validators;
@@ -18,21 +19,21 @@ public sealed class CreateRoleCommandValidator : AbstractValidator<CreateRoleCom
         RuleFor(x => x.Name)
             .ApplyRequiredTextRules(
                 AuthRoleValidationConstants.MaxNameLength,
-                "Role name is required.",
-                $"Role name must not exceed {AuthRoleValidationConstants.MaxNameLength} characters.");
+                ErrorCodes.ValidationRoleNameRequired,
+                ErrorCodes.ValidationRoleNameMaxLength);
 
         RuleFor(x => x.FeminitiveName)
             .ApplyOptionalNonBlankTextRules(
                 AuthRoleValidationConstants.MaxFeminitiveNameLength,
-                "Feminitive name cannot be empty or whitespace when provided.",
-                $"Feminitive name must not exceed {AuthRoleValidationConstants.MaxFeminitiveNameLength} characters.")
+                ErrorCodes.ValidationFeminitiveNameNotBlank,
+                ErrorCodes.ValidationFeminitiveNameMaxLength)
             .When(x => x.FeminitiveName is not null);
 
         RuleFor(x => x.PluralName)
             .ApplyOptionalNonBlankTextRules(
                 AuthRoleValidationConstants.MaxPluralNameLength,
-                "Plural name cannot be empty or whitespace when provided.",
-                $"Plural name must not exceed {AuthRoleValidationConstants.MaxPluralNameLength} characters.")
+                ErrorCodes.ValidationPluralNameNotBlank,
+                ErrorCodes.ValidationPluralNameMaxLength)
             .When(x => x.PluralName is not null);
     }
 }

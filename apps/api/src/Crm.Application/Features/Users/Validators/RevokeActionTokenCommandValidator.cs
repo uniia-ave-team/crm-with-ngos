@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -14,9 +16,9 @@ public sealed class RevokeActionTokenCommandValidator : AbstractValidator<Revoke
     public RevokeActionTokenCommandValidator()
     {
         RuleFor(x => x.Id)
-            .NotEmpty().WithMessage("Action token ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationActionTokenIdRequired);
 
         RuleFor(x => x.Type)
-            .IsInEnum().WithMessage("Invalid action token type.");
+            .IsInEnum().WithLocalizedMessage(ErrorCodes.ValidationInvalidActionTokenType);
     }
 }

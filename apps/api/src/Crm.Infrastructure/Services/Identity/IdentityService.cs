@@ -40,7 +40,7 @@ public sealed class IdentityService(
         var result = await userManager.CreateAsync(authUser, password);
 
         return !result.Succeeded
-            ? throw new UserOperationException(UserOperation.Create, result.FormatErrors())
+            ? throw new UserOperationException(UserOperation.Create, result.ToLocalizedErrors())
             : new UserBasicDto(authUser.Id, authUser.Email ?? email);
     }
 
@@ -66,7 +66,7 @@ public sealed class IdentityService(
 
         if (!result.Succeeded)
         {
-            throw new UserOperationException(UserOperation.AssignRole, result.FormatErrors());
+            throw new UserOperationException(UserOperation.AssignRole, result.ToLocalizedErrors());
         }
     }
 
@@ -82,7 +82,7 @@ public sealed class IdentityService(
 
         if (!result.Succeeded)
         {
-            throw new UserOperationException(UserOperation.RemoveRole, result.FormatErrors());
+            throw new UserOperationException(UserOperation.RemoveRole, result.ToLocalizedErrors());
         }
     }
 
@@ -98,7 +98,7 @@ public sealed class IdentityService(
 
         if (!result.Succeeded)
         {
-            throw new UserOperationException(UserOperation.AssignRole, result.FormatErrors());
+            throw new UserOperationException(UserOperation.AssignRole, result.ToLocalizedErrors());
         }
     }
 
@@ -136,7 +136,7 @@ public sealed class IdentityService(
 
         if (!result.Succeeded)
         {
-            throw new UserOperationException(UserOperation.ChangePassword, result.FormatErrors());
+            throw new UserOperationException(UserOperation.ChangePassword, result.ToLocalizedErrors());
         }
 
         await RevokeUserSecurityTokensAsync(userId, cancellationToken);
@@ -167,7 +167,7 @@ public sealed class IdentityService(
 
         if (!result.Succeeded)
         {
-            throw new UserOperationException(UserOperation.ChangePassword, result.FormatErrors());
+            throw new UserOperationException(UserOperation.ChangePassword, result.ToLocalizedErrors());
         }
 
         await RevokeUserSecurityTokensAsync(userId, cancellationToken);
@@ -187,7 +187,7 @@ public sealed class IdentityService(
 
         if (!result.Succeeded)
         {
-            throw new UserOperationException(UserOperation.ChangePassword, result.FormatErrors());
+            throw new UserOperationException(UserOperation.ChangePassword, result.ToLocalizedErrors());
         }
 
         await RevokeUserSecurityTokensAsync(userId, cancellationToken);
@@ -205,7 +205,7 @@ public sealed class IdentityService(
 
         if (!result.Succeeded)
         {
-            throw new UserOperationException(UserOperation.Delete, result.FormatErrors());
+            throw new UserOperationException(UserOperation.Delete, result.ToLocalizedErrors());
         }
     }
 

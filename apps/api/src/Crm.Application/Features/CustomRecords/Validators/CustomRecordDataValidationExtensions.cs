@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
-using Crm.Application.Common.Consts;
 using Crm.Application.Common.Validators;
 using Crm.Domain.Constants.Validation;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.CustomRecords.Validators;
@@ -22,18 +22,20 @@ internal static class CustomRecordDataValidationExtensions
     /// </summary>
     /// <typeparam name="T">The command type being validated.</typeparam>
     /// <param name="ruleBuilder">The FluentValidation rule builder for the <see cref="JsonObject"/> property.</param>
+    /// <param name="maxStringValueLength">The maximum allowed character length for individual string values.</param>
     /// <returns>The configured rule builder options.</returns>
     public static IRuleBuilderOptions<T, JsonObject> ApplyCustomRecordDataRules<T>(
-        this IRuleBuilder<T, JsonObject> ruleBuilder)
+        this IRuleBuilder<T, JsonObject> ruleBuilder,
+        int maxStringValueLength = MaxStringValueLength)
     {
         return ruleBuilder
-            .NotNull().WithMessage("Record data payload is required.")
+            .NotNull().WithLocalizedMessage(ErrorCodes.ValidationRecordDataPayloadRequired)
             .Must(data => data is null || data.Count <= CustomRecordValidationConstants.MaxFields)
-            .WithMessage($"Record data payload cannot contain more than {CustomRecordValidationConstants.MaxFields} fields.")
+            .WithLocalizedMessage(ErrorCodes.ValidationRecordDataMaxFields, CustomRecordValidationConstants.MaxFields)
             .Must(NotContainNullCharacters)
-            .WithMessage(ValidationMessages.NullCharacterNotAllowed)
-            .Must(NotExceedMaxStringValueLength)
-            .WithMessage($"Record data string values must not exceed {MaxStringValueLength} characters.");
+            .WithLocalizedMessage(ErrorCodes.ValidationNullCharacterNotAllowed)
+            .Must(data => NotExceedMaxStringValueLength(data, maxStringValueLength))
+            .WithLocalizedMessage(ErrorCodes.ValidationRecordDataMaxStringLength, maxStringValueLength);
     }
 
     private static bool NotContainNullCharacters(JsonObject? data)
@@ -56,7 +58,7 @@ internal static class CustomRecordDataValidationExtensions
         return true;
     }
 
-    private static bool NotExceedMaxStringValueLength(JsonObject? data)
+    private static bool NotExceedMaxStringValueLength(JsonObject? data, int maxStringValueLength)
     {
         if (data is null)
         {
@@ -67,7 +69,7 @@ internal static class CustomRecordDataValidationExtensions
         {
             if (node is JsonValue jsonValue &&
                 jsonValue.TryGetValue<string>(out var value) &&
-                value.Length > MaxStringValueLength)
+                value.Length > maxStringValueLength)
             {
                 return false;
             }

@@ -10,7 +10,7 @@ namespace Crm.Infrastructure.Services.Identity;
 
 /// <summary>
 /// Encrypts and authenticates <see cref="Domain.Entities.UserActionToken.EncryptedMetadata"/> payloads
-/// using AES-256-GCM with an HKDF-SHA256 key derived from <see cref="JwtOptions.Secret"/> and
+/// using AES-256-GCM with an HKDF-SHA256 key derived from <see cref="JwtOptions.ActionTokenSecret"/> and
 /// <see cref="ActionTokenType"/> + normalized target email bound as associated authenticated data (AAD).
 /// </summary>
 public sealed class AesGcmActionTokenProtector : IActionTokenProtector
@@ -28,10 +28,15 @@ public sealed class AesGcmActionTokenProtector : IActionTokenProtector
     /// <summary>
     /// Initializes a new instance of the <see cref="AesGcmActionTokenProtector"/> class.
     /// </summary>
-    /// <param name="jwtOptions">The JWT configuration options providing the master secret for HKDF key derivation.</param>
+    /// <param name="jwtOptions">
+    /// The JWT configuration options providing <see cref="JwtOptions.ActionTokenSecret"/> for HKDF key derivation.
+    /// </param>
     public AesGcmActionTokenProtector(IOptions<JwtOptions> jwtOptions)
     {
-        byte[] inputKeyMaterial = Encoding.UTF8.GetBytes(jwtOptions.Value.Secret);
+        ArgumentNullException.ThrowIfNull(jwtOptions);
+        ArgumentException.ThrowIfNullOrWhiteSpace(jwtOptions.Value.ActionTokenSecret);
+
+        byte[] inputKeyMaterial = Encoding.UTF8.GetBytes(jwtOptions.Value.ActionTokenSecret);
         _encryptionKey = HKDF.DeriveKey(
             HashAlgorithmName.SHA256,
             inputKeyMaterial,

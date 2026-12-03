@@ -4,7 +4,7 @@ using Shouldly;
 namespace Crm.Infrastructure.Tests.Extensions;
 
 /// <summary>
-/// Verifies PostgreSQL-specific <c>ILIKE</c> escaping and <c>to_tsquery</c> prefix query building helpers.
+/// Verifies PostgreSQL-specific <c>ILIKE</c> escaping and <c>to_tsvector</c> sanitization helpers.
 /// </summary>
 public class PostgresSearchStringExtensionsTests
 {
@@ -36,32 +36,23 @@ public class PostgresSearchStringExtensionsTests
     }
 
     [Theory]
-    [InlineData("Kyi", "kyi:*")]
-    [InlineData("  Kyiv   Donor ", "kyiv:* & donor:*")]
-    [InlineData("2026-10", "2026:* & 10:*")]
-    [InlineData("150.50", "150:* & 50:*")]
-    [InlineData("non-profit", "non:* & profit:*")]
-    [InlineData("foo & bar | !baz", "foo:* & bar:* & baz:*")]
-    public void BuildPrefixTsQueryWithValidSearchTermsShouldFormatPrefixQuery(string searchTerm, string expectedQuery)
+    [InlineData("ivan@example.org", "ivan@example.org")]
+    [InlineData("2026-11-27", "2026-11-27")]
+    [InlineData("10.5", "10.5")]
+    [InlineData("yavir.app", "yavir.app")]
+    [InlineData("  O'Brien\\Kyiv  ", "O Brien Kyiv")]
+    public void SanitizeForTsVectorWithValidTermShouldPreserveTokensAndReplaceQuotesAndBackslashes(string searchTerm, string expected)
     {
-        // Act
-        var result = searchTerm.BuildPrefixTsQuery();
-
-        // Assert
-        result.ShouldBe(expectedQuery);
+        searchTerm.SanitizeForTsVector().ShouldBe(expected);
     }
 
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    [InlineData("&&& !!! ::: ***")]
-    public void BuildPrefixTsQueryWithEmptyOrOperatorOnlyInputShouldReturnNull(string? searchTerm)
+    [InlineData("'''\\\\\\")]
+    public void SanitizeForTsVectorWithBlankOrQuoteOnlyInputShouldReturnNull(string? searchTerm)
     {
-        // Act
-        var result = searchTerm.BuildPrefixTsQuery();
-
-        // Assert
-        result.ShouldBeNull();
+        searchTerm.SanitizeForTsVector().ShouldBeNull();
     }
 }

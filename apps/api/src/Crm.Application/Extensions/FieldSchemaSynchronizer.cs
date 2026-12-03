@@ -2,6 +2,7 @@ using Crm.Domain.Common;
 using Crm.Domain.Entities.Base;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Entities;
+using Crm.Domain.Resources;
 using Mapster;
 
 namespace Crm.Application.Extensions;
@@ -21,12 +22,15 @@ public static class FieldSchemaSynchronizer
     /// <typeparam name="TDto">The incoming identifiable field DTO type.</typeparam>
     /// <param name="existingFields">The mutable collection of existing field entities to synchronize in-place.</param>
     /// <param name="incomingFields">The desired field definitions from the update request.</param>
+    /// <param name="normalizeName">Optional delegate used to sanitize/normalize each field's display name before trimming.</param>
     /// <returns>A strongly-typed <see cref="FieldSchemaSyncPlan{TField}"/> ready for persistence and JSONB payload synchronization.</returns>
     /// <exception cref="EntityNotFoundException{TEntity}">Thrown when an incoming field references an unknown identifier.</exception>
     /// <exception cref="DomainValidationException">Thrown when duplicate field identifiers appear in <paramref name="incomingFields"/>.</exception>
+    // TODO: Synchronize concurrent schema edits across connected clients in real time over WebSockets.
     public static FieldSchemaSyncPlan<TEntity> SynchronizeFields<TEntity, TDto>(
         this ICollection<TEntity> existingFields,
-        IReadOnlyCollection<TDto> incomingFields)
+        IReadOnlyCollection<TDto> incomingFields,
+        Func<string, string>? normalizeName = null)
         where TEntity : FieldDefinitionBase
         where TDto : IIdentifiableField
     {
@@ -50,7 +54,7 @@ public static class FieldSchemaSynchronizer
 
                 if (!matchedIds.Add(id))
                 {
-                    throw new DomainValidationException($"Duplicate field ID '{id}' in update request.");
+                    throw new DomainValidationException(ErrorCodes.DuplicateFieldIdInUpdate, id);
                 }
 
                 pairs.Add((existing, dto));
@@ -58,6 +62,7 @@ public static class FieldSchemaSynchronizer
             else
             {
                 var created = dto.Adapt<TEntity>();
+                created.Name = NormalizeFieldName(created.Name, normalizeName);
                 added.Add(created);
 
                 if (created.IsRequired)
@@ -72,6 +77,7 @@ public static class FieldSchemaSynchronizer
             bool becameRequired = !existing.IsRequired && dto.IsRequired;
 
             dto.Adapt(existing);
+            existing.Name = NormalizeFieldName(existing.Name, normalizeName);
 
             if (becameRequired)
             {
@@ -100,5 +106,11 @@ public static class FieldSchemaSynchronizer
             removed,
             keysToDrop,
             [.. keysToBackfill]);
+    }
+
+    private static string NormalizeFieldName(string name, Func<string, string>? normalizeName)
+    {
+        string normalized = normalizeName is null ? name : normalizeName(name);
+        return normalized.Trim();
     }
 }

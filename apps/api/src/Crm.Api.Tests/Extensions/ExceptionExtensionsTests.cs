@@ -4,6 +4,7 @@ using Crm.Application.Enums;
 using Crm.Application.Extensions;
 using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Shouldly;
@@ -74,6 +75,7 @@ public class ExceptionExtensionsTests
             new ArgumentException("Invalid argument"),
             new ArgumentNullException("param"),
             new FileNotFoundException("Missing library file"),
+            new UnauthorizedAccessException("Access to the path '/data/uploads/avatar.png' is denied."),
         ];
 
         foreach (var exception in bclExceptions)
@@ -112,7 +114,11 @@ public class ExceptionExtensionsTests
         unauthorized.MapToStatusCode().ShouldBe(StatusCodes.Status401Unauthorized);
         unauthorized.IsClientError().ShouldBeTrue();
 
-        var forbidden = new UnauthorizedAccessException("Forbidden");
+        var forbidden = new ForbiddenAccessException(
+            ErrorCodes.ProjectPermissionDenied,
+            Guid.CreateVersion7(),
+            ProjectClaim.Manage,
+            Guid.CreateVersion7());
         forbidden.Classify().ShouldBe(ExceptionCategory.Forbidden);
         forbidden.MapToStatusCode().ShouldBe(StatusCodes.Status403Forbidden);
         forbidden.IsClientError().ShouldBeTrue();

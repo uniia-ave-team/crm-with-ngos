@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Crm.Application.Interfaces;
 using Crm.Cli.Abstractions;
 using Crm.Cli.Constants;
@@ -32,7 +33,7 @@ public partial class NoticeCommand(
 
     /// <inheritdoc />
     public string Description =>
-        "Sets or clears the scheduled maintenance notice (set --message ... --starts-at ... --ends-at ... | clear).";
+        "Sets or clears the scheduled maintenance notice (set --message <text> --starts-at <ISO-8601 with timezone, e.g. Z or +02:00> --ends-at <ISO-8601 with timezone> | clear).";
 
     /// <inheritdoc />
     public async Task<int> ExecuteAsync(CliArguments args, CancellationToken cancellationToken = default)
@@ -78,7 +79,7 @@ public partial class NoticeCommand(
         {
             LogValidationFailed(
                 logger,
-                "A valid ISO-8601 start timestamp is required. Use --starts-at <YYYY-MM-DDTHH:MM:SSZ>.");
+                "A valid ISO-8601 start timestamp with an explicit timezone ('Z' or '+/-HH:MM') is required. Use --starts-at <YYYY-MM-DDTHH:MM:SSZ>.");
             return 1;
         }
 
@@ -86,7 +87,7 @@ public partial class NoticeCommand(
         {
             LogValidationFailed(
                 logger,
-                "A valid ISO-8601 end timestamp is required. Use --ends-at <YYYY-MM-DDTHH:MM:SSZ>.");
+                "A valid ISO-8601 end timestamp with an explicit timezone ('Z' or '+/-HH:MM') is required. Use --ends-at <YYYY-MM-DDTHH:MM:SSZ>.");
             return 1;
         }
 
@@ -142,11 +143,18 @@ public partial class NoticeCommand(
 
     private static bool TryParseUtcTimestamp(string? raw, out DateTime utcDateTime)
     {
-        if (string.IsNullOrWhiteSpace(raw)
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            utcDateTime = default;
+            return false;
+        }
+
+        string trimmed = raw.Trim();
+        if (!ExplicitTimezoneSuffixRegex().IsMatch(trimmed)
             || !DateTimeOffset.TryParse(
-                raw.Trim(),
+                trimmed,
                 CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                DateTimeStyles.AdjustToUniversal,
                 out var dto))
         {
             utcDateTime = default;
@@ -157,7 +165,10 @@ public partial class NoticeCommand(
         return true;
     }
 
-    [LoggerMessage(EventId = CliLogEventIds.NoticeInvalidSubcommand, Level = LogLevel.Error, Message = "Unknown or missing notice subcommand '{Subcommand}'. Use 'crm notice set --message \"...\" --starts-at <ISO-8601> --ends-at <ISO-8601>' or 'crm notice clear'.")]
+    [GeneratedRegex(@"(?:[Zz]|[+-]\d{2}:?\d{2})$", RegexOptions.CultureInvariant)]
+    private static partial Regex ExplicitTimezoneSuffixRegex();
+
+    [LoggerMessage(EventId = CliLogEventIds.NoticeInvalidSubcommand, Level = LogLevel.Error, Message = "Unknown or missing notice subcommand '{Subcommand}'. Use 'crm notice set --message \"...\" --starts-at <YYYY-MM-DDTHH:MM:SSZ|+HH:MM> --ends-at <YYYY-MM-DDTHH:MM:SSZ|+HH:MM>' or 'crm notice clear'.")]
     private static partial void LogInvalidSubcommand(ILogger logger, string subcommand);
 
     [LoggerMessage(EventId = CliLogEventIds.NoticeValidationFailed, Level = LogLevel.Error, Message = "Invalid maintenance notice arguments: {Reason}")]

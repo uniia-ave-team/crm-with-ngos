@@ -22,6 +22,7 @@ public static class CachingServiceCollectionExtensions
         services.AddSingleton<IRolePermissionsCache, RolePermissionsCache>();
         services.AddSingleton<IMaintenanceNoticeCache, MaintenanceNoticeCache>();
         services.AddSingleton<IRevokedUsersCache, RevokedUsersCache>();
+        services.AddScoped<IRevokedUsersTransactionTracker, RevokedUsersTransactionTracker>();
 
         return services;
     }

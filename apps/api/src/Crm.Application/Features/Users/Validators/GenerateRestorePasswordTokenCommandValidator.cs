@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -14,6 +16,6 @@ public sealed class GenerateRestorePasswordTokenCommandValidator : AbstractValid
     public GenerateRestorePasswordTokenCommandValidator()
     {
         RuleFor(x => x.UserId)
-            .NotEmpty().WithMessage("User ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationUserIdRequired);
     }
 }

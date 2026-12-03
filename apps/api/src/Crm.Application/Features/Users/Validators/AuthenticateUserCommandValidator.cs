@@ -1,5 +1,7 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Commands;
 using Crm.Domain.Constants.Validation;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -15,11 +17,12 @@ public sealed class AuthenticateUserCommandValidator : AbstractValidator<Authent
     public AuthenticateUserCommandValidator()
     {
         RuleFor(x => x.Email)
-            .NotEmpty().WithMessage("Email address is required.")
-            .EmailAddress().WithMessage("A valid email address is required.")
-            .MaximumLength(AuthUserValidationConstants.MaxEmailLength);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationEmailRequired)
+            .EmailAddress().WithLocalizedMessage(ErrorCodes.ValidationEmailInvalid)
+            .MaximumLength(AuthUserValidationConstants.MaxEmailLength)
+            .WithLocalizedMessage(ErrorCodes.ValidationEmailMaxLength, AuthUserValidationConstants.MaxEmailLength);
 
         RuleFor(x => x.Password)
-            .NotEmpty().WithMessage("Password is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationPasswordRequired);
     }
 }

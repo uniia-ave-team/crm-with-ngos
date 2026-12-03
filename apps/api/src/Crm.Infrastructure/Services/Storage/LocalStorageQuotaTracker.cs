@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 using Crm.Infrastructure.Consts;
 
 namespace Crm.Infrastructure.Services.Storage;
@@ -228,6 +229,6 @@ public sealed class LocalStorageQuotaTracker(TimeProvider timeProvider) : ILocal
         }
 
         private static StorageQuotaExceededException CreateQuotaExceededException(long maxTotalBytes) =>
-            new($"File storage quota of {maxTotalBytes} bytes exceeded. Delete unused files or contact your administrator.");
+            new(ErrorCodes.StorageQuotaExceeded, maxTotalBytes);
     }
 }

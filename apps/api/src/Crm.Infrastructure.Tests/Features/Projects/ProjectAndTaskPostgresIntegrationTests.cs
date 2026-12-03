@@ -40,9 +40,8 @@ public class ProjectAndTaskPostgresIntegrationTests(
     [Fact]
     public async Task ProjectMemberCompositePrimaryKeyAndCaseInsensitiveTagUniquenessShouldBeEnforcedInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -109,9 +108,8 @@ public class ProjectAndTaskPostgresIntegrationTests(
     [Fact]
     public async Task TaskReadStateUnreadMarkersDeleteOnReadExternalLinksMetadataAndSummaryDtoShouldWorkInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -302,9 +300,8 @@ public class ProjectAndTaskPostgresIntegrationTests(
     [Fact]
     public async Task DeletingUserShouldSetProjectCommentAttachmentCreatorsNullAndCascadeJoinAndReadStateRowsInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -418,9 +415,8 @@ public class ProjectAndTaskPostgresIntegrationTests(
     [Fact]
     public async Task AtomicJoinInsertsRemoveInaccessibleUserDataAndManagerCheckShouldWorkInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -587,7 +583,11 @@ public class ProjectAndTaskPostgresIntegrationTests(
 
         public bool IsDockerAvailable { get; private set; }
 
+        public string? UnavailableReason { get; private set; }
+
         public DbContextOptions<ApplicationDbContext>? DbContextOptions { get; private set; }
+
+        public bool EnsureDockerOrSkip() => PostgresTestGuard.EnsureDockerOrSkip(IsDockerAvailable, UnavailableReason);
 
         public ApplicationDbContext CreateDbContext() => new(DbContextOptions!);
 
@@ -607,9 +607,10 @@ public class ProjectAndTaskPostgresIntegrationTests(
                 await context.Database.MigrateAsync();
                 IsDockerAvailable = true;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 IsDockerAvailable = false;
+                UnavailableReason = ex.Message;
             }
         }
 

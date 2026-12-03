@@ -42,7 +42,7 @@ public record GetProjectTasksQuery(
     string? OrderBy = null,
     string? SortOrder = SortOrderConstants.Ascending,
     int PageNumber = PaginationConstants.MinPageNumber,
-    int PageSize = PaginationConstants.DefaultPageSize) : IQuery<PagedResult<TaskSummaryDto>>, IPagedSearchQuery, IProjectScoped, ICurrentUserAware
+    int PageSize = PaginationConstants.DefaultPageSize) : IQuery<PagedResult<TaskSummaryDto>>, IPagedSearchQuery, IProjectScoped, ICurrentUserAware, ICurrentUserRolesAware
 {
     /// <summary>
     /// Gets the optional unique identifier of the project, populated from the route parameter or <c>null</c> for global task queries.
@@ -55,6 +55,12 @@ public record GetProjectTasksQuery(
     /// </summary>
     [JsonIgnore]
     public Guid CurrentUserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the role identifiers of the currently authenticated user, populated by the request pipeline.
+    /// </summary>
+    [JsonIgnore]
+    public List<Guid> CurrentUserRoleIds { get; set; } = [];
 
     /// <inheritdoc />
     ProjectClaim IProjectScoped.RequiredProjectClaim => ProjectClaim.View;

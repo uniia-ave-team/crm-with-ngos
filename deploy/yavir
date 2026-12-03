@@ -260,12 +260,13 @@ cmd_install() {
     last_name=$(ask "$last_name" "Прізвище адміністратора")
   fi
 
-  info "Створюю .env із випадковими паролем бази й ключем підпису…"
+  info "Створюю .env із випадковими паролем бази й ключами підпису та шифрування…"
   (umask 077 && cp .env.example .env)
   trap install_failed EXIT
   env_set CRM_VERSION "$version"
   env_set POSTGRES_PASSWORD "$(random_hex 24)"
   env_set JWT_SECRET "$(random_hex 32)"
+  env_set ACTION_TOKEN_SECRET "$(random_hex 32)"
   env_set BACKUP_UID "$(id -u)"
   env_set BACKUP_GID "$(id -g)"
   env_set COMPOSE_PATH_SEPARATOR :
@@ -439,6 +440,7 @@ cmd_update() {
     fi
   done
   env_set CRM_VERSION "$target"
+  [ -n "$(env_get ACTION_TOKEN_SECRET)" ] || env_set ACTION_TOKEN_SECRET "$(env_get JWT_SECRET)"
 
   if docker compose pull && docker compose up -d --wait --wait-timeout 300 --remove-orphans \
     && [ "$(running_version || true)" = "$target" ]; then

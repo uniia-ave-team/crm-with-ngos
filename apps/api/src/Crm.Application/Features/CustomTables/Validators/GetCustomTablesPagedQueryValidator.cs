@@ -1,6 +1,7 @@
 using Crm.Application.Common.Validators;
 using Crm.Application.Dtos.CustomTables;
 using Crm.Application.Features.CustomTables.Queries;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.CustomTables.Validators;
@@ -28,7 +29,7 @@ public sealed class GetCustomTablesPagedQueryValidator : AbstractValidator<GetCu
 
         RuleFor(x => x.OrderBy)
             .Must(orderBy => AllowedSortFields.Contains((orderBy ?? string.Empty).Trim()))
-            .WithMessage($"OrderBy must be one of the following: {string.Join(", ", AllowedSortFields)}.")
+            .WithLocalizedMessage(ErrorCodes.ValidationOrderByAllowedValues, string.Join(", ", AllowedSortFields))
             .When(x => !string.IsNullOrWhiteSpace(x.OrderBy));
     }
 }

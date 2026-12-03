@@ -1,5 +1,6 @@
-using Crm.Application.Common.Consts;
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Projects.Queries;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Projects.Validators;
@@ -15,6 +16,6 @@ public sealed class GetProjectByIdQueryValidator : AbstractValidator<GetProjectB
     public GetProjectByIdQueryValidator()
     {
         RuleFor(x => x.Id)
-            .NotEmpty().WithMessage(ValidationMessages.ProjectIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationProjectIdRequired);
     }
 }

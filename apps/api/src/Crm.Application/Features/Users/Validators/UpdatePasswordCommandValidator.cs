@@ -1,5 +1,7 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Commands;
 using Crm.Application.Interfaces;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -19,14 +21,14 @@ public sealed class UpdatePasswordCommandValidator : AbstractValidator<UpdatePas
         var options = optionService.GetIdentityOptions();
 
         RuleFor(x => x.UserId)
-            .NotEmpty().WithMessage("User ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationUserIdRequired);
 
         RuleFor(x => x.CurrentPassword)
-            .NotEmpty().WithMessage("Current password is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationCurrentPasswordRequired);
 
         RuleFor(x => x.NewPassword)
             .ApplyPasswordRules(options)
             .NotEqual(x => x.CurrentPassword)
-                .WithMessage("New password must be different from the current password.");
+            .WithLocalizedMessage(ErrorCodes.ValidationNewPasswordMustDiffer);
     }
 }

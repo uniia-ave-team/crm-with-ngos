@@ -1,7 +1,9 @@
 using System.Linq.Expressions;
 using Crm.Domain.Constants;
 using Crm.Domain.Entities;
+using Crm.Domain.Exceptions;
 using Crm.Domain.Extensions;
+using Crm.Domain.Resources;
 using Crm.Infrastructure.Persistence.Consts;
 using Crm.Infrastructure.Persistence.Sorting;
 using Microsoft.EntityFrameworkCore;
@@ -33,12 +35,29 @@ public static class CustomRecordQueryExtensions
             return query.Where(r => r.CustomTableId == customTableId);
         }
 
-        var prefixQuery = searchTerm.BuildPrefixTsQuery();
-        return prefixQuery is null
-            ? query.Where(_ => false)
-            : query.Where(r => r.CustomTableId == customTableId
-                && EF.Property<NpgsqlTsVector>(r, CustomRecordSearchConstants.SearchVectorPropertyName)
-                    .Matches(EF.Functions.ToTsQuery(CustomRecordSearchConstants.SearchVectorConfiguration, prefixQuery)));
+        var sanitizedTerm = searchTerm.SanitizeForTsVector();
+        if (sanitizedTerm is null)
+        {
+            return query.Where(_ => false);
+        }
+
+        const string config = CustomRecordSearchConstants.SearchVectorConfiguration;
+        const string lexemeSeparator = "':* & '";
+
+        return query
+            .Where(r => r.CustomTableId == customTableId)
+            .Select(r => new
+            {
+                Record = r,
+                Joined = PostgresSearchStringExtensions.ArrayToString(
+                    PostgresSearchStringExtensions.TsVectorToArray(EF.Functions.ToTsVector(config, sanitizedTerm)),
+                    lexemeSeparator),
+            })
+            .Where(x => EF.Property<NpgsqlTsVector>(x.Record, CustomRecordSearchConstants.SearchVectorPropertyName)
+                .Matches(EF.Functions.ToTsQuery(
+                    config,
+                    x.Joined == string.Empty ? null! : "'" + x.Joined + "':*")))
+            .Select(x => x.Record);
     }
 
     /// <summary>
@@ -68,7 +87,7 @@ public static class CustomRecordQueryExtensions
                 ? ordered
                 : CustomFieldExtensions.TryNormalizeFieldId(trimmed, out string normalizedFieldId)
                     ? query.OrderByNormalizedFieldId(normalizedFieldId, sortKind, isDescending)
-                    : query.OrderBy(IdSelector);
+                    : throw new DomainValidationException(ErrorCodes.ValidationOrderByPropertyInvalid, trimmed);
     }
 
     /// <summary>

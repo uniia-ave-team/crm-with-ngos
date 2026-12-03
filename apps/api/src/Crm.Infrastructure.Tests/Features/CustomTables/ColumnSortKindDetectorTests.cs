@@ -25,6 +25,14 @@ public class ColumnSortKindDetectorTests
     }
 
     [Fact]
+    public void DetectWhenValuesUseLocaleSafeDecimalCommasOrSpaceGroupingShouldReturnNumber()
+    {
+        string[] sample = ["12,5", "-3,14", "0,125", "1 000", "1 234,56", "1\u00A0000.5", "1\u202F500"];
+
+        ColumnSortKindDetector.Detect(sample).ShouldBe(InferredSortKind.Number);
+    }
+
+    [Fact]
     public void DetectWhenValuesContainCommasOrNonNumericStringsShouldReturnText()
     {
         string[] sample = ["1,000", "2,500", "10,000"];
@@ -41,11 +49,19 @@ public class ColumnSortKindDetectorTests
     }
 
     [Fact]
-    public void DetectWhenValuesAreIsoDatesShouldReturnDate()
+    public void DetectWhenValuesAreIsoOrDottedDatesShouldReturnDate()
     {
-        string[] sample = ["2026-01-15", "2026-05-20", "2025-12-31", " 2024-02-29 "];
+        string[] sample = ["2026-01-15", "27.11.2026", "2025-12-31", " 29.02.2024 "];
 
         ColumnSortKindDetector.Detect(sample).ShouldBe(InferredSortKind.Date);
+    }
+
+    [Fact]
+    public void DetectWhenValuesContainInvalidCalendarDottedDatesShouldReturnText()
+    {
+        string[] sample = ["31.02.2026", "29.02.2026", "99.99.2026"];
+
+        ColumnSortKindDetector.Detect(sample).ShouldBe(InferredSortKind.Text);
     }
 
     [Fact]

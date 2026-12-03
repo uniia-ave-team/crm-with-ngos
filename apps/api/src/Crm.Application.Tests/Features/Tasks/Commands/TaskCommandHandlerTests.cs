@@ -27,6 +27,8 @@ public class TaskCommandHandlerTests
     private readonly ITopicRepository _topicRepository = Substitute.For<ITopicRepository>();
     private readonly ITagRepository _tagRepository = Substitute.For<ITagRepository>();
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
+    private readonly IAuthRoleRepository _authRoleRepository = Substitute.For<IAuthRoleRepository>();
+    private readonly IPermissionService _permissionService = Substitute.For<IPermissionService>();
     private readonly IProjectTaskRepository _taskRepository = Substitute.For<IProjectTaskRepository>();
     private readonly IFileTransactionTracker _fileTracker = Substitute.For<IFileTransactionTracker>();
     private readonly TimeProvider _timeProvider = Substitute.For<TimeProvider>();
@@ -43,7 +45,7 @@ public class TaskCommandHandlerTests
     public TaskCommandHandlerTests()
     {
         _timeProvider.GetUtcNow().Returns(new DateTimeOffset(_utcNow));
-        _assigneeValidator = new TaskAssigneeValidator(_userRepository, _projectRepository);
+        _assigneeValidator = new TaskAssigneeValidator(_userRepository, _projectRepository, _authRoleRepository, _permissionService);
     }
 
     [Fact]
@@ -98,6 +100,96 @@ public class TaskCommandHandlerTests
         created.ExternalLinks.ShouldHaveSingleItem().Title.ShouldBe("Docs");
         created.ExternalLinks.Single().Url.ShouldBe("https://example.org/docs");
         created.Metadata["grant"]?.GetValue<string>().ShouldBe("2026-Q4");
+    }
+
+    [Fact]
+    public async Task CreateAndUpdateTaskWhenAssignAllIsTrueShouldResolveEligibleAssigneesFromRepository()
+    {
+        var userId = Guid.NewGuid();
+        var projectId = Guid.NewGuid();
+        var topicId = Guid.NewGuid();
+        var taskId = Guid.NewGuid();
+        List<Guid> eligibleIds = [Guid.NewGuid(), Guid.NewGuid()];
+
+        _projectAccessService.GetRequiredAsync(projectId, Arg.Any<CancellationToken>())
+            .Returns(new ProjectAccess(ProjectVisibility.Private, ProjectClaim.Manage, userId));
+        _taskRepository.GetEligibleAssigneeIdsAsync(projectId, isPrivateProject: true, Arg.Any<CancellationToken>())
+            .Returns(eligibleIds);
+        _taskRepository.CreateAsync(Arg.Any<ProjectTask>(), Arg.Any<CancellationToken>())
+            .Returns(ci => ci.Arg<ProjectTask>());
+
+        var createHandler = new CreateTaskCommandHandler(
+            _topicRepository,
+            _tagRepository,
+            _taskRepository,
+            _projectAccessService,
+            _assigneeValidator,
+            _timeProvider,
+            Substitute.For<ILogger<CreateTaskCommandHandler>>());
+
+        var createCommand = new CreateTaskCommand(
+            topicId,
+            "All Hands Task",
+            AssigneeIds: [Guid.NewGuid()],
+            TagIds: [],
+            Description: null,
+            StartDate: _utcNow,
+            AssignAll: true)
+        {
+            ProjectId = projectId,
+        };
+
+        await createHandler.Handle(createCommand, CancellationToken.None);
+
+        await _taskRepository.Received(1).AssignToTaskAsync(
+            Arg.Any<Guid>(),
+            Arg.Is<IEnumerable<Guid>>(ids => ids.SequenceEqual(eligibleIds)),
+            Arg.Any<CancellationToken>());
+        await _userRepository.DidNotReceiveWithAnyArgs().GetActiveStatusesAsync(default!, CancellationToken.None);
+
+        var existingTask = new ProjectTask
+        {
+            Id = taskId,
+            ProjectId = projectId,
+            TopicId = topicId,
+            Title = "Existing",
+            StartDate = _utcNow,
+            Status = ProjectTaskStatus.ToDo,
+            Priority = TaskPriority.Medium,
+        };
+        _taskRepository.GetByProjectAndIdForUpdateAsync(projectId, taskId, Arg.Any<CancellationToken>())
+            .Returns(existingTask);
+
+        var updateHandler = new UpdateTaskCommandHandler(
+            _topicRepository,
+            _tagRepository,
+            _taskRepository,
+            _projectAccessService,
+            _assigneeValidator,
+            _timeProvider,
+            Substitute.For<ILogger<UpdateTaskCommandHandler>>());
+
+        var updateCommand = new UpdateTaskCommand(
+            topicId,
+            "Existing Updated",
+            AssigneeIds: null,
+            TagIds: null,
+            Description: null,
+            StartDate: _utcNow,
+            Status: ProjectTaskStatus.InProgress,
+            Priority: TaskPriority.High,
+            AssignAll: true)
+        {
+            ProjectId = projectId,
+            TaskId = taskId,
+        };
+
+        await updateHandler.Handle(updateCommand, CancellationToken.None);
+
+        await _taskRepository.Received(1).SyncTaskUsersAsync(
+            taskId,
+            Arg.Is<IEnumerable<Guid>>(ids => ids.SequenceEqual(eligibleIds)),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]

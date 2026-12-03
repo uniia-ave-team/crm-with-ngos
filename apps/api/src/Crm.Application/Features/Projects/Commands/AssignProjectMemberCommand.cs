@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Crm.Application.Common.Interfaces;
+using Crm.Application.Enums;
 using Crm.Domain.Enums;
 using Mediator;
 
@@ -14,7 +15,7 @@ namespace Crm.Application.Features.Projects.Commands;
 public record AssignProjectMemberCommand(
     Guid UserId,
     string? RoleTitle = null,
-    ProjectClaim Claim = ProjectClaim.View) : ICommand, ITransactionalCommand, IProjectScoped
+    ProjectClaim Claim = ProjectClaim.View) : ICommand, ITransactionalCommand, IProjectScoped, IAssigneeAccessValidated
 {
     /// <summary>
     /// Gets the unique identifier of the project, populated from the route parameter.
@@ -27,4 +28,10 @@ public record AssignProjectMemberCommand(
 
     /// <inheritdoc />
     ProjectClaim IProjectScoped.RequiredProjectClaim => ProjectClaim.Manage;
+
+    /// <inheritdoc />
+    IReadOnlyCollection<Guid> IAssigneeAccessValidated.TargetAssigneeIds => [UserId];
+
+    /// <inheritdoc />
+    AssigneeTargetKind IAssigneeAccessValidated.AssigneeTargetKind => AssigneeTargetKind.Project;
 }

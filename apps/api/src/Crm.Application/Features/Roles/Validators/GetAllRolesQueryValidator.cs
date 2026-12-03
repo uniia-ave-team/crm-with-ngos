@@ -1,6 +1,7 @@
 using Crm.Application.Common.Validators;
 using Crm.Application.Dtos.Roles;
 using Crm.Application.Features.Roles.Queries;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Roles.Validators;
@@ -27,7 +28,7 @@ public sealed class GetAllRolesQueryValidator : AbstractValidator<GetAllRolesQue
 
         RuleFor(x => x.OrderBy)
             .Must(orderBy => orderBy is not null && AllowedOrderByFields.Contains(orderBy, StringComparer.OrdinalIgnoreCase))
-            .WithMessage($"OrderBy must be one of the following: {string.Join(", ", AllowedOrderByFields)}.")
+            .WithLocalizedMessage(ErrorCodes.ValidationOrderByAllowedValues, string.Join(", ", AllowedOrderByFields))
             .When(x => !string.IsNullOrWhiteSpace(x.OrderBy));
     }
 }

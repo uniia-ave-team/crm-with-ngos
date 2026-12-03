@@ -1,4 +1,5 @@
 using Crm.Application.Common.Interfaces;
+using Crm.Application.Enums;
 using Crm.Domain.Enums;
 using Mediator;
 
@@ -13,11 +14,17 @@ namespace Crm.Application.Features.Tasks.Commands;
 public record AssignUserToTaskCommand(
     Guid ProjectId,
     Guid TaskId,
-    Guid UserId) : ICommand, ITransactionalCommand, ITaskScoped
+    Guid UserId) : ICommand, ITransactionalCommand, ITaskScoped, IAssigneeAccessValidated
 {
     /// <inheritdoc />
     Guid? IProjectScoped.ProjectId => ProjectId;
 
     /// <inheritdoc />
     ProjectClaim IProjectScoped.RequiredProjectClaim => ProjectClaim.Edit;
+
+    /// <inheritdoc />
+    IReadOnlyCollection<Guid> IAssigneeAccessValidated.TargetAssigneeIds => [UserId];
+
+    /// <inheritdoc />
+    AssigneeTargetKind IAssigneeAccessValidated.AssigneeTargetKind => AssigneeTargetKind.Task;
 }

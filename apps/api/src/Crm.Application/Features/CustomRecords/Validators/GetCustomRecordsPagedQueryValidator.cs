@@ -1,5 +1,6 @@
 using Crm.Application.Common.Validators;
 using Crm.Application.Features.CustomRecords.Queries;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.CustomRecords.Validators;
@@ -15,7 +16,7 @@ public sealed class GetCustomRecordsPagedQueryValidator : AbstractValidator<GetC
     public GetCustomRecordsPagedQueryValidator()
     {
         RuleFor(x => x.CustomTableId)
-            .NotEmpty().WithMessage("Custom table ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTableIdRequired);
 
         Include(new PagedSearchQueryValidationRules());
     }

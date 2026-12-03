@@ -1,5 +1,6 @@
 using Crm.Application.Common.Interfaces;
 using Crm.Domain.Constants;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Common.Validators;
@@ -20,34 +21,34 @@ public sealed class PagedSearchQueryValidationRules : AbstractValidator<IPagedSe
     {
         RuleFor(x => x.PageNumber)
             .GreaterThanOrEqualTo(PaginationConstants.MinPageNumber)
-            .WithMessage($"Page number must be greater than or equal to {PaginationConstants.MinPageNumber}.");
+            .WithLocalizedMessage(ErrorCodes.ValidationPageNumberMin, PaginationConstants.MinPageNumber);
 
         RuleFor(x => x.PageSize)
             .InclusiveBetween(PaginationConstants.MinPageSize, PaginationConstants.MaxPageSize)
-            .WithMessage($"Page size must be between {PaginationConstants.MinPageSize} and {PaginationConstants.MaxPageSize}.");
+            .WithLocalizedMessage(ErrorCodes.ValidationPageSizeRange, PaginationConstants.MinPageSize, PaginationConstants.MaxPageSize);
 
         RuleFor(x => x.OrderBy)
             .ApplyOptionalTextRules(
                 SearchValidationConstants.MaxSearchTermLength,
-                $"Order by field must not exceed {SearchValidationConstants.MaxSearchTermLength} characters.")
+                ErrorCodes.ValidationOrderByMaxLength)
             .When(x => !string.IsNullOrEmpty(x.OrderBy));
 
         RuleFor(x => x.SortOrder)
             .Must(IsValidSortOrder)
-            .WithMessage($"Sort order must be either '{SortOrderConstants.Ascending}' or '{SortOrderConstants.Descending}'.")
+            .WithLocalizedMessage(ErrorCodes.ValidationSortOrderInvalid, SortOrderConstants.Ascending, SortOrderConstants.Descending)
             .When(x => !string.IsNullOrEmpty(x.SortOrder));
 
         RuleFor(x => x.SearchTerm)
             .ApplyOptionalTextRules(
                 SearchValidationConstants.MaxSearchTermLength,
-                $"Search term must not exceed {SearchValidationConstants.MaxSearchTermLength} characters.")
+                ErrorCodes.ValidationSearchTermMaxLength)
             .When(x => x.SearchTerm is not null);
 
-        if (minSearchTermLength > 0)
+        if (minSearchTermLength > 1)
         {
             RuleFor(x => x.SearchTerm)
                 .Must(term => term!.Trim().Length >= minSearchTermLength)
-                .WithMessage($"Search term must be at least {minSearchTermLength} characters long.")
+                .WithLocalizedMessage(ErrorCodes.ValidationSearchTermMinLength, minSearchTermLength)
                 .When(x => !string.IsNullOrWhiteSpace(x.SearchTerm));
         }
     }

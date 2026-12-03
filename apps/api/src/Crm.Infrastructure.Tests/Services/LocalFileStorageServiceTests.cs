@@ -213,7 +213,11 @@ public sealed class LocalFileStorageServiceTests : IDisposable
             MaxTotalBytes = maxTotalBytes,
         });
 
-        return new LocalFileStorageService(opts, validator ?? _imageValidator, new LocalStorageQuotaTracker(TimeProvider.System));
+        return new LocalFileStorageService(
+            opts,
+            validator ?? _imageValidator,
+            new LocalStorageQuotaTracker(TimeProvider.System),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<LocalFileStorageService>.Instance);
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider

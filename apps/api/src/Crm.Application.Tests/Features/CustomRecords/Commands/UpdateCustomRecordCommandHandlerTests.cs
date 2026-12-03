@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Crm.Application.Features.CustomRecords.Commands;
+using Crm.Application.Interfaces;
 using Crm.Domain.Common;
 using Crm.Domain.Entities;
 using Crm.Domain.Exceptions;
@@ -18,6 +19,7 @@ public class UpdateCustomRecordCommandHandlerTests
 {
     private readonly ICustomRecordRepository _recordRepository = Substitute.For<ICustomRecordRepository>();
     private readonly ICustomTableRepository _tableRepository = Substitute.For<ICustomTableRepository>();
+    private readonly IHtmlSanitizerService _htmlSanitizer = CreatePassthroughSanitizer();
     private readonly ILogger<UpdateCustomRecordCommandHandler> _logger = Substitute.For<ILogger<UpdateCustomRecordCommandHandler>>();
 
     [Fact]
@@ -69,7 +71,7 @@ public class UpdateCustomRecordCommandHandlerTests
                 return Task.FromResult<IReadOnlyList<CustomField>>([phoneField, noteField]);
             });
 
-        var handler = new UpdateCustomRecordCommandHandler(_recordRepository, _tableRepository, _logger);
+        var handler = new UpdateCustomRecordCommandHandler(_recordRepository, _tableRepository, _htmlSanitizer, _logger);
 
         // Act: patch only Note cell (Phone is omitted)
         await handler.Handle(
@@ -114,7 +116,7 @@ public class UpdateCustomRecordCommandHandlerTests
         _tableRepository.GetFieldsByCustomTableIdAsync(tableId, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<CustomField>>([phoneField]));
 
-        var handler = new UpdateCustomRecordCommandHandler(_recordRepository, _tableRepository, _logger);
+        var handler = new UpdateCustomRecordCommandHandler(_recordRepository, _tableRepository, _htmlSanitizer, _logger);
 
         // Act & Assert
         await Should.ThrowAsync<InvalidCustomRecordPayloadException>(async () =>
@@ -131,5 +133,13 @@ public class UpdateCustomRecordCommandHandlerTests
             await handler.Handle(
                 new UpdateCustomRecordCommand(new JsonObject { [phoneKey] = 12345 }) { Id = recordId },
                 CancellationToken.None));
+    }
+
+    private static IHtmlSanitizerService CreatePassthroughSanitizer()
+    {
+        var sanitizer = Substitute.For<IHtmlSanitizerService>();
+        sanitizer.SanitizeRichText(Arg.Any<string>()).Returns(call => call.Arg<string>());
+        sanitizer.SanitizeJsonObjectValues(Arg.Any<JsonObject>()).Returns(call => call.Arg<JsonObject>());
+        return sanitizer;
     }
 }

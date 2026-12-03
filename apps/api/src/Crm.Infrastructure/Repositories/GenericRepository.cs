@@ -4,6 +4,7 @@ using Crm.Domain.Constants;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Entities;
 using Crm.Domain.Interfaces.Repositories.Generic;
+using Crm.Domain.Resources;
 using Crm.Infrastructure.Auditing;
 using Crm.Infrastructure.Persistence;
 using Crm.Infrastructure.Persistence.Extensions;
@@ -203,15 +204,13 @@ public abstract class GenericRepository<T>(ApplicationDbContext context)
         string normalizedOrderBy = orderBy.Trim();
         var sortMapping = GetSortMapping<TResult>();
 
-        if (sortMapping.TryGetValue(normalizedOrderBy, out string? resolvedEntityPath))
-        {
-            if (TypedPropertyOrderBuilder.TryApplyOrdering(query, resolvedEntityPath, sortOrder.IsDescending(), out IQueryable<T> orderedQuery))
-            {
-                return orderedQuery;
-            }
-        }
+        IQueryable<T> orderedQuery = query;
+        bool applied = sortMapping.TryGetValue(normalizedOrderBy, out string? resolvedEntityPath)
+            && TypedPropertyOrderBuilder.TryApplyOrdering(query, resolvedEntityPath, sortOrder.IsDescending(), out orderedQuery);
 
-        return query.OrderBy(e => e.Id);
+        return applied
+            ? orderedQuery
+            : throw new DomainValidationException(ErrorCodes.ValidationOrderByPropertyInvalid, normalizedOrderBy);
     }
 
     /// <summary>

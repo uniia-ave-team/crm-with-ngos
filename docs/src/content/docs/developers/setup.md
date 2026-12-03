@@ -109,7 +109,8 @@ just setup
 
 - `ConnectionStrings:PostgreSqlConnection` — підключення до бази з
   `compose.yaml`;
-- `JwtOptions:Secret` — випадковий ключ підпису JWT.
+- `JwtOptions:Secret` — випадковий ключ підпису JWT;
+- `JwtOptions:ActionTokenSecret` — випадковий ключ шифрування одноразових токенів дій.
 
 Наявні секрети не перезаписуються, тому `just setup` можна запускати
 повторно, наприклад після оновлення залежностей.

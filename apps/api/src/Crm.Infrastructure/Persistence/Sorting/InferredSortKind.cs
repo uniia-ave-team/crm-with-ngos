@@ -7,7 +7,7 @@ namespace Crm.Infrastructure.Persistence.Sorting;
 public enum InferredSortKind : byte
 {
     /// <summary>
-    /// General text sorted using PostgreSQL natural Ukrainian ICU collation (<c>uk-u-kn-true</c>).
+    /// General text sorted using default language-neutral database string comparison with <see langword="null"/> and empty values last.
     /// </summary>
     Text = 0,
 
@@ -22,7 +22,7 @@ public enum InferredSortKind : byte
     Boolean = 2,
 
     /// <summary>
-    /// ISO 8601 calendar dates (<c>yyyy-MM-dd</c>) sorted chronologically with natural text fallback.
+    /// Calendar dates (<c>yyyy-MM-dd</c> or <c>dd.MM.yyyy</c>) sorted chronologically with natural text fallback.
     /// </summary>
     Date = 3,
 

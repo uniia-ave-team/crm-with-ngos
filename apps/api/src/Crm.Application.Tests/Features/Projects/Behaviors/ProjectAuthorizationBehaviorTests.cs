@@ -13,6 +13,7 @@ using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
 using Mediator;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Shouldly;
 
@@ -27,11 +28,13 @@ public class ProjectAuthorizationBehaviorTests
     private readonly IProjectRepository _projectRepository = Substitute.For<IProjectRepository>();
     private readonly IProjectTaskRepository _taskRepository = Substitute.For<IProjectTaskRepository>();
     private readonly ICurrentUserService _currentUserService = Substitute.For<ICurrentUserService>();
+    private readonly IPermissionService _permissionService = Substitute.For<IPermissionService>();
     private readonly ProjectAccessService _accessService;
 
     public ProjectAuthorizationBehaviorTests()
     {
-        _accessService = new ProjectAccessService(_projectRepository, _currentUserService);
+        _currentUserService.GetRoleIds().Returns([]);
+        _accessService = new ProjectAccessService(_projectRepository, _currentUserService, _permissionService);
     }
 
     [Fact]
@@ -45,7 +48,8 @@ public class ProjectAuthorizationBehaviorTests
 
         var behavior = new ProjectAuthorizationBehavior<GetProjectByIdQuery, ProjectDto>(
             _accessService,
-            _taskRepository);
+            _taskRepository,
+            NullLogger<ProjectAuthorizationBehavior<GetProjectByIdQuery, ProjectDto>>.Instance);
 
         await Should.ThrowAsync<EntityNotFoundException<Project>>(() =>
             behavior.Handle(
@@ -65,7 +69,8 @@ public class ProjectAuthorizationBehaviorTests
 
         var behavior = new ProjectAuthorizationBehavior<DeleteProjectCommand, Unit>(
             _accessService,
-            _taskRepository);
+            _taskRepository,
+            NullLogger<ProjectAuthorizationBehavior<DeleteProjectCommand, Unit>>.Instance);
 
         await Should.ThrowAsync<UnauthorizedAccessException>(() =>
             behavior.Handle(
@@ -88,7 +93,8 @@ public class ProjectAuthorizationBehaviorTests
 
         var behavior = new ProjectAuthorizationBehavior<DeleteTaskCommand, Unit>(
             _accessService,
-            _taskRepository);
+            _taskRepository,
+            NullLogger<ProjectAuthorizationBehavior<DeleteTaskCommand, Unit>>.Instance);
 
         ProjectAccess? observedInsideHandler = null;
         await behavior.Handle(
@@ -110,7 +116,8 @@ public class ProjectAuthorizationBehaviorTests
     {
         var behavior = new ProjectAuthorizationBehavior<GetProjectTasksQuery, PagedResult<TaskSummaryDto>>(
             _accessService,
-            _taskRepository);
+            _taskRepository,
+            NullLogger<ProjectAuthorizationBehavior<GetProjectTasksQuery, PagedResult<TaskSummaryDto>>>.Instance);
 
         bool nextCalled = false;
         await behavior.Handle(
@@ -124,5 +131,64 @@ public class ProjectAuthorizationBehaviorTests
 
         nextCalled.ShouldBeTrue();
         await _projectRepository.DidNotReceive().GetAccessAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task EmptyGuidProjectIdShouldFailClosedWithDomainValidationException()
+    {
+        var behavior = new ProjectAuthorizationBehavior<GetProjectByIdQuery, ProjectDto>(
+            _accessService,
+            _taskRepository,
+            NullLogger<ProjectAuthorizationBehavior<GetProjectByIdQuery, ProjectDto>>.Instance);
+
+        bool nextCalled = false;
+
+        await Should.ThrowAsync<DomainValidationException>(() =>
+            behavior.Handle(
+                new GetProjectByIdQuery(Guid.Empty) { CurrentUserId = Guid.NewGuid() },
+                (_, _) =>
+                {
+                    nextCalled = true;
+                    return ValueTask.FromResult<ProjectDto>(default!);
+                },
+                CancellationToken.None).AsTask());
+
+        nextCalled.ShouldBeFalse();
+        await _projectRepository.DidNotReceive().GetAccessAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ManageAllProjectsPermissionShouldAllowManagingPrivateProjectWithoutMembership()
+    {
+        var projectId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        var adminRoleId = Guid.NewGuid();
+
+        _currentUserService.GetUserId().Returns(userId);
+        _currentUserService.GetRoleIds().Returns([adminRoleId]);
+        _permissionService.HasAccessAsync(
+                Arg.Is<List<Guid>>(r => r.SequenceEqual(new[] { adminRoleId })),
+                Arg.Any<CancellationToken>(),
+                AccessRight.ManageAllProjects)
+            .Returns(true);
+        _projectRepository.GetAccessAsync(projectId, userId, Arg.Any<CancellationToken>())
+            .Returns(new ProjectAccess(ProjectVisibility.Private, Claim: null, userId));
+
+        var behavior = new ProjectAuthorizationBehavior<DeleteProjectCommand, Unit>(
+            _accessService,
+            _taskRepository,
+            NullLogger<ProjectAuthorizationBehavior<DeleteProjectCommand, Unit>>.Instance);
+
+        bool nextCalled = false;
+        await behavior.Handle(
+            new DeleteProjectCommand(projectId) { CurrentUserId = userId },
+            (_, _) =>
+            {
+                nextCalled = true;
+                return ValueTask.FromResult(Unit.Value);
+            },
+            CancellationToken.None);
+
+        nextCalled.ShouldBeTrue();
     }
 }

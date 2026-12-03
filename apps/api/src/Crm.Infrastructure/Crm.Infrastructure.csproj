@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="Costasdev.SafeSvg" Version="0.4.1" />
+    <PackageReference Include="HtmlSanitizer" Version="11.0.75" />
     <PackageReference Include="LinqKit.Microsoft.EntityFrameworkCore" Version="10.1.2" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
@@ -20,9 +21,9 @@
     <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.15" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
-    <PackageReference Include="SkiaSharp" Version="4.157.0" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
     <!-- SkiaSharp ships native binaries only for Windows and macOS; this one covers Linux and Alpine (musl) in the API image. -->
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.157.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
   </ItemGroup>
 
   <ItemGroup>

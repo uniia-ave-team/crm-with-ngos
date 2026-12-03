@@ -1,5 +1,6 @@
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Entities;
+using Crm.Domain.Resources;
 
 namespace Crm.Domain.Extensions;
 
@@ -41,7 +42,7 @@ public static class SequentialOrderExtensions
 
             if (seenOrders[order])
             {
-                throw onDuplicate?.Invoke() ?? new DomainValidationException($"Duplicate display order value '{order}' is not allowed.");
+                throw onDuplicate?.Invoke() ?? new DomainValidationException(ErrorCodes.DuplicateDisplayOrderValue, order);
             }
 
             seenOrders[order] = true;
@@ -68,7 +69,7 @@ public static class SequentialOrderExtensions
         int nextCount = existingOrders.Count + 1;
         if (nextCount > byte.MaxValue + 1)
         {
-            throw new DomainValidationException($"Cannot exceed the maximum sequential display order limit of {byte.MaxValue + 1} items.");
+            throw new DomainValidationException(ErrorCodes.SequentialOrderLimitExceeded, byte.MaxValue + 1);
         }
 
         if (existingOrders.Contains(newOrder))

@@ -68,6 +68,14 @@ public interface IAuthRoleRepository :
     Task<List<Guid>> GetRoleIdsByUserAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Asynchronously retrieves the unique identifiers of all roles assigned to each specified user in a single query.
+    /// </summary>
+    /// <param name="userIds">The collection of unique user identifiers.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns>A dictionary mapping each user ID that has at least one assigned role to its list of role IDs.</returns>
+    Task<Dictionary<Guid, List<Guid>>> GetRoleIdsByUserIdsAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Asynchronously retrieves a paginated, filtered, and sorted list of projected role entities based on the search term.
     /// </summary>
     /// <typeparam name="TResult">The type of the projected elements (e.g., DTO).</typeparam>

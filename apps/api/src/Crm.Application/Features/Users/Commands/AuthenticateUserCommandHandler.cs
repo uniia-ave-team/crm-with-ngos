@@ -1,10 +1,11 @@
-using System.Security.Authentication;
 using Crm.Application.Common.Consts;
 using Crm.Application.Dtos.Auth;
 using Crm.Application.Dtos.Users;
 using Crm.Application.Extensions;
 using Crm.Application.Interfaces;
+using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mapster;
 using Mediator;
 using Microsoft.Extensions.Logging;
@@ -37,7 +38,7 @@ public sealed partial class AuthenticateUserCommandHandler(
         if (!isPasswordValid || !user.IsActive)
         {
             LogAuthenticationFailed(logger, maskedEmail);
-            throw new InvalidCredentialException("Invalid email or password.");
+            throw new AuthenticationFailedException(ErrorCodes.InvalidEmailOrPassword);
         }
 
         var roleIds = await roleRepository.GetRoleIdsByUserAsync(user.Id, cancellationToken);

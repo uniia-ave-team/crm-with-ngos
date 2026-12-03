@@ -1,7 +1,9 @@
 using Crm.Application.Common.Consts;
 using Crm.Application.Interfaces;
+using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -9,14 +11,15 @@ namespace Crm.Application.Features.Users.Commands;
 
 /// <summary>
 /// Handles the <see cref="DeactivateUserCommand"/> to soft-delete the business user,
-/// revoke active refresh tokens, and add the user to the revoked users cache.
+/// revoke active refresh and password-reset tokens, and add the user to the revoked users cache.
 /// </summary>
 public sealed partial class DeactivateUserCommandHandler(
     IUserRepository userRepository,
     IAuthRoleRepository roleRepository,
     IProjectRepository projectRepository,
     IUserRefreshTokenRepository userRefreshTokenRepository,
-    IRevokedUsersCache revokedUsersCache,
+    IUserActionTokenRepository userActionTokenRepository,
+    IRevokedUsersTransactionTracker revokedUsersTracker,
     ILogger<DeactivateUserCommandHandler> logger) : ICommandHandler<DeactivateUserCommand>
 {
     /// <inheritdoc />
@@ -25,7 +28,7 @@ public sealed partial class DeactivateUserCommandHandler(
         if (command.UserId == command.CurrentUserId)
         {
             LogCannotDeactivateSelf(logger, command.UserId);
-            throw new DomainValidationException("A user cannot deactivate their own account.");
+            throw new DomainValidationException(ErrorCodes.CannotDeactivateOwnAccount);
         }
 
         LogDeactivatingUser(logger, command.UserId);
@@ -43,7 +46,8 @@ public sealed partial class DeactivateUserCommandHandler(
 
         await userRepository.SetUserActivationStatusAsync(command.UserId, isActive: false, cancellationToken);
         await userRefreshTokenRepository.RevokeAllUserTokensAsync(command.UserId, cancellationToken);
-        await revokedUsersCache.RevokeUserAsync(command.UserId, cancellationToken);
+        await userActionTokenRepository.RevokeAllByTargetUserIdAsync(command.UserId, ActionTokenType.PasswordReset, cancellationToken);
+        revokedUsersTracker.RegisterUserRevocation(command.UserId);
 
         LogUserDeactivatedSuccessfully(logger, command.UserId);
 
@@ -58,7 +62,7 @@ public sealed partial class DeactivateUserCommandHandler(
         if (await roleRepository.IsUserLastAdminAsync(userId, cancellationToken))
         {
             LogCannotDeactivateLastAdmin(logger, userId);
-            throw new DomainValidationException("Cannot deactivate the user because they are the last system administrator.");
+            throw new DomainValidationException(ErrorCodes.CannotDeactivateLastAdmin);
         }
     }
 

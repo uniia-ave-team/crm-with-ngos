@@ -1,11 +1,12 @@
-using System.Security.Authentication;
 using System.Security.Claims;
 using Crm.Application.Common.Consts;
 using Crm.Application.Dtos.Auth;
 using Crm.Application.Dtos.Users;
 using Crm.Application.Interfaces;
 using Crm.Domain.Constants;
+using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -32,7 +33,7 @@ public sealed partial class RefreshTokensCommandHandler(
         if (!await userRefreshTokenRepository.TryConsumeValidTokenAsync(userId, command.RefreshToken, cancellationToken))
         {
             LogInvalidOrExpiredRefreshToken(logger, userId);
-            throw new InvalidCredentialException("Invalid or expired refresh token.");
+            throw new AuthenticationFailedException(ErrorCodes.InvalidOrExpiredRefreshToken);
         }
 
         var user = await GetAndValidateUserAsync(userId, cancellationToken);
@@ -51,7 +52,7 @@ public sealed partial class RefreshTokensCommandHandler(
         if (principal == null)
         {
             LogInvalidAccessTokenProvided(logger);
-            throw new InvalidCredentialException("Invalid access token.");
+            throw new AuthenticationFailedException(ErrorCodes.InvalidAccessToken);
         }
 
         return principal;
@@ -65,7 +66,7 @@ public sealed partial class RefreshTokensCommandHandler(
         if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out Guid userId))
         {
             LogMissingUserIdClaim(logger);
-            throw new InvalidCredentialException("Invalid token claims.");
+            throw new AuthenticationFailedException(ErrorCodes.InvalidTokenClaims);
         }
 
         return userId;
@@ -78,7 +79,7 @@ public sealed partial class RefreshTokensCommandHandler(
         if (!userStatus.IsActive)
         {
             LogUserDeactivated(logger, userId);
-            throw new InvalidCredentialException("This user account is deactivated.");
+            throw new AuthenticationFailedException(ErrorCodes.UserAccountDeactivated);
         }
 
         return new UserBasicDto(userStatus.Id, userStatus.Email);

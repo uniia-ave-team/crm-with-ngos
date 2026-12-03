@@ -1,4 +1,5 @@
 using Crm.Application.Common.Consts;
+using Crm.Application.Interfaces;
 using Crm.Domain.Entities;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Extensions;
@@ -15,10 +16,12 @@ namespace Crm.Application.Features.CustomRecords.Commands;
 /// </summary>
 /// <param name="customRecordRepository">The repository used for fetching and updating custom record entities.</param>
 /// <param name="customTableRepository">The repository used for locking tables and retrieving custom table field definitions.</param>
+/// <param name="htmlSanitizer">The server-side HTML sanitizer defending against stored XSS in cell values.</param>
 /// <param name="logger">The logger instance for tracking execution flow.</param>
 public sealed partial class UpdateCustomRecordCommandHandler(
     ICustomRecordRepository customRecordRepository,
     ICustomTableRepository customTableRepository,
+    IHtmlSanitizerService htmlSanitizer,
     ILogger<UpdateCustomRecordCommandHandler> logger) : ICommandHandler<UpdateCustomRecordCommand>
 {
     /// <inheritdoc />
@@ -35,7 +38,8 @@ public sealed partial class UpdateCustomRecordCommandHandler(
 
         var customFields = await customTableRepository.GetFieldsByCustomTableIdAsync(record.CustomTableId, cancellationToken);
 
-        record.Data = command.Data.ValidateAndApplyPatch(record.Data, customFields);
+        var sanitizedData = htmlSanitizer.SanitizeJsonObjectValues(command.Data);
+        record.Data = sanitizedData.ValidateAndApplyPatch(record.Data, customFields);
 
         LogCustomRecordUpdatedSuccessfully(logger, record.Id, record.CustomTableId);
 

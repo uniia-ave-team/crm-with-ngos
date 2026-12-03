@@ -1,6 +1,8 @@
 using Crm.Application.Common.Consts;
 using Crm.Application.Interfaces;
+using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -29,7 +31,7 @@ public sealed partial class DeleteTaskCommentCommandHandler(
             var projectAccess = await projectAccessService.GetRequiredAsync(command.ProjectId, cancellationToken);
             if (!projectAccess.CanManage)
             {
-                throw new UnauthorizedAccessException(TaskErrorMessages.CommentDeleteForbidden);
+                throw new ForbiddenAccessException(ErrorCodes.CommentDeleteForbidden);
             }
         }
 

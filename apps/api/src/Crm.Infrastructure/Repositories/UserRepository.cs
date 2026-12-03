@@ -97,12 +97,25 @@ public sealed class UserRepository(
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.LastLoginAt, lastLoginAt), cancellationToken);
 
     /// <inheritdoc />
-    public Task<int> SyncCustomFieldsSchemaAsync(SchemaSyncPlan plan, CancellationToken cancellationToken = default)
-        => !plan.RequiresJsonbSync
-            ? Task.FromResult(0)
-            : DbSet.ExecuteUpdateAsync(
-                s => s.SetProperty(
-                    u => u.CustomFields,
-                    u => JsonbFunctionsExtensions.SyncJsonbKeys(u.CustomFields, plan.KeysToDrop, plan.KeysToBackfill)),
-                cancellationToken);
+    public async Task<int> SyncCustomFieldsSchemaAsync(SchemaSyncPlan plan, CancellationToken cancellationToken = default)
+    {
+        if (!plan.RequiresJsonbSync)
+        {
+            return 0;
+        }
+
+        int rowsAffected = await DbSet.ExecuteUpdateAsync(
+            s => s.SetProperty(
+                u => u.CustomFields,
+                u => JsonbFunctionsExtensions.SyncJsonbKeys(u.CustomFields, plan.KeysToDrop, plan.KeysToBackfill)),
+            cancellationToken);
+
+        Context.TryEnqueueSchemaSyncAudit<UserCustomField>(
+            "global",
+            "CustomFieldsSchemaSync",
+            plan,
+            rowsAffected);
+
+        return rowsAffected;
+    }
 }

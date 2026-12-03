@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Crm.Domain.Entities.Base;
 using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 
 namespace Crm.Domain.Extensions;
 
@@ -119,7 +120,7 @@ public static class JsonObjectExtensions
 
         if (unknownKeys is not null && unknownKeys.Count > 0)
         {
-            throw new InvalidCustomRecordPayloadException($"Payload contains unknown field(s): '{string.Join("', '", unknownKeys)}'.");
+            throw new InvalidCustomRecordPayloadException(ErrorCodes.PayloadUnknownFields, string.Join("', '", unknownKeys));
         }
 
         var alignedData = new JsonObject();
@@ -141,7 +142,7 @@ public static class JsonObjectExtensions
             }
             else if (field.IsRequired)
             {
-                throw new InvalidCustomRecordPayloadException($"Field '{fieldKey}' is required.");
+                throw new InvalidCustomRecordPayloadException(ErrorCodes.PayloadFieldRequired, fieldKey);
             }
             else
             {
@@ -158,7 +159,7 @@ public static class JsonObjectExtensions
         {
             if (isRequired)
             {
-                throw new InvalidCustomRecordPayloadException($"Field '{fieldKey}' is required and cannot be null.");
+                throw new InvalidCustomRecordPayloadException(ErrorCodes.PayloadFieldRequiredNotNull, fieldKey);
             }
 
             return;
@@ -167,7 +168,9 @@ public static class JsonObjectExtensions
         if (node is not JsonValue jsonValue || jsonValue.GetValueKind() != JsonValueKind.String)
         {
             throw new InvalidCustomRecordPayloadException(
-                $"Field '{fieldKey}' has an invalid value type. Expected 'String', but received '{node.GetValueKind()}'.");
+                ErrorCodes.PayloadFieldInvalidValueType,
+                fieldKey,
+                node.GetValueKind());
         }
     }
 }

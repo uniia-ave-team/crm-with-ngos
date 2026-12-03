@@ -1,5 +1,6 @@
 using Crm.Domain.Constants.Validation;
 using Crm.Domain.Interfaces.Entities;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Common.Validators;
@@ -18,8 +19,9 @@ public sealed class FieldValidationRules<TField> : AbstractValidator<TField>
     public FieldValidationRules()
     {
         RuleFor(x => x.Name)
-            .NotEmpty()
-            .MaximumLength(FieldSchemaValidationConstants.MaxNameLength)
-            .NotContainNullChars();
+            .ApplyRequiredTextRules(
+                FieldSchemaValidationConstants.MaxNameLength,
+                ErrorCodes.ValidationFieldNameRequired,
+                ErrorCodes.ValidationFieldNameMaxLength);
     }
 }

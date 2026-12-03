@@ -1,4 +1,5 @@
 using Crm.Application.Common.Interfaces;
+using Crm.Domain.Resources;
 using FluentValidation;
 using FluentValidation.Results;
 using Mediator;
@@ -34,7 +35,14 @@ public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidat
     {
         if (message is IHasEntityId { Id: var id } && id == Guid.Empty)
         {
-            throw new ValidationException([new ValidationFailure(nameof(IHasEntityId.Id), "Identifier is required.")]);
+            var localized = new LocalizedMessage(ErrorCodes.ValidationIdentifierRequired);
+            throw new ValidationException([
+                new ValidationFailure(nameof(IHasEntityId.Id), ErrorMessageResolver.FormatDefault(localized))
+                {
+                    ErrorCode = localized.Code,
+                    CustomState = localized,
+                },
+            ]);
         }
 
         if (validators is ICollection<IValidator<TRequest>> { Count: 0 })

@@ -1,5 +1,7 @@
 using Crm.Application.Common.Consts;
+using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -25,7 +27,7 @@ public sealed partial class UpdateTaskCommentCommandHandler(
 
         if (comment.UserId != command.CurrentUserId)
         {
-            throw new UnauthorizedAccessException(TaskErrorMessages.CommentUpdateForbidden);
+            throw new ForbiddenAccessException(ErrorCodes.CommentUpdateForbidden);
         }
 
         comment.Content = command.Content.Trim();

@@ -47,4 +47,15 @@ public class PermissionExtensionsTests
         allPermissions.ShouldContain("Permissions.ManageRole");
         allPermissions.ShouldContain("Permissions.ManageUserActionTokens");
     }
+
+    /// <summary>
+    /// Verifies that <see cref="PermissionExtensions.ToClaimValue"/> handles undefined enum values gracefully.
+    /// </summary>
+    [Fact]
+    public void ToClaimValueShouldHandleUndefinedEnumValuesGracefully()
+    {
+        var undefinedRight = (AccessRight)250;
+
+        undefinedRight.ToClaimValue().ShouldBe("Permissions.250");
+    }
 }

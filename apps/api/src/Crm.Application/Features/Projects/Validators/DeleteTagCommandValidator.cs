@@ -1,5 +1,6 @@
-using Crm.Application.Common.Consts;
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Projects.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Projects.Validators;
@@ -15,9 +16,9 @@ public sealed class DeleteTagCommandValidator : AbstractValidator<DeleteTagComma
     public DeleteTagCommandValidator()
     {
         RuleFor(x => x.ProjectId)
-            .NotEmpty().WithMessage(ValidationMessages.ProjectIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationProjectIdRequired);
 
         RuleFor(x => x.TagId)
-            .NotEmpty().WithMessage(ValidationMessages.TagIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTagIdRequired);
     }
 }

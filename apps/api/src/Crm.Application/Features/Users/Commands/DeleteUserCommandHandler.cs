@@ -3,6 +3,7 @@ using Crm.Application.Interfaces;
 using Crm.Domain.Constants;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -18,7 +19,8 @@ public sealed partial class DeleteUserCommandHandler(
     IUserRepository userRepository,
     IProjectRepository projectRepository,
     IFileTransactionTracker fileTransactionTracker,
-    IRevokedUsersCache revokedUsersCache,
+    IRevokedUsersTransactionTracker revokedUsersTracker,
+    IAuditLogPurgeService auditLogPurgeService,
     ILogger<DeleteUserCommandHandler> logger) : ICommandHandler<DeleteUserCommand>
 {
     public async ValueTask<Unit> Handle(DeleteUserCommand command, CancellationToken cancellationToken)
@@ -31,7 +33,8 @@ public sealed partial class DeleteUserCommandHandler(
         await TryDeleteUserAvatarAsync(command.UserId, cancellationToken);
 
         await identityService.DeleteUserAsync(command.UserId, cancellationToken);
-        await revokedUsersCache.RevokeUserAsync(command.UserId, cancellationToken);
+        await auditLogPurgeService.PurgeUserAuditDataAsync(command.UserId, cancellationToken);
+        revokedUsersTracker.RegisterUserRevocation(command.UserId);
 
         LogUserDeletedSuccessfully(logger, command.UserId);
 
@@ -46,7 +49,7 @@ public sealed partial class DeleteUserCommandHandler(
         if (await roleRepository.IsUserLastAdminAsync(userId, cancellationToken))
         {
             LogCannotDeleteLastAdmin(logger, userId);
-            throw new DomainValidationException("Cannot delete the user because they are the last system administrator.");
+            throw new DomainValidationException(ErrorCodes.CannotDeleteLastAdmin);
         }
     }
 

@@ -5,6 +5,7 @@ using Crm.Domain.Constants;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -30,7 +31,7 @@ public sealed partial class RemoveClaimFromRoleCommandHandler(
         if (!PermissionExtensions.GetAllStringValues().Contains(command.ClaimValue))
         {
             LogInvalidClaimAttempt(logger, command.ClaimValue, command.RoleId);
-            throw new DomainValidationException($"The permission '{command.ClaimValue}' does not exist in the system.");
+            throw new DomainValidationException(ErrorCodes.PermissionDoesNotExist, command.ClaimValue);
         }
 
         var role = await authRoleRepository.GetAsync<RoleUserDto>(command.RoleId, cancellationToken);
@@ -38,7 +39,7 @@ public sealed partial class RemoveClaimFromRoleCommandHandler(
         if (string.Equals(role.Name, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase))
         {
             LogCannotModifyAdminRole(logger, command.ClaimValue, command.RoleId);
-            throw new DomainValidationException("Modification of claims for the Administrator role is strictly prohibited.");
+            throw new DomainValidationException(ErrorCodes.AdminRoleClaimsModificationProhibited);
         }
 
         await identityService.RemovePermissionFromRoleAsync(command.RoleId, command.ClaimValue, cancellationToken);

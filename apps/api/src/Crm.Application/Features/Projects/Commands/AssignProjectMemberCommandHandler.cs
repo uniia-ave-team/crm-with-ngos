@@ -2,6 +2,7 @@ using Crm.Application.Common.Consts;
 using Crm.Domain.Entities;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mapster;
 using Mediator;
 using Microsoft.Extensions.Logging;
@@ -27,7 +28,7 @@ public sealed partial class AssignProjectMemberCommandHandler(
 
         if (!await userRepository.IsActiveAsync(command.UserId, cancellationToken))
         {
-            throw new CannotAssignUserToProjectException(command.UserId, AssignmentErrorMessages.UserAccountDeactivated);
+            throw new CannotAssignUserToProjectException(command.UserId, new LocalizedMessage(ErrorCodes.UserAccountDeactivated));
         }
 
         if (await projectRepository.MemberExistsAsync(command.ProjectId, command.UserId, cancellationToken))

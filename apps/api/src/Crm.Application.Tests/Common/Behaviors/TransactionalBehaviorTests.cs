@@ -16,9 +16,10 @@ public class TransactionalBehaviorTests
 {
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly IFileTransactionTracker _fileTracker = Substitute.For<IFileTransactionTracker>();
+    private readonly IRevokedUsersTransactionTracker _revokedUsersTracker = Substitute.For<IRevokedUsersTransactionTracker>();
 
     [Fact]
-    public async Task HandleWhenHandlerSucceedsShouldCommitTransactionAndPendingDeletions()
+    public async Task HandleWhenHandlerSucceedsShouldCommitTransactionAndDeferredSideEffectsInOrder()
     {
         var ct = TestContext.Current.CancellationToken;
         var expectedId = Guid.NewGuid();
@@ -26,6 +27,7 @@ public class TransactionalBehaviorTests
         var behavior = new TransactionalBehavior<RegularCommand, Guid>(
             _unitOfWork,
             _fileTracker,
+            _revokedUsersTracker,
             Substitute.For<ILogger<TransactionalBehavior<RegularCommand, Guid>>>());
 
         var result = await behavior.Handle(
@@ -34,21 +36,27 @@ public class TransactionalBehaviorTests
             ct);
 
         result.ShouldBe(expectedId);
-        await _unitOfWork.Received(1).BeginTransactionAsync(ct);
-        await _unitOfWork.Received(1).CommitTransactionAsync(ct);
-        await _fileTracker.Received(1).CommitPendingDeletionsAsync(CancellationToken.None);
+        Received.InOrder(() =>
+        {
+            _unitOfWork.BeginTransactionAsync(ct);
+            _unitOfWork.CommitTransactionAsync(ct);
+            _revokedUsersTracker.CommitPendingAsync(CancellationToken.None);
+            _fileTracker.CommitPendingDeletionsAsync(CancellationToken.None);
+        });
         await _unitOfWork.DidNotReceive().RollbackTransactionAsync(Arg.Any<CancellationToken>());
         await _fileTracker.DidNotReceive().RollbackCreatedFilesAsync(Arg.Any<CancellationToken>());
+        _revokedUsersTracker.DidNotReceive().DiscardPending();
     }
 
     [Fact]
-    public async Task HandleWhenHandlerThrowsShouldRollbackAndRethrow()
+    public async Task HandleWhenHandlerThrowsShouldRollbackAndDiscardPendingCacheMutations()
     {
         var ct = TestContext.Current.CancellationToken;
 
         var behavior = new TransactionalBehavior<RegularCommand, Guid>(
             _unitOfWork,
             _fileTracker,
+            _revokedUsersTracker,
             Substitute.For<ILogger<TransactionalBehavior<RegularCommand, Guid>>>());
 
         await Should.ThrowAsync<InvalidOperationException>(async () =>
@@ -58,8 +66,10 @@ public class TransactionalBehaviorTests
                 ct));
 
         await _unitOfWork.Received(1).RollbackTransactionAsync(CancellationToken.None);
+        _revokedUsersTracker.Received(1).DiscardPending();
         await _fileTracker.Received(1).RollbackCreatedFilesAsync(CancellationToken.None);
         await _unitOfWork.DidNotReceive().CommitTransactionAsync(Arg.Any<CancellationToken>());
+        await _revokedUsersTracker.DidNotReceive().CommitPendingAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

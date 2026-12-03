@@ -1,21 +1,29 @@
+using Crm.Application.Common.Consts;
 using Crm.Application.Interfaces;
 using Crm.Domain.Common;
 using Crm.Domain.Entities;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
+using Microsoft.Extensions.Logging;
 
 namespace Crm.Application.Features.CustomRecords.Services;
 
 /// <summary>
 /// Implements manual row positioning (insert, drag-and-drop move, and rebalancing) for <see cref="CustomRecord"/> entities
 /// using <see cref="FractionalIndex"/> ranks, pessimistic table locks, optimistic neighbor adjacency validation,
-/// and automatic rank rebalancing when rank length exceeds <see cref="FractionalIndex.RebalanceThresholdLength"/>.
+/// asynchronous background rank rebalancing once ranks exceed <see cref="FractionalIndex.RebalanceThresholdLength"/>,
+/// and synchronous fallback rebalancing only if a rank would exceed <see cref="FractionalIndex.MaxColumnLength"/>.
 /// </summary>
 /// <param name="customTableRepository">Repository providing row-level table locks.</param>
 /// <param name="customRecordRepository">Repository for reading and updating record positions.</param>
-public sealed class CustomRecordPositionService(
+/// <param name="rebalanceScheduler">Background scheduler enqueueing asynchronous table rank compaction.</param>
+/// <param name="logger">Logger recording position rebalance operations and neighbor adjacency conflicts.</param>
+public sealed partial class CustomRecordPositionService(
     ICustomTableRepository customTableRepository,
-    ICustomRecordRepository customRecordRepository) : ICustomRecordPositionService
+    ICustomRecordRepository customRecordRepository,
+    ICustomRecordRebalanceScheduler rebalanceScheduler,
+    ILogger<CustomRecordPositionService> logger) : ICustomRecordPositionService
 {
     /// <inheritdoc />
     public async Task<string> ComputeInsertPositionAsync(
@@ -91,6 +99,8 @@ public sealed class CustomRecordPositionService(
             return;
         }
 
+        LogRebalancingPositions(logger, customTableId, orderedIds.Count);
+
         var compactRanks = FractionalIndex.GenerateEvenlySpaced(orderedIds.Count);
         var positionsById = new Dictionary<Guid, string>(orderedIds.Count);
 
@@ -100,6 +110,8 @@ public sealed class CustomRecordPositionService(
         }
 
         await customRecordRepository.ReplaceAllPositionsAsync(customTableId, positionsById, cancellationToken);
+
+        LogPositionsRebalanced(logger, customTableId, orderedIds.Count);
     }
 
     private async Task<(string Position, bool IsNoOp)> ComputeTargetPositionAsync(
@@ -118,6 +130,13 @@ public sealed class CustomRecordPositionService(
 
         if (result.IsNoOp || result.Position.Length <= FractionalIndex.RebalanceThresholdLength)
         {
+            return result;
+        }
+
+        if (result.Position.Length <= FractionalIndex.MaxColumnLength)
+        {
+            rebalanceScheduler.Schedule(customTableId);
+            LogQueuedRebalance(logger, customTableId, result.Position.Length);
             return result;
         }
 
@@ -215,14 +234,15 @@ public sealed class CustomRecordPositionService(
             return;
         }
 
-        string message = (prev, next) switch
+        string errorCode = (prev, next) switch
         {
-            (not null, not null) => "The specified neighboring records are no longer adjacent. Please refresh and retry.",
-            (not null, null) => "The specified previous record is no longer the last record in the table. Please refresh and retry.",
-            _ => "The specified next record is no longer the first record in the table. Please refresh and retry.",
+            (not null, not null) => ErrorCodes.NeighborsNoLongerAdjacent,
+            (not null, null) => ErrorCodes.PreviousRecordNoLongerLast,
+            _ => ErrorCodes.NextRecordNoLongerFirst,
         };
 
-        throw new ConcurrencyConflictException(message);
+        LogPositionConflict(logger, customTableId, prev?.Id, next?.Id);
+        throw new ConcurrencyConflictException(errorCode);
     }
 
     private static bool IsAlreadyInTargetSlot(string currentPosition, string? prevPosition, string? nextPosition)
@@ -233,22 +253,34 @@ public sealed class CustomRecordPositionService(
     {
         if (previousRecordId == Guid.Empty)
         {
-            throw new DomainValidationException("Previous record ID cannot be an empty GUID.");
+            throw new DomainValidationException(ErrorCodes.PreviousRecordIdEmptyGuid);
         }
 
         if (nextRecordId == Guid.Empty)
         {
-            throw new DomainValidationException("Next record ID cannot be an empty GUID.");
+            throw new DomainValidationException(ErrorCodes.NextRecordIdEmptyGuid);
         }
 
         if (previousRecordId is not null && previousRecordId == nextRecordId)
         {
-            throw new DomainValidationException("Previous and next record identifiers cannot be the same.");
+            throw new DomainValidationException(ErrorCodes.PreviousAndNextRecordIdsSame);
         }
 
         if (movingRecordId is { } selfId && (previousRecordId == selfId || nextRecordId == selfId))
         {
-            throw new DomainValidationException("A record cannot reference itself as a neighboring record.");
+            throw new DomainValidationException(ErrorCodes.RecordCannotReferenceSelfAsNeighbor);
         }
     }
+
+    [LoggerMessage(EventId = LogEventIds.RebalancingCustomRecordPositions, Level = LogLevel.Information, Message = "Rebalancing fractional positions for custom table ID '{TableId}' across {RecordCount} record(s).")]
+    private static partial void LogRebalancingPositions(ILogger logger, Guid tableId, int recordCount);
+
+    [LoggerMessage(EventId = LogEventIds.CustomRecordPositionsRebalanced, Level = LogLevel.Information, Message = "Successfully rebalanced {RecordCount} fractional position(s) for custom table ID '{TableId}'.")]
+    private static partial void LogPositionsRebalanced(ILogger logger, Guid tableId, int recordCount);
+
+    [LoggerMessage(EventId = LogEventIds.CustomRecordPositionConflict, Level = LogLevel.Warning, Message = "Neighbor adjacency conflict in custom table ID '{TableId}' for PreviousRecordId '{PreviousRecordId}' and NextRecordId '{NextRecordId}'.")]
+    private static partial void LogPositionConflict(ILogger logger, Guid tableId, Guid? previousRecordId, Guid? nextRecordId);
+
+    [LoggerMessage(EventId = LogEventIds.QueuedCustomRecordPositionRebalance, Level = LogLevel.Information, Message = "Queued background fractional position rebalance for custom table ID '{TableId}' after rank length reached {RankLength}.")]
+    private static partial void LogQueuedRebalance(ILogger logger, Guid tableId, int rankLength);
 }
