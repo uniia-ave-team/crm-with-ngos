@@ -1,8 +1,19 @@
 # syntax=docker/dockerfile:1
 # Build from the repository root: docker build -f apps/api/Dockerfile .
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# The SDK stage runs on the build machine and publishes for the target platform, so an arm64 image
+# builds on an amd64 machine without emulating .NET.
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+ARG TARGETARCH
 WORKDIR /src
+
+# Publishing for one runtime copies only its native libraries. Without a runtime the image got
+# SkiaSharp for 17 platforms, with ~100 MB of debug symbols for each Windows one, twice (API and CLI).
+RUN case "${TARGETARCH:-amd64}" in \
+        amd64) echo linux-musl-x64 ;; \
+        arm64) echo linux-musl-arm64 ;; \
+        *) echo "Unsupported target architecture: $TARGETARCH" >&2; exit 1 ;; \
+    esac > /tmp/rid
 
 COPY global.json ./
 COPY apps/api/Directory.Build.props apps/api/.editorconfig apps/api/
@@ -11,18 +22,18 @@ COPY apps/api/src/Crm.Application/Crm.Application.csproj apps/api/src/Crm.Applic
 COPY apps/api/src/Crm.Domain/Crm.Domain.csproj apps/api/src/Crm.Domain/
 COPY apps/api/src/Crm.Infrastructure/Crm.Infrastructure.csproj apps/api/src/Crm.Infrastructure/
 COPY apps/api/src/Crm.Cli/Crm.Cli.csproj apps/api/src/Crm.Cli/
-RUN dotnet restore apps/api/src/Crm.Api/Crm.Api.csproj \
-    && dotnet restore apps/api/src/Crm.Cli/Crm.Cli.csproj
+RUN dotnet restore apps/api/src/Crm.Api/Crm.Api.csproj --runtime "$(cat /tmp/rid)" \
+    && dotnet restore apps/api/src/Crm.Cli/Crm.Cli.csproj --runtime "$(cat /tmp/rid)"
 
 COPY apps/api/ apps/api/
 ARG APP_VERSION=dev
 RUN dotnet publish apps/api/src/Crm.Api/Crm.Api.csproj \
-    --configuration Release --no-restore --output /app -p:UseAppHost=false \
-    -p:InformationalVersion="${APP_VERSION:-dev}"
+    --configuration Release --no-restore --runtime "$(cat /tmp/rid)" --self-contained false \
+    --output /app -p:UseAppHost=false -p:InformationalVersion="${APP_VERSION:-dev}"
 # Separate folder: both projects ship their own appsettings.json.
 RUN dotnet publish apps/api/src/Crm.Cli/Crm.Cli.csproj \
-    --configuration Release --no-restore --output /app/cli -p:UseAppHost=false \
-    -p:InformationalVersion="${APP_VERSION:-dev}"
+    --configuration Release --no-restore --runtime "$(cat /tmp/rid)" --self-contained false \
+    --output /app/cli -p:UseAppHost=false -p:InformationalVersion="${APP_VERSION:-dev}"
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
 

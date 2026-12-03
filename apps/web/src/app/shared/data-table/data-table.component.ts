@@ -1,4 +1,4 @@
-import { Component, TemplateRef, input, linkedSignal, output } from '@angular/core';
+import { Component, TemplateRef, computed, input, linkedSignal, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { IonIcon } from '@ionic/angular';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -30,22 +30,46 @@ export interface DataTableSort {
   readonly direction: DataTableSortDirection;
 }
 
+/** Кольори комірки: тло й текст (обидва — будь-яке значення CSS-кольору). */
+export interface DataTableCellColors {
+  readonly background: string;
+  readonly color: string;
+}
+
+/** Що отримує шаблон заголовка: колонка (`let-column`). */
+export interface DataTableHeaderContext {
+  readonly $implicit: DataTableColumn;
+}
+
 /** Опис колонки. */
 export interface DataTableColumn {
   /** Ідентифікатор колонки; за ним у рядку береться значення для комірки за замовчуванням. */
   readonly id: string;
   /** Ключ заголовка в мовному файлі; `null` — заголовка нема (наприклад, колонка з аватаром). */
   readonly labelKey: string | null;
+  /** Готовий текст заголовка (не з мовного файлу: назва поля таблиці з сервера); має перевагу над `labelKey`. */
+  readonly label?: string;
   /** Ширина колонки (будь-яке значення CSS `width`); без неї колонки ділять решту порівну. */
   readonly width?: string;
   /** Свій вигляд комірки; без нього показується значення `row[id]` текстом. */
   readonly template?: TemplateRef<DataTableCellContext>;
+  /**
+   * Свій вміст заголовка (наприклад, назва, яку можна змінювати). Тоді заголовок — не кнопка
+   * сортування: сортує окрема кнопка-іконка в ньому праворуч.
+   */
+  readonly headerTemplate?: TemplateRef<DataTableHeaderContext>;
+  /** Кольори всієї комірки цієї колонки в рядку (`null` — звичайні). */
+  readonly cellColors?: (row: DataTableRow) => DataTableCellColors | null;
+  /** Кольори всієї комірки заголовка (`null` — звичайні). */
+  readonly headerColors?: DataTableCellColors | null;
   /**
    * Що передати серверу в `OrderBy`, коли таблицю відсортували за цією колонкою
    * (вона привʼязана до колонки, як аргумент до кнопки); порожній рядок — поки нема.
    * Сама таблиця нічого не надсилає, вона лише віддає колонку подією `sortChange`.
    */
   readonly orderBy?: string;
+  /** `false` — колонку не сортують: заголовок — просто текст, без кнопки й іконки. */
+  readonly sortable?: boolean;
 }
 
 /**
@@ -60,7 +84,8 @@ export interface DataTableColumn {
  * наведенні на рядок (на пристроях без наведення — завжди) і подає `rowMenu` з
  * цим рядком і самою кнопкою (до неї прив'язують спливаюче вікно). В кінці рядка
  * заголовків — завжди видимий «+», що подає `columnAdd`. Наведений рядок
- * виділяється акцентним кольором (`--nav-active-bg`).
+ * виділяється акцентним кольором (`--nav-active-bg`). З `clickableRows` клік по рядку (не по трьох
+ * крапках) подає `rowClick`.
  *
  * Заголовки колонок — кнопки сортування. Клік по заголовку: перший раз «від меншого
  * до більшого» (іконка `caret-down-outline`), другий — навпаки (`caret-up-outline`),
@@ -86,8 +111,22 @@ export class DataTableComponent {
   readonly labelKey = input<string | null>(null);
   /** Показувати «+» в кінці рядка заголовків. */
   readonly showAddColumn = input(true);
+  /**
+   * «+» ще не має дії на цій сторінці: кнопка лишається в розмітці з класом `planned` (див.
+   * `global.scss`) і не показується. Колонка й три крапки в рядках лишаються.
+   */
+  readonly addColumnPlanned = input(false);
   /** Показувати кнопку з трьома крапками в кінці рядків (без неї комірка порожня). */
   readonly showRowMenu = input(true);
+  /** Найменша ширина таблиці (CSS-значення; `null` — 760px): вужче — горизонтальна прокрутка. */
+  readonly minWidth = input<string | null>(null);
+  /** Вертикальні лінії між стовпчиками (таблиці «Бази знань»). */
+  readonly columnLines = input(false);
+  /**
+   * Колонка в кінці рядків (для «+» і трьох крапок) — лише коли в ній щось є: інакше таблиця
+   * закінчувалася б порожнім місцем.
+   */
+  protected readonly hasMenuColumn = computed(() => this.showRowMenu() || this.showAddColumn());
   /** Рядок, який лишається виділеним, як при наведенні (наприклад, поки відкрите його меню); `null` — нема. */
   readonly highlightedRowId = input<string | null>(null);
   /**
@@ -95,8 +134,12 @@ export class DataTableComponent {
    * `null` — без порядку за замовчуванням.
    */
   readonly defaultSortColumnId = input<string | null>(null);
+  /** Рядки відкриваються кліком (тоді — курсор-рука й `rowClick`). */
+  readonly clickableRows = input(false);
   /** Натиснули кнопку з трьома крапками в кінці рядка. */
   readonly rowMenu = output<DataTableRowMenuEvent>();
+  /** Клік по рядку (не по трьох крапках) — лише з `clickableRows`. */
+  readonly rowClick = output<DataTableRow>();
   /** Натиснули «+» в кінці рядка заголовків. */
   readonly columnAdd = output<void>();
   /** Змінилося сортування: вибрана колонка з напрямом, `null` — вибір скинуто. */
@@ -134,7 +177,15 @@ export class DataTableComponent {
   }
 
   protected openMenu(row: DataTableRow, event: Event): void {
+    // Три крапки — лише меню, не клік по рядку.
+    event.stopPropagation();
     this.rowMenu.emit({ row, anchor: event.currentTarget as HTMLElement });
+  }
+
+  protected onRowClick(row: DataTableRow): void {
+    if (this.clickableRows()) {
+      this.rowClick.emit(row);
+    }
   }
 
   protected text(row: DataTableRow, column: DataTableColumn): string {

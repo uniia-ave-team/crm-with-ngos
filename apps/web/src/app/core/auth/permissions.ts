@@ -14,6 +14,7 @@ export const PERMISSIONS = {
   viewEmergencyContact: 'Permissions.ViewEmergencyContact',
   viewCustomFields: 'Permissions.ViewCustomFields',
   canResetPassword: 'Permissions.CanResetPassword',
+  manageUserActionTokens: 'Permissions.ManageUserActionTokens',
   manageRole: 'Permissions.ManageRole',
   createNgo: 'Permissions.CreateNgo',
   updateNgo: 'Permissions.UpdateNgo',
@@ -32,6 +33,14 @@ export const PERMISSIONS = {
   createCustomRecord: 'Permissions.CreateCustomRecord',
   updateCustomRecord: 'Permissions.UpdateCustomRecord',
   deleteCustomRecord: 'Permissions.DeleteCustomRecord',
+  viewProject: 'Permissions.ViewProject',
+  createProject: 'Permissions.CreateProject',
+  updateProject: 'Permissions.UpdateProject',
+  deleteProject: 'Permissions.DeleteProject',
+  viewTask: 'Permissions.ViewTask',
+  createTask: 'Permissions.CreateTask',
+  updateTask: 'Permissions.UpdateTask',
+  deleteTask: 'Permissions.DeleteTask',
 } as const;
 
 /** Назва одного права сервера (одне зі значень `PERMISSIONS`). */
@@ -48,9 +57,11 @@ export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
  * організації й дії в галереї (`admin-panel`).
  *
  * Хто читає списки:
- * - `ADMIN_PANEL_PERMISSIONS`, `COLLEAGUES_PERMISSIONS` — пункт бічного меню
- *   (`primary-nav`: без права пункту нема) і страж маршруту (`requireAnyPermission` в
- *   `app.routes.ts`: без права на сторінку не пускає й за прямим посиланням);
+ * - `PLANNER_PERMISSIONS`, `KNOWLEDGE_BASE_PERMISSIONS`, `COLLEAGUES_PERMISSIONS`,
+ *   `ADMIN_PANEL_PERMISSIONS` — пункт бічного меню (`primary-nav`: без права пункту нема), страж
+ *   маршруту (`requireAnyPermission` в `app.routes.ts`: без права на сторінку не пускає й за
+ *   прямим посиланням); перші три — ще й стартова сторінка (`start/start-url.ts`: перша
+ *   доступна з них);
  * - `GALLERY_PERMISSIONS` — форма організації (`ngo-form`): чи показувати галерею.
  */
 
@@ -67,8 +78,21 @@ export const GALLERY_PERMISSIONS: readonly string[] = [
   PERMISSIONS.deleteLoginPageImages,
 ];
 
+/** Права «Планера»: достатньо `ViewProject` (пункт меню, страж маршруту, стартова сторінка). */
+export const PLANNER_PERMISSIONS: readonly string[] = [PERMISSIONS.viewProject];
+
 /** Права вкладки «Колеги»: достатньо `ViewUser` (пункт меню й страж маршруту). */
 export const COLLEAGUES_PERMISSIONS: readonly string[] = [PERMISSIONS.viewUser];
+
+/**
+ * Права «Бази знань»: пункт меню, страж маршруту й зміст сторінки. Поки в базі лише таблиці,
+ * тож досить `ViewCustomTable`; зʼявляться сторінки й папки — сюди додадуться їхні права
+ * перегляду (достатньо буде будь-якого).
+ */
+export const KNOWLEDGE_BASE_PERMISSIONS: readonly string[] = [PERMISSIONS.viewCustomTable];
+
+/** Права менеджера шаблонів таблиць (кнопка в шапці бокового меню й страж маршруту). */
+export const TABLE_TEMPLATES_PERMISSIONS: readonly string[] = [PERMISSIONS.viewTableTemplate];
 
 /** Чи є в `granted` хоча б одне з прав `required` (порожній `required` — не підходить ніхто). */
 export function hasAnyPermission(granted: readonly string[], required: readonly string[]): boolean {

@@ -5,6 +5,12 @@
 *.pem
 *.pfx
 
+# --- Deployment kit (deploy/) when it runs from a checkout --------------------
+/deploy/backups/
+/deploy/.rollback/
+/deploy/VERSION
+/deploy/yavir.new
+
 # --- Operating systems -------------------------------------------------------
 Thumbs.db
 Desktop.ini

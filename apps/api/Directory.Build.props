@@ -5,6 +5,8 @@
 		<StyleCopTreatErrorsAsWarnings>false</StyleCopTreatErrorsAsWarnings>
 		<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 		<InformationalVersion Condition="'$(InformationalVersion)' == ''">dev</InformationalVersion>
+		<Copyright>Copyright (C) 2026 Громадська організація «Молодіжна ініціатива „Унія“»</Copyright>
+		<PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
 	</PropertyGroup>
 	<ItemGroup>
 		<PackageReference Include="StyleCop.Analyzers" Version="1.3.180">

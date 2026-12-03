@@ -2,8 +2,8 @@ using System.Reflection;
 using Crm.Application.Interfaces;
 using Crm.Domain.Interfaces.Repositories;
 using Crm.Infrastructure.Auditing;
-using Crm.Infrastructure.Consts;
 using Crm.Infrastructure.Persistence;
+using Crm.Infrastructure.Persistence.Extensions;
 using Crm.Infrastructure.Persistence.Interceptors;
 using Crm.Infrastructure.Persistence.Seeders;
 using Crm.Infrastructure.Persistence.Seeders.SystemPresets;
@@ -61,7 +61,7 @@ public static class PersistenceServiceCollectionExtensions
 
             interceptors.Add(sp.GetRequiredService<DbExceptionTranslationInterceptor>());
 
-            options.UseNpgsql(configuration.GetConnectionString(ConfigurationKeys.PostgreSqlConnection))
+            options.UseNpgsql(configuration.GetPostgreSqlConnectionString())
                 .WithExpressionExpanding()
                 .AddInterceptors(interceptors);
         });

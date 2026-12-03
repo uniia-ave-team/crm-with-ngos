@@ -134,6 +134,105 @@ public class ForwardedHeadersExtensionsTests
             Api.Extensions.ForwardedHeadersExtensions.ResolveKnownNetworks(configuration));
     }
 
+    [Fact]
+    public async Task DefaultForwardLimitShouldApplyOnlyTheEntryOfTheClosestProxy()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var configuration = new ConfigurationBuilder().Build();
+
+        var remoteIp = await GetRemoteIpBehindProxyChainAsync(configuration, "203.0.113.42, 172.18.0.3", ct);
+
+        remoteIp.ShouldBe("172.18.0.3");
+    }
+
+    [Fact]
+    public async Task ForwardLimitOfTwoShouldResolveTheClientBehindTwoTrustedProxies()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ForwardedHeaders:ForwardLimit"] = "2",
+            })
+            .Build();
+
+        var remoteIp = await GetRemoteIpBehindProxyChainAsync(configuration, "203.0.113.42, 172.18.0.3", ct);
+
+        remoteIp.ShouldBe("203.0.113.42");
+    }
+
+    [Fact]
+    public async Task ForwardLimitShouldNotTrustEntriesBeforeAnUntrustedHop()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ForwardedHeaders:ForwardLimit"] = "2",
+            })
+            .Build();
+
+        var remoteIp = await GetRemoteIpBehindProxyChainAsync(configuration, "203.0.113.42, 198.51.100.9", ct);
+
+        remoteIp.ShouldBe("198.51.100.9");
+    }
+
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData("", 1)]
+    [InlineData("2", 2)]
+    [InlineData(" 3 ", 3)]
+    public void ForwardLimitShouldDefaultToOneAndAcceptPositiveNumbers(string? configured, int expected)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ForwardedHeaders:ForwardLimit"] = configured,
+            })
+            .Build();
+
+        Api.Extensions.ForwardedHeadersExtensions.ResolveForwardLimit(configuration).ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("1.5")]
+    [InlineData("two")]
+    public void InvalidForwardLimitShouldThrowInvalidOperationException(string invalidLimit)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ForwardedHeaders:ForwardLimit"] = invalidLimit,
+            })
+            .Build();
+
+        Should.Throw<InvalidOperationException>(() =>
+            Api.Extensions.ForwardedHeadersExtensions.ResolveForwardLimit(configuration));
+    }
+
+    /// <summary>
+    /// Sends a request that reached the API from a reverse proxy at <c>172.18.0.2</c> (for example, Traefik)
+    /// with the given <c>X-Forwarded-For</c> chain and returns the client address the API ends up with.
+    /// </summary>
+    private static async Task<string?> GetRemoteIpBehindProxyChainAsync(
+        IConfiguration configuration,
+        string forwardedFor,
+        CancellationToken cancellationToken)
+    {
+        await using var app = await CreateProbeAppAsync(configuration, IPAddress.Parse("172.18.0.2"), cancellationToken);
+        using var client = app.GetTestClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/probe");
+        request.Headers.Add("X-Forwarded-For", forwardedFor);
+
+        var response = await client.SendAsync(request, cancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        return doc.RootElement.GetProperty("remoteIp").GetString();
+    }
+
     private static async Task<WebApplication> CreateProbeAppAsync(
         IConfiguration configuration,
         IPAddress remoteIp,
