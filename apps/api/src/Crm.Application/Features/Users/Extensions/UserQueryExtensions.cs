@@ -35,8 +35,8 @@ public static class UserQueryExtensions
         bool? precheckedEmergencyContactAccess = isOrderingByEmergencyContact
             ? await permissionService.HasAccessAsync(
                 query.CurrentUserRoleIds,
-                AccessRight.ViewEmergencyContact,
-                cancellationToken)
+                cancellationToken,
+                AccessRight.ViewEmergencyContact)
             : null;
 
         string? effectiveOrderBy = isOrderingByEmergencyContact && precheckedEmergencyContactAccess == false
@@ -56,8 +56,8 @@ public static class UserQueryExtensions
         bool? precheckedCustomFieldsAccess = needsCustomFieldsAccessEarly
             ? await permissionService.HasAccessAsync(
                 query.CurrentUserRoleIds,
-                AccessRight.ViewCustomFields,
-                cancellationToken)
+                cancellationToken,
+                AccessRight.ViewCustomFields)
             : null;
 
         string? customFieldSortKey = null;
@@ -120,11 +120,11 @@ public static class UserQueryExtensions
         CancellationToken cancellationToken = default)
     {
         bool hasEmergencyContactAccess = context.PrecheckedEmergencyContactAccess
-            ?? await permissionService.HasAccessAsync(roleIds, AccessRight.ViewEmergencyContact, cancellationToken);
+            ?? await permissionService.HasAccessAsync(roleIds, cancellationToken, AccessRight.ViewEmergencyContact);
 
         bool hasCustomFieldsAccess = context.PrecheckedCustomFieldsAccess
             ?? (context.AllOrderedCustomFieldKeys.Length > context.PublicOrderedCustomFieldKeys.Length
-                && await permissionService.HasAccessAsync(roleIds, AccessRight.ViewCustomFields, cancellationToken));
+                && await permissionService.HasAccessAsync(roleIds, cancellationToken, AccessRight.ViewCustomFields));
 
         return (hasEmergencyContactAccess, hasCustomFieldsAccess);
     }

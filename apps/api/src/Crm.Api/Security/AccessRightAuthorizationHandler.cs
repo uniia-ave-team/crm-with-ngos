@@ -8,7 +8,7 @@ namespace Crm.Api.Security;
 
 /// <summary>
 /// Authorization handler that verifies whether the current user's roles possess
-/// the required system access right from the permission cache.
+/// all required system access rights from the permission cache.
 /// </summary>
 /// <param name="currentUserService">The service for resolving the current user's role identifiers.</param>
 /// <param name="permissionService">The service for evaluating role permissions.</param>
@@ -45,8 +45,8 @@ public sealed partial class AccessRightAuthorizationHandler(
 
         bool hasAccess = await permissionService.HasAccessAsync(
             roleIds,
-            requirement.RequiredRight,
-            cancellationToken);
+            cancellationToken,
+            requirement.RequiredRightsArray);
 
         if (hasAccess)
         {

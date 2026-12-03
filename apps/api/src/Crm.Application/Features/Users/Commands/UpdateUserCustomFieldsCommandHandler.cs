@@ -34,8 +34,8 @@ public sealed partial class UpdateUserCustomFieldsCommandHandler(
             || !hasPrivateFields
             || await permissionService.HasAccessAsync(
                 command.CurrentUserRoleIds,
-                AccessRight.ViewCustomFields,
-                cancellationToken);
+                cancellationToken,
+                AccessRight.ViewCustomFields);
 
         user.CustomFields = command.Data.ValidateAndMergeCustomFields(
             user.CustomFields,

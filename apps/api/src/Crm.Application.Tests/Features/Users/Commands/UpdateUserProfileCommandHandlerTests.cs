@@ -61,7 +61,7 @@ public class UpdateUserProfileCommandHandlerTests
         user.EmergencyContact.ShouldBe(newEmergencyContact);
 
         await _permissionService.DidNotReceive()
-            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<AccessRight>(), Arg.Any<CancellationToken>());
+            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<CancellationToken>(), Arg.Any<AccessRight[]>());
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public class UpdateUserProfileCommandHandlerTests
         // Assert
         user.EmergencyContact.ShouldBeNull();
         await _permissionService.DidNotReceive()
-            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<AccessRight>(), Arg.Any<CancellationToken>());
+            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<CancellationToken>(), Arg.Any<AccessRight[]>());
     }
 
     [Theory]
@@ -102,7 +102,7 @@ public class UpdateUserProfileCommandHandlerTests
         var user = CreateUser(targetUserId, emergencyContact: "Mom: +380509998877");
 
         _userRepository.GetForUpdateAsync(targetUserId, Arg.Any<CancellationToken>()).Returns(user);
-        _permissionService.HasAccessAsync(roleIds, AccessRight.ViewEmergencyContact, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(roleIds, Arg.Any<CancellationToken>(), AccessRight.ViewEmergencyContact)
             .Returns(true);
 
         var command = CreateCommand(newEmergencyContact) with
@@ -134,7 +134,7 @@ public class UpdateUserProfileCommandHandlerTests
         var user = CreateUser(targetUserId, emergencyContact: "Mom: +380509998877");
 
         _userRepository.GetForUpdateAsync(targetUserId, Arg.Any<CancellationToken>()).Returns(user);
-        _permissionService.HasAccessAsync(roleIds, AccessRight.ViewEmergencyContact, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(roleIds, Arg.Any<CancellationToken>(), AccessRight.ViewEmergencyContact)
             .Returns(false);
 
         var command = CreateCommand(incomingEmergencyContact) with
@@ -177,7 +177,7 @@ public class UpdateUserProfileCommandHandlerTests
         user.FirstName.ShouldBe("UpdatedFirst");
         user.EmergencyContact.ShouldBeNull();
         await _permissionService.DidNotReceive()
-            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<AccessRight>(), Arg.Any<CancellationToken>());
+            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<CancellationToken>(), Arg.Any<AccessRight[]>());
     }
 
     private static User CreateUser(Guid id, string? emergencyContact) => new()

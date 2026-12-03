@@ -157,7 +157,7 @@ public class UserCustomFieldCommandHandlerTests
         user.CustomFields[cityField.Id.ToString()]?.GetValue<string>().ShouldBe("Kyiv");
         user.CustomFields[expField.Id.ToString()].ShouldBeNull();
         await _permissionService.DidNotReceive()
-            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<AccessRight>(), Arg.Any<CancellationToken>());
+            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<CancellationToken>(), Arg.Any<AccessRight[]>());
     }
 
     [Fact]
@@ -215,7 +215,7 @@ public class UserCustomFieldCommandHandlerTests
 
         _userRepository.GetForUpdateAsync(targetUserId, Arg.Any<CancellationToken>()).Returns(user);
         _customFieldRepository.GetAllOrderedAsync(Arg.Any<CancellationToken>()).Returns(schema);
-        _permissionService.HasAccessAsync(editorRoles, AccessRight.ViewCustomFields, Arg.Any<CancellationToken>()).Returns(false);
+        _permissionService.HasAccessAsync(editorRoles, Arg.Any<CancellationToken>(), AccessRight.ViewCustomFields).Returns(false);
 
         var handler = new UpdateUserCustomFieldsCommandHandler(
             _userRepository,
@@ -278,7 +278,7 @@ public class UserCustomFieldCommandHandlerTests
 
         _userRepository.GetForUpdateAsync(targetUserId, Arg.Any<CancellationToken>()).Returns(user);
         _customFieldRepository.GetAllOrderedAsync(Arg.Any<CancellationToken>()).Returns(schema);
-        _permissionService.HasAccessAsync(editorRoles, AccessRight.ViewCustomFields, Arg.Any<CancellationToken>()).Returns(false);
+        _permissionService.HasAccessAsync(editorRoles, Arg.Any<CancellationToken>(), AccessRight.ViewCustomFields).Returns(false);
 
         var handler = new UpdateUserCustomFieldsCommandHandler(
             _userRepository,
@@ -351,7 +351,7 @@ public class UserCustomFieldCommandHandlerTests
         var schema = new List<UserCustomField> { cityField, salaryField };
 
         _customFieldRepository.GetAllOrderedAsync(Arg.Any<CancellationToken>()).Returns(schema);
-        _permissionService.HasAccessAsync(roleIds, AccessRight.ViewCustomFields, Arg.Any<CancellationToken>()).Returns(false);
+        _permissionService.HasAccessAsync(roleIds, Arg.Any<CancellationToken>(), AccessRight.ViewCustomFields).Returns(false);
 
         var handler = new GetUserCustomFieldsQueryHandler(
             _customFieldRepository,

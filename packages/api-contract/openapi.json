@@ -7881,7 +7881,7 @@
           "Users"
         ],
         "summary": "Atomically synchronizes the global user custom field schema (creating, updating, reordering, renaming, or removing columns)\nand updates all users' JSONB custom field payloads in a single transaction.",
-        "description": "> 🔒 **Required Permissions:** `Permissions.UpdateUser`",
+        "description": "> 🔒 **Required Permissions:** `Permissions.UpdateUser`, `Permissions.ViewCustomFields`",
         "operationId": "UsersSyncUserCustomFields",
         "requestBody": {
           "content": {

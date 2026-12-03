@@ -624,11 +624,83 @@ public class InfrastructureTests
         var service = new PermissionService(cache);
 
         // Wrong-case claim must be rejected consistently whether checked on 1 role or multiple roles.
-        (await service.HasAccessAsync([role1], AccessRight.ViewUser, ct)).ShouldBeFalse();
-        (await service.HasAccessAsync([role1, role1], AccessRight.ViewUser, ct)).ShouldBeFalse();
+        (await service.HasAccessAsync([role1], ct, AccessRight.ViewUser)).ShouldBeFalse();
+        (await service.HasAccessAsync([role1, role1], ct, AccessRight.ViewUser)).ShouldBeFalse();
 
         // Exact-case claim present on second role must be granted.
-        (await service.HasAccessAsync([role1, role2], AccessRight.ViewUser, ct)).ShouldBeTrue();
+        (await service.HasAccessAsync([role1, role2], ct, AccessRight.ViewUser)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task PermissionServiceShouldShortCircuitEmptyRequirementsAndEmptyRolesWithoutTouchingCache()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var cache = Substitute.For<IRolePermissionsCache>();
+        var service = new PermissionService(cache);
+        var roles = new List<Guid> { Guid.CreateVersion7() };
+
+        (await service.HasAccessAsync(roles, ct)).ShouldBeTrue();
+        (await service.HasAccessAsync([], ct)).ShouldBeFalse();
+        (await service.HasAccessAsync([], ct, AccessRight.ViewUser)).ShouldBeFalse();
+        (await service.HasAccessAsync(null!, ct, AccessRight.ViewUser)).ShouldBeFalse();
+
+        await cache.DidNotReceiveWithAnyArgs().GetRolePermissionsAsync(default, ct);
+    }
+
+    [Fact]
+    public async Task PermissionServiceShouldEvaluateSingleRoleMultiRightsWithSingleCacheLookup()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var roleId = Guid.CreateVersion7();
+
+        var cache = Substitute.For<IRolePermissionsCache>();
+        cache.GetRolePermissionsAsync(roleId, ct)
+            .Returns(new HashSet<string>(StringComparer.Ordinal)
+            {
+                AccessRight.ViewUser.ToClaimValue(),
+                AccessRight.UpdateUser.ToClaimValue(),
+            });
+
+        var service = new PermissionService(cache);
+
+        (await service.HasAccessAsync([roleId], ct, AccessRight.ViewUser, AccessRight.UpdateUser)).ShouldBeTrue();
+        (await service.HasAccessAsync([roleId], ct, AccessRight.ViewUser, AccessRight.DeleteUser)).ShouldBeFalse();
+        await cache.Received(2).GetRolePermissionsAsync(roleId, ct);
+    }
+
+    [Fact]
+    public async Task PermissionServiceShouldAggregateMultipleRightsAcrossRolesLazilyWithoutRedundantCacheLookups()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var role1 = Guid.CreateVersion7();
+        var role2 = Guid.CreateVersion7();
+        var role3 = Guid.CreateVersion7();
+
+        var cache = Substitute.For<IRolePermissionsCache>();
+        cache.GetRolePermissionsAsync(role1, ct)
+            .Returns(new HashSet<string>(StringComparer.Ordinal) { AccessRight.ViewUser.ToClaimValue() });
+        cache.GetRolePermissionsAsync(role2, ct)
+            .Returns(new HashSet<string>(StringComparer.Ordinal) { AccessRight.UpdateUser.ToClaimValue() });
+        cache.GetRolePermissionsAsync(role3, ct)
+            .Returns(new HashSet<string>(StringComparer.Ordinal) { AccessRight.DeleteUser.ToClaimValue() });
+
+        var service = new PermissionService(cache);
+
+        (await service.HasAccessAsync([role1, role2, role3], ct, AccessRight.ViewUser, AccessRight.UpdateUser))
+            .ShouldBeTrue();
+
+        await cache.Received(1).GetRolePermissionsAsync(role1, ct);
+        await cache.Received(1).GetRolePermissionsAsync(role2, ct);
+        await cache.DidNotReceive().GetRolePermissionsAsync(role3, ct);
+
+        cache.ClearReceivedCalls();
+
+        (await service.HasAccessAsync([role1, role2, role3], ct, AccessRight.CreateUser, AccessRight.ViewUser))
+            .ShouldBeFalse();
+
+        await cache.Received(1).GetRolePermissionsAsync(role1, ct);
+        await cache.Received(1).GetRolePermissionsAsync(role2, ct);
+        await cache.Received(1).GetRolePermissionsAsync(role3, ct);
     }
 
     [Fact]
