@@ -183,4 +183,40 @@ public class GetCustomRecordsPagedQueryHandlerOrderingTests
             Arg.Any<int>(),
             Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task HandleWhenSortingByDeletedFieldGuidShouldFallbackToDefaultPositionOrdering()
+    {
+        // Arrange
+        var handler = new GetCustomRecordsPagedQueryHandler(_tableRepo, _recordRepo, _logger);
+        var tableId = Guid.CreateVersion7();
+        var deletedFieldId = Guid.CreateVersion7();
+        var query = new GetCustomRecordsPagedQuery(tableId, OrderBy: deletedFieldId.ToString(), SortOrder: "ASC");
+
+        _tableRepo.GetFieldsByCustomTableIdAsync(tableId, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<CustomField>>([new CustomField { Name = "Age" }]));
+
+        _recordRepo.GetPagedAsync<CustomRecordDto>(
+                tableId,
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<int>(),
+                Arg.Any<int>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new PagedResult<CustomRecordDto>([], 0, 1, 20)));
+
+        // Act
+        await handler.Handle(query, CancellationToken.None);
+
+        // Assert
+        await _recordRepo.Received(1).GetPagedAsync<CustomRecordDto>(
+            customTableId: tableId,
+            searchTerm: Arg.Any<string?>(),
+            orderBy: null,
+            sortOrder: "ASC",
+            pageNumber: Arg.Any<int>(),
+            pageSize: Arg.Any<int>(),
+            cancellationToken: Arg.Any<CancellationToken>());
+    }
 }

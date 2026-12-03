@@ -16,7 +16,7 @@ public sealed class JwtOptions
     /// Gets or sets the symmetric signing secret used to sign and validate JWT tokens.
     /// </summary>
     [Required(ErrorMessage = "JWT Secret is required")]
-    [MinLength(16, ErrorMessage = "JWT Secret must be at least 16 characters long")]
+    [MinLength(32, ErrorMessage = "JWT Secret must be at least 32 characters long")]
     public string Secret { get; set; } = string.Empty;
 
     /// <summary>
@@ -24,7 +24,7 @@ public sealed class JwtOptions
     /// Keeping this separate from <see cref="Secret"/> allows independent rotation of the JWT signing secret.
     /// </summary>
     [Required(ErrorMessage = "ActionTokenSecret is required")]
-    [MinLength(16, ErrorMessage = "ActionTokenSecret must be at least 16 characters long")]
+    [MinLength(32, ErrorMessage = "ActionTokenSecret must be at least 32 characters long")]
     public string ActionTokenSecret { get; set; } = string.Empty;
 
     /// <summary>

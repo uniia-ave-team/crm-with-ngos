@@ -43,6 +43,7 @@ public sealed class EntityAuditSaveChangesInterceptor(
     private readonly ConditionalWeakTable<DbContext, List<PendingAuditEntry>> _pendingEntries = [];
     private readonly ConditionalWeakTable<DbTransaction, List<EntityAuditRecord>> _transactionRecords = [];
     private readonly ConditionalWeakTable<DbTransaction, HashSet<(string EntityName, string EntityKey)>> _suppressedTransactionEntities = [];
+    private readonly ConditionalWeakTable<DbTransaction, List<Action>> _transactionCommitCallbacks = [];
 
     /// <inheritdoc />
     public override InterceptionResult<int> SavingChanges(
@@ -167,15 +168,32 @@ public sealed class EntityAuditSaveChangesInterceptor(
     /// <summary>
     /// Suppresses all buffered and future audit records for the specified entity key and entity types
     /// within the active database transaction (used during GDPR user hard-deletion so deleted PII
-    /// is never written back to the audit log upon transaction commit).
+    /// is never written back to the audit log upon transaction commit), and defers <paramref name="onCommitted"/>
+    /// until that transaction commits (or runs it immediately when no transaction is active).
     /// </summary>
     /// <param name="context">The active database context.</param>
     /// <param name="entityKey">The stringified primary key of the entity to suppress.</param>
     /// <param name="entityNames">The entity type names to suppress for <paramref name="entityKey"/>.</param>
-    internal void SuppressEntityForTransaction(DbContext context, string entityKey, IReadOnlyCollection<string> entityNames)
+    /// <param name="onCommitted">Optional callback executed only if the active transaction commits.</param>
+    internal void SuppressEntityForTransaction(
+        DbContext context,
+        string entityKey,
+        IReadOnlyCollection<string> entityNames,
+        Action? onCommitted = null)
     {
         DbTransaction? activeTransaction = context.Database.CurrentTransaction?.GetDbTransaction();
-        if (activeTransaction is null || entityNames.Count == 0)
+        if (activeTransaction is null)
+        {
+            onCommitted?.Invoke();
+            return;
+        }
+
+        if (onCommitted is not null)
+        {
+            RegisterTransactionCommitCallback(activeTransaction, onCommitted);
+        }
+
+        if (entityNames.Count == 0)
         {
             return;
         }
@@ -197,6 +215,15 @@ public sealed class EntityAuditSaveChangesInterceptor(
                     string.Equals(r.EntityKey, entityKey, StringComparison.Ordinal)
                     && entityNames.Contains(r.EntityType, StringComparer.Ordinal));
             }
+        }
+    }
+
+    internal void RegisterTransactionCommitCallback(DbTransaction transaction, Action onCommitted)
+    {
+        var callbacks = _transactionCommitCallbacks.GetOrCreateValue(transaction);
+        lock (callbacks)
+        {
+            callbacks.Add(onCommitted);
         }
     }
 
@@ -666,6 +693,22 @@ public sealed class EntityAuditSaveChangesInterceptor(
 
     private void FlushTransactionRecords(DbTransaction transaction)
     {
+        if (_transactionCommitCallbacks.TryGetValue(transaction, out var callbacks))
+        {
+            _transactionCommitCallbacks.Remove(transaction);
+            Action[] callbackSnapshot;
+            lock (callbacks)
+            {
+                callbackSnapshot = [.. callbacks];
+                callbacks.Clear();
+            }
+
+            foreach (Action callback in callbackSnapshot)
+            {
+                callback();
+            }
+        }
+
         HashSet<(string EntityName, string EntityKey)>? suppressedSnapshot = null;
         if (_suppressedTransactionEntities.TryGetValue(transaction, out var suppressed))
         {
@@ -701,6 +744,15 @@ public sealed class EntityAuditSaveChangesInterceptor(
 
     private void DiscardTransactionRecords(DbTransaction transaction)
     {
+        if (_transactionCommitCallbacks.TryGetValue(transaction, out var callbacks))
+        {
+            _transactionCommitCallbacks.Remove(transaction);
+            lock (callbacks)
+            {
+                callbacks.Clear();
+            }
+        }
+
         if (_suppressedTransactionEntities.TryGetValue(transaction, out var suppressed))
         {
             _suppressedTransactionEntities.Remove(transaction);

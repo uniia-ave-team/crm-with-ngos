@@ -36,11 +36,21 @@ public static class CustomFieldExtensions
         string trimmed = orderBy.Trim();
         var customField = fields.FindFieldById(trimmed);
 
-        return customField is not null
-            ? customField.Id.ToString()
-            : CustomRecordExtensions.SortablePropertiesMap.TryGetValue(trimmed, out var canonicalProperty)
-                ? canonicalProperty
-                : throw new DomainValidationException(ErrorCodes.ValidationOrderByPropertyInvalid, trimmed);
+        if (customField is not null)
+        {
+            return customField.Id.ToString();
+        }
+
+        if (CustomRecordExtensions.SortablePropertiesMap.TryGetValue(trimmed, out var canonicalProperty))
+        {
+            return canonicalProperty;
+        }
+
+        // Fall back to default manual position ordering when a syntactically valid field GUID
+        // no longer exists in the table schema (e.g., another user deleted the sorted column).
+        return IsValidFieldId(trimmed)
+            ? null
+            : throw new DomainValidationException(ErrorCodes.ValidationOrderByPropertyInvalid, trimmed);
     }
 
     /// <summary>

@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Crm.Api.Extensions;
 using Crm.Api.Middleware;
+using Crm.Application.Enums;
+using Crm.Application.Exceptions;
 using Crm.Domain.Entities;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Resources;
@@ -36,14 +38,7 @@ public sealed partial class GlobalExceptionHandlerLocalizationTests
         string expectedDetailTemplate)
     {
         // Arrange
-        var problemDetailsService = new CapturingProblemDetailsService();
-        var logger = Substitute.For<ILogger<GlobalExceptionHandler>>();
-        logger.IsEnabled(Arg.Any<LogLevel>()).Returns(true);
-
-        var env = Substitute.For<IWebHostEnvironment>();
-        env.EnvironmentName.Returns("Production");
-
-        var handler = new GlobalExceptionHandler(problemDetailsService, logger, env);
+        var handler = CreateProductionHandler(out var problemDetailsService);
         var httpContext = new DefaultHttpContext();
         var projectId = Guid.CreateVersion7();
         var exception = new EntityNotFoundException<Project>(projectId);
@@ -65,6 +60,7 @@ public sealed partial class GlobalExceptionHandlerLocalizationTests
                 string.Format(CultureInfo.InvariantCulture, expectedDetailTemplate, projectId));
             exception.Message.ShouldBe($"Entity 'Project' with key '{projectId}' was not found.");
             problemDetailsService.CapturedContext.ProblemDetails.Extensions.ShouldNotContainKey("errorCode");
+            problemDetailsService.CapturedContext.ProblemDetails.Extensions["code"].ShouldBe(nameof(ErrorCodes.EntityNotFoundByKey));
             ResourceCodePattern().IsMatch(problemDetailsService.CapturedContext.ProblemDetails.Detail ?? string.Empty).ShouldBeFalse();
         }
         finally
@@ -77,12 +73,7 @@ public sealed partial class GlobalExceptionHandlerLocalizationTests
     public async Task TryHandleAsyncShouldResolveLocalizedValidationFailuresFromCustomState()
     {
         // Arrange
-        var problemDetailsService = new CapturingProblemDetailsService();
-        var logger = Substitute.For<ILogger<GlobalExceptionHandler>>();
-        var env = Substitute.For<IWebHostEnvironment>();
-        env.EnvironmentName.Returns("Production");
-
-        var handler = new GlobalExceptionHandler(problemDetailsService, logger, env);
+        var handler = CreateProductionHandler(out var problemDetailsService);
         var httpContext = new DefaultHttpContext();
 
         var failure = new ValidationFailure("Name", "Table name must not exceed 100 characters.")
@@ -108,6 +99,7 @@ public sealed partial class GlobalExceptionHandlerLocalizationTests
             validationProblem.Errors.ShouldContainKey("Name");
             validationProblem.Errors["Name"].ShouldBe(["Назва таблиці не може перевищувати 100 символів."]);
             validationProblem.Extensions.ShouldNotContainKey("errorCode");
+            validationProblem.Extensions["code"].ShouldBe("ValidationFailed");
         }
         finally
         {
@@ -119,12 +111,7 @@ public sealed partial class GlobalExceptionHandlerLocalizationTests
     public async Task TryHandleAsyncShouldUseLocalizedUnexpectedServerErrorInProduction()
     {
         // Arrange
-        var problemDetailsService = new CapturingProblemDetailsService();
-        var logger = Substitute.For<ILogger<GlobalExceptionHandler>>();
-        var env = Substitute.For<IWebHostEnvironment>();
-        env.EnvironmentName.Returns("Production");
-
-        var handler = new GlobalExceptionHandler(problemDetailsService, logger, env);
+        var handler = CreateProductionHandler(out var problemDetailsService);
         var httpContext = new DefaultHttpContext();
         var exception = new InvalidOperationException("Sensitive internal database diagnostic.");
 
@@ -145,11 +132,65 @@ public sealed partial class GlobalExceptionHandlerLocalizationTests
             detail.ShouldNotContain("Sensitive internal");
             problemDetailsService.CapturedContext.ProblemDetails.Extensions.ShouldNotContainKey("stackTrace");
             problemDetailsService.CapturedContext.ProblemDetails.Extensions.ShouldNotContainKey("errorCode");
+            problemDetailsService.CapturedContext.ProblemDetails.Extensions["code"].ShouldBe(nameof(ErrorCodes.UnexpectedServerError));
         }
         finally
         {
             CultureInfo.CurrentUICulture = previousUiCulture;
         }
+    }
+
+    [Fact]
+    public async Task TryHandleAsyncShouldExposeStableSemanticCodesForIdentityErrorsRegardlessOfLanguage()
+    {
+        // Arrange
+        var handler = CreateProductionHandler(out var problemDetailsService);
+        var httpContext = new DefaultHttpContext();
+        var exception = new UserOperationException(
+            UserOperation.ChangePassword,
+            new LocalizedMessageList([new LocalizedMessage(ErrorCodes.IdentityInvalidToken)]));
+
+        CultureInfo previousUiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("uk");
+
+            // Act
+            bool handled = await handler.TryHandleAsync(httpContext, exception, CancellationToken.None);
+
+            // Assert
+            handled.ShouldBeTrue();
+            httpContext.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+            problemDetailsService.CapturedContext.ShouldNotBeNull();
+            var pd = problemDetailsService.CapturedContext.ProblemDetails;
+            pd.Extensions["code"].ShouldBe(nameof(ErrorCodes.UserOperationFailed));
+            pd.Extensions["codes"].ShouldBeOfType<string[]>().ShouldBe([nameof(ErrorCodes.IdentityInvalidToken)]);
+            ResourceCodePattern().IsMatch(pd.Detail ?? string.Empty).ShouldBeFalse();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousUiCulture;
+        }
+    }
+
+    [Fact]
+    public async Task TryHandleAsyncShouldTreatBclUnauthorizedAccessExceptionAs500WithoutLeakingFilePath()
+    {
+        // Arrange
+        var handler = CreateProductionHandler(out var problemDetailsService);
+        var httpContext = new DefaultHttpContext();
+        var exception = new UnauthorizedAccessException("Access to the path '/data/uploads/users/a.png' is denied.");
+
+        // Act
+        bool handled = await handler.TryHandleAsync(httpContext, exception, CancellationToken.None);
+
+        // Assert
+        handled.ShouldBeTrue();
+        httpContext.Response.StatusCode.ShouldBe(StatusCodes.Status500InternalServerError);
+        problemDetailsService.CapturedContext.ShouldNotBeNull();
+        string detail = problemDetailsService.CapturedContext.ProblemDetails.Detail.ShouldNotBeNull();
+        detail.ShouldNotContain("/data/uploads");
+        problemDetailsService.CapturedContext.ProblemDetails.Extensions["code"].ShouldBe(nameof(ErrorCodes.UnexpectedServerError));
     }
 
     [Theory]
@@ -170,10 +211,12 @@ public sealed partial class GlobalExceptionHandlerLocalizationTests
         IOptions<RequestLocalizationOptions> options = provider.GetRequiredService<IOptions<RequestLocalizationOptions>>();
         ILoggerFactory loggerFactory = provider.GetRequiredService<ILoggerFactory>();
 
+        string? resolvedCulture = null;
         string? resolvedUiCulture = null;
         var middleware = new RequestLocalizationMiddleware(
             _ =>
             {
+                resolvedCulture = CultureInfo.CurrentCulture.Name;
                 resolvedUiCulture = CultureInfo.CurrentUICulture.Name;
                 return Task.CompletedTask;
             },
@@ -187,6 +230,7 @@ public sealed partial class GlobalExceptionHandlerLocalizationTests
         await middleware.Invoke(httpContext);
 
         // Assert
+        resolvedCulture.ShouldBe(CultureInfo.InvariantCulture.Name);
         resolvedUiCulture.ShouldBe(expectedUiCulture);
     }
 
@@ -204,16 +248,28 @@ public sealed partial class GlobalExceptionHandlerLocalizationTests
         var options = provider.GetRequiredService<IOptions<RequestLocalizationOptions>>().Value;
 
         // Assert
-        options.DefaultRequestCulture.Culture.Name.ShouldBe(expectedDefault);
+        options.DefaultRequestCulture.Culture.ShouldBe(CultureInfo.InvariantCulture);
         options.DefaultRequestCulture.UICulture.Name.ShouldBe(expectedDefault);
         options.SupportedCultures.ShouldNotBeNull();
-        options.SupportedCultures.Select(c => c.Name).ShouldBe(expectedCultures);
+        options.SupportedCultures.ShouldBe([CultureInfo.InvariantCulture]);
         options.SupportedUICultures.ShouldNotBeNull();
         options.SupportedUICultures.Select(c => c.Name).ShouldBe(expectedCultures);
-        options.FallBackToParentCultures.ShouldBeTrue();
+        options.FallBackToParentCultures.ShouldBeFalse();
         options.FallBackToParentUICultures.ShouldBeTrue();
         options.RequestCultureProviders.Count.ShouldBe(1);
         options.RequestCultureProviders[0].ShouldBeOfType<AcceptLanguageHeaderRequestCultureProvider>();
+    }
+
+    private static GlobalExceptionHandler CreateProductionHandler(out CapturingProblemDetailsService problemDetailsService)
+    {
+        problemDetailsService = new CapturingProblemDetailsService();
+        var logger = Substitute.For<ILogger<GlobalExceptionHandler>>();
+        logger.IsEnabled(Arg.Any<LogLevel>()).Returns(true);
+
+        var env = Substitute.For<IWebHostEnvironment>();
+        env.EnvironmentName.Returns("Production");
+
+        return new GlobalExceptionHandler(problemDetailsService, logger, env);
     }
 
     [GeneratedRegex(@"\bstr\d{5}\b", RegexOptions.CultureInvariant)]

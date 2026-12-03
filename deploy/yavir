@@ -440,7 +440,7 @@ cmd_update() {
     fi
   done
   env_set CRM_VERSION "$target"
-  [ -n "$(env_get ACTION_TOKEN_SECRET)" ] || env_set ACTION_TOKEN_SECRET "$(random_hex 32)"
+  [ -n "$(env_get ACTION_TOKEN_SECRET)" ] || env_set ACTION_TOKEN_SECRET "$(env_get JWT_SECRET)"
 
   if docker compose pull && docker compose up -d --wait --wait-timeout 300 --remove-orphans \
     && [ "$(running_version || true)" = "$target" ]; then

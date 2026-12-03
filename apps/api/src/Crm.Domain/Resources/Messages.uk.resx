@@ -139,7 +139,7 @@
     <comment>InvalidDateTimeValue: {0} = RawValue (UtcDateTimeJsonConverter)</comment>
   </data>
   <data name="str00020" xml:space="preserve">
-    <value>Невірна електронна пошта або пароль.</value>
+    <value>Неправильна електронна пошта або пароль.</value>
     <comment>InvalidEmailOrPassword: Failed login credentials.</comment>
   </data>
   <data name="str00021" xml:space="preserve">
@@ -379,7 +379,7 @@
     <comment>IdentityConcurrencyFailure: IdentityErrorDescriber.ConcurrencyFailure</comment>
   </data>
   <data name="str00080" xml:space="preserve">
-    <value>Невірний пароль.</value>
+    <value>Неправильний пароль.</value>
     <comment>IdentityPasswordMismatch: IdentityErrorDescriber.PasswordMismatch</comment>
   </data>
   <data name="str00081" xml:space="preserve">
@@ -951,15 +951,11 @@
     <comment>UserLacksTaskAccess: Target assignee lacks AccessRight.ViewTask.</comment>
   </data>
   <data name="str00223" xml:space="preserve">
-    <value>Поле «{0}» є обов'язковим і не може бути порожнім.</value>
-    <comment>PayloadFieldRequiredNotBlank: {0} = FieldKey</comment>
-  </data>
-  <data name="str00224" xml:space="preserve">
     <value>Назви полів мають бути унікальними в межах схеми.</value>
     <comment>ValidationFieldNamesUnique: Case-insensitive trimmed duplicate field names.</comment>
   </data>
-  <data name="str00225" xml:space="preserve">
-    <value>Поле сортування «{0}» є недійсним.</value>
+  <data name="str00224" xml:space="preserve">
+    <value>Поле сортування &apos;{0}&apos; є недійсним.</value>
     <comment>ValidationOrderByPropertyInvalid: {0} = OrderBy</comment>
   </data>
 </root>

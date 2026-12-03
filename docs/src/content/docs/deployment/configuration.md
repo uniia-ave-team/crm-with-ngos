@@ -52,7 +52,7 @@ CRM складається з трьох контейнерів: база Postgr
 | `RateLimiting__WindowInSeconds`         | Тривалість вікна, секунд                          | `1`              |
 | `ForwardedHeaders__KnownNetworks__0`    | Довірені мережі зворотних проксі у форматі CIDR (список) | `127.0.0.0/8`, `::1/128`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` |
 | `ForwardedHeaders__ForwardLimit`        | Скільки зворотних проксі стоїть перед API одне за одним | `1`              |
-| `Bootstrap__AllowAnonymousFirstAdmin`   | Дозволити анонімне створення першого адміністратора через API (`false` у `compose.server.yaml`) | `true` |
+| `Bootstrap__AllowAnonymousFirstAdmin`   | Дозволити анонімне створення першого адміністратора через API (`true` у `compose.laptop.yaml` і `Development`) | `false` |
 | `SerilogOptions__RetainedFileCountLimit` | Скільки днів зберігати загальний лог             | `5`              |
 | `SerilogOptions__RetainedErrorFileCountLimit` | Скільки днів зберігати лог помилок          | `31`             |
 | `FileStorage__MaxTotalBytes`            | Загальна квота сховища завантажених файлів у байтах | `107374182400` (100 ГБ) |
@@ -196,6 +196,8 @@ docker compose exec api crm notice set \
   --starts-at 2026-11-20T22:00:00Z \
   --ends-at 2026-11-20T23:00:00Z
 ```
+
+Обидва часи (`--starts-at` і `--ends-at`) мають бути у форматі ISO-8601 із явним часовим поясом (`Z` для UTC або зсув `+/-HH:MM`, наприклад `2026-11-20T22:00:00+02:00`); значення без часового поясу відхиляються.
 
 Щоб прибрати оголошення достроково:
 

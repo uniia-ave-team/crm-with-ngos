@@ -15,7 +15,7 @@ namespace Crm.Infrastructure.Auditing;
 /// and suppresses in-flight/transaction-buffered audit records for the deleted user.
 /// </summary>
 /// <param name="dbContext">The active application database context participating in the delete transaction.</param>
-/// <param name="auditLogSink">The audit sink notified to drop any already-buffered in-flight records for the purged user.</param>
+/// <param name="auditLogSink">The audit sink notified post-commit to drop any already-buffered in-flight records for the purged user.</param>
 /// <param name="logger">The logger used to record GDPR audit purge outcomes.</param>
 public sealed partial class AuditLogPurgeService(
     ApplicationDbContext dbContext,
@@ -30,9 +30,11 @@ public sealed partial class AuditLogPurgeService(
         string userKey = userId.ToString();
 
         // 1. Suppress any audit entries already buffered in the active transaction (e.g., from User/AuthUser deletion)
-        //    and mark the user as purged in the background sink to drop any prior in-flight channel records.
-        dbContext.TrySuppressEntityAuditForTransaction(userKey, UserAuditEntityTypes);
-        auditLogSink.RegisterUserPurge(userId);
+        //    and register the sink watermark only once the enclosing transaction commits (discarding it on rollback).
+        dbContext.TrySuppressEntityAuditForTransaction(
+            userKey,
+            UserAuditEntityTypes,
+            onCommitted: () => auditLogSink.RegisterUserPurge(userId));
 
         // 2. Delete persisted audit entries storing User/AuthUser PII and anonymize ActorUserId references.
         int deletedCount;

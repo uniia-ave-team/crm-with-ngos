@@ -22,6 +22,9 @@ public sealed partial class GlobalExceptionHandler(
     : IExceptionHandler
 {
     private const string StackTraceExtensionKey = "stackTrace";
+    private const string CodeExtensionKey = "code";
+    private const string CodesExtensionKey = "codes";
+    private const string ValidationFailedCode = "ValidationFailed";
 
     /// <inheritdoc />
     public async ValueTask<bool> TryHandleAsync(
@@ -36,21 +39,7 @@ public sealed partial class GlobalExceptionHandler(
 
         LogException(logger, exception, isClientError);
 
-        ProblemDetails problemDetails = exception switch
-        {
-            ValidationException validationEx => CreateValidationProblemDetails(validationEx, statusCode),
-
-            _ => new ProblemDetails
-            {
-                Status = statusCode,
-                Detail = GetDetailMessage(exception, isClientError, env.IsDevelopment()),
-            },
-        };
-
-        if (env.IsDevelopment() && exception is not ValidationException)
-        {
-            problemDetails.Extensions[StackTraceExtensionKey] = exception.StackTrace;
-        }
+        ProblemDetails problemDetails = CreateProblemDetails(exception, statusCode, isClientError, env.IsDevelopment());
 
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
@@ -58,6 +47,32 @@ public sealed partial class GlobalExceptionHandler(
             Exception = exception,
             ProblemDetails = problemDetails,
         });
+    }
+
+    private static ProblemDetails CreateProblemDetails(
+        Exception exception,
+        int statusCode,
+        bool isClientError,
+        bool isDev)
+    {
+        ProblemDetails problemDetails = exception switch
+        {
+            ValidationException validationEx => CreateValidationProblemDetails(validationEx, statusCode),
+            _ => new ProblemDetails
+            {
+                Status = statusCode,
+                Detail = GetDetailMessage(exception, isClientError, isDev),
+            },
+        };
+
+        AttachErrorCodes(problemDetails, exception, isClientError);
+
+        if (isDev && exception is not ValidationException)
+        {
+            problemDetails.Extensions[StackTraceExtensionKey] = exception.StackTrace;
+        }
+
+        return problemDetails;
     }
 
     /// <summary>
@@ -84,15 +99,50 @@ public sealed partial class GlobalExceptionHandler(
             : failure.ErrorMessage;
 
     /// <summary>
+    /// Attaches stable, culture-independent semantic error codes so clients never need to parse localized prose.
+    /// Never exposes opaque internal <c>str00000</c> resource keys.
+    /// </summary>
+    private static void AttachErrorCodes(ProblemDetails problemDetails, Exception exception, bool isClientError)
+    {
+        switch (exception)
+        {
+            case ValidationException:
+                problemDetails.Extensions[CodeExtensionKey] = ValidationFailedCode;
+                break;
+
+            case ILocalizableError localizable when isClientError:
+                var (code, nestedCodes) = ErrorCodes.ResolveSemanticCodes(localizable.LocalizedMessage);
+                if (code is not null)
+                {
+                    problemDetails.Extensions[CodeExtensionKey] = code;
+                }
+
+                if (nestedCodes.Length > 0)
+                {
+                    problemDetails.Extensions[CodesExtensionKey] = nestedCodes;
+                }
+
+                break;
+
+            default:
+                if (!isClientError)
+                {
+                    problemDetails.Extensions[CodeExtensionKey] = nameof(ErrorCodes.UnexpectedServerError);
+                }
+
+                break;
+        }
+    }
+
+    /// <summary>
     /// Determines the safest localized detail message to expose to the client without leaking internal details or resource codes.
     /// </summary>
     private static string GetDetailMessage(Exception exception, bool isClientError, bool isDev)
-        => (isDev || isClientError, exception) switch
-        {
-            (true, ILocalizableError localizable) => ErrorMessageResolver.FormatForCurrentCulture(localizable.LocalizedMessage),
-            (true, _) => exception.Message,
-            (false, _) => ErrorMessageResolver.FormatForCurrentCulture(ErrorCodes.UnexpectedServerError),
-        };
+        => (isClientError || isDev) && exception is ILocalizableError localizable
+            ? ErrorMessageResolver.FormatForCurrentCulture(localizable.LocalizedMessage)
+            : isDev
+                ? exception.Message
+                : ErrorMessageResolver.FormatForCurrentCulture(ErrorCodes.UnexpectedServerError);
 
     /// <summary>
     /// Routes the exception to the appropriate high-performance logger method.

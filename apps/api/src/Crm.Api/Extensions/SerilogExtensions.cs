@@ -1,3 +1,4 @@
+using System.Globalization;
 using Crm.Api.Options;
 using Serilog;
 using Serilog.Events;
@@ -46,18 +47,20 @@ public static class SerilogExtensions
                 : Path.Combine(AppContext.BaseDirectory, serilogOptions.LogPath);
 
             lc.ReadFrom.Configuration(ctx.Configuration)
-              .WriteTo.Console()
+              .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture)
               .WriteTo.File(
                   Path.Combine(logsPath, serilogOptions.AllLogsFileName),
                   rollingInterval: RollingInterval.Day,
                   shared: true,
-                  retainedFileCountLimit: serilogOptions.RetainedFileCountLimit)
+                  retainedFileCountLimit: serilogOptions.RetainedFileCountLimit,
+                  formatProvider: CultureInfo.InvariantCulture)
               .WriteTo.File(
                   Path.Combine(logsPath, serilogOptions.ErrorLogsFileName),
                   rollingInterval: RollingInterval.Day,
                   shared: true,
                   restrictedToMinimumLevel: LogEventLevel.Error,
-                  retainedFileCountLimit: serilogOptions.RetainedErrorFileCountLimit);
+                  retainedFileCountLimit: serilogOptions.RetainedErrorFileCountLimit,
+                  formatProvider: CultureInfo.InvariantCulture);
         });
     }
 }

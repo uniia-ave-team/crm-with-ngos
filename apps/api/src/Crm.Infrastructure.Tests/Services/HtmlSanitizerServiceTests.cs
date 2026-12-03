@@ -79,4 +79,15 @@ public class HtmlSanitizerServiceTests
         sanitized["empty"].ShouldBeNull();
         sanitized["count"]?.GetValue<int>().ShouldBe(42);
     }
+
+    [Fact]
+    public void SanitizeRichTextShouldPreserveNonBreakingSpacesWithoutHtmlEntityInflation()
+    {
+        string input = "<b>\u00A0Назва\u00A0колонки\u00A0</b>";
+
+        string sanitized = _service.SanitizeRichText(input);
+
+        sanitized.ShouldBe("<b>\u00A0Назва\u00A0колонки\u00A0</b>");
+        sanitized.ShouldNotContain("&nbsp;");
+    }
 }

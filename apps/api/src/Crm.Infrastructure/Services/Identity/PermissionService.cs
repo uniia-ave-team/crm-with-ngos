@@ -22,8 +22,7 @@ public sealed class PermissionService(IRolePermissionsCache permissionsCache) : 
 
         return (requiredRights.Length, roleIds?.Count ?? 0) switch
         {
-            (_, 0) => Task.FromResult(false),
-            (0, _) => Task.FromResult(true),
+            (0, _) or (_, 0) => Task.FromResult(false),
             (_, 1) => HasSingleRoleAccessAsync(roleIds![0], requiredRights, cancellationToken),
             (1, _) => HasSingleRightAcrossRolesAsync(roleIds!, requiredRights[0], cancellationToken),
             _ => HasAllRightsAcrossRolesAsync(roleIds!, requiredRights, cancellationToken),

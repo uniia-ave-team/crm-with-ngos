@@ -11,6 +11,7 @@ using Crm.Domain.Entities;
 using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mapster;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -25,6 +26,7 @@ namespace Crm.Application.Tests.Features.Users;
 public class UserActionTokenHandlersTests
 {
     private readonly IUserActionTokenService _actionTokenService = Substitute.For<IUserActionTokenService>();
+    private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IAuthUserRepository _authUserRepository = Substitute.For<IAuthUserRepository>();
     private readonly IAuthRoleRepository _authRoleRepository = Substitute.For<IAuthRoleRepository>();
     private readonly INgoRepository _ngoRepository = Substitute.For<INgoRepository>();
@@ -200,6 +202,8 @@ public class UserActionTokenHandlersTests
         const string shortToken = "ShortResetToken123456789";
         const string identityResetToken = "CfDJ8IdentityRawResetTokenPayload";
 
+        _userRepository.IsActiveAsync(targetUserId, Arg.Any<CancellationToken>())
+            .Returns(true);
         _identityService.GetResetTokenAsync(targetUserId, Arg.Any<CancellationToken>())
             .Returns(new IdentityPasswordResetTokenResult("user@ngo.org", identityResetToken));
 
@@ -215,6 +219,7 @@ public class UserActionTokenHandlersTests
             .Returns(new TokenResultDto(shortToken, expiresAt));
 
         var handler = new GenerateRestorePasswordTokenCommandHandler(
+            _userRepository,
             _identityService,
             _actionTokenService,
             Substitute.For<ILogger<GenerateRestorePasswordTokenCommandHandler>>());
@@ -227,6 +232,27 @@ public class UserActionTokenHandlersTests
         result.ExpiresAt.ShouldBe(expiresAt);
         capturedMetadata.ShouldNotBeNull();
         capturedMetadata.IdentityResetToken.ShouldBe(identityResetToken);
+    }
+
+    [Fact]
+    public async Task GenerateRestorePasswordTokenWhenUserIsDeactivatedShouldThrowValidationException()
+    {
+        var targetUserId = Guid.CreateVersion7();
+        _userRepository.IsActiveAsync(targetUserId, Arg.Any<CancellationToken>())
+            .Returns(false);
+
+        var handler = new GenerateRestorePasswordTokenCommandHandler(
+            _userRepository,
+            _identityService,
+            _actionTokenService,
+            Substitute.For<ILogger<GenerateRestorePasswordTokenCommandHandler>>());
+
+        var ex = await Should.ThrowAsync<DomainValidationException>(async () =>
+            await handler.Handle(new GenerateRestorePasswordTokenCommand(targetUserId), CancellationToken.None));
+
+        ex.LocalizedMessage.Code.ShouldBe(ErrorCodes.UserAccountDeactivated);
+        await _identityService.DidNotReceiveWithAnyArgs()
+            .GetResetTokenAsync(default, TestContext.Current.CancellationToken);
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using Crm.Domain.Constants;
 using Crm.Domain.Entities;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Extensions;
+using Crm.Domain.Resources;
 using Shouldly;
 
 namespace Crm.Domain.Tests.Extensions;
@@ -51,15 +52,18 @@ public class UserCustomFieldDomainTests
         Should.Throw<InvalidCustomRecordPayloadException>(() =>
             new JsonObject { [ageKey] = "28", [cityKey] = new JsonArray("a") }.ValidateAndBackfillPayload(schema));
 
-        // Missing, null, empty, or whitespace-only required field is rejected
-        Should.Throw<InvalidCustomRecordPayloadException>(() =>
+        // Empty string is accepted in required fields (matching server backfill and spreadsheet-style web creation)
+        var emptyRequiredAligned = new JsonObject { [ageKey] = string.Empty, [cityKey] = "Kyiv" }.ValidateAndBackfillPayload(schema);
+        emptyRequiredAligned[ageKey]?.GetValue<string>().ShouldBe(string.Empty);
+        emptyRequiredAligned[cityKey]?.GetValue<string>().ShouldBe("Kyiv");
+
+        // Missing or null required field is rejected
+        var missingEx = Should.Throw<InvalidCustomRecordPayloadException>(() =>
             new JsonObject { [cityKey] = "Kyiv" }.ValidateAndBackfillPayload(schema));
-        Should.Throw<InvalidCustomRecordPayloadException>(() =>
+        missingEx.LocalizedMessage.Code.ShouldBe(ErrorCodes.PayloadFieldRequired);
+        var nullEx = Should.Throw<InvalidCustomRecordPayloadException>(() =>
             new JsonObject { [ageKey] = null }.ValidateAndBackfillPayload(schema));
-        Should.Throw<InvalidCustomRecordPayloadException>(() =>
-            new JsonObject { [ageKey] = string.Empty }.ValidateAndBackfillPayload(schema));
-        Should.Throw<InvalidCustomRecordPayloadException>(() =>
-            new JsonObject { [ageKey] = "   " }.ValidateAndBackfillPayload(schema));
+        nullEx.LocalizedMessage.Code.ShouldBe(ErrorCodes.PayloadFieldRequiredNotNull);
 
         // Unknown field key is rejected
         Should.Throw<InvalidCustomRecordPayloadException>(() =>
@@ -106,15 +110,32 @@ public class UserCustomFieldDomainTests
         emptyPatch[noteKey]?.GetValue<string>().ShouldBe("Updated note");
         emptyPatch[emailKey].ShouldBeNull();
 
-        // Assert error cases: null/blank on required field, non-string value, unknown key, or required field missing/blank in existing backfill
+        // Act 4: patching another cell when existing required field(s) are empty strings (e.g. after schema backfill) succeeds
+        var patchedWithEmptyExistingRequired = new JsonObject { [noteKey] = "only note" }
+            .ValidateAndApplyPatch(new JsonObject { [phoneKey] = string.Empty }, schema);
+        patchedWithEmptyExistingRequired[phoneKey]?.GetValue<string>().ShouldBe(string.Empty);
+        patchedWithEmptyExistingRequired[noteKey]?.GetValue<string>().ShouldBe("only note");
+
+        // Act 5: clearing a required cell to empty string succeeds
+        var clearedPhone = new JsonObject { [phoneKey] = string.Empty }.ValidateAndApplyPatch(mergedNote, schema);
+        clearedPhone[phoneKey]?.GetValue<string>().ShouldBe(string.Empty);
+
+        // Act 6: two empty required columns allow patching one cell at a time
+        var secondRequiredField = new CustomField { Name = "SecondRequired", IsRequired = true, Order = 3 };
+        var twoRequiredSchema = new List<CustomField> { phoneField, noteField, emailField, secondRequiredField };
+        var twoEmptyExisting = new JsonObject
+        {
+            [phoneKey] = string.Empty,
+            [secondRequiredField.Id.ToString()] = string.Empty,
+        };
+        var patchedFirstOfTwo = new JsonObject { [phoneKey] = "+380991112233" }
+            .ValidateAndApplyPatch(twoEmptyExisting, twoRequiredSchema);
+        patchedFirstOfTwo[phoneKey]?.GetValue<string>().ShouldBe("+380991112233");
+        patchedFirstOfTwo[secondRequiredField.Id.ToString()]?.GetValue<string>().ShouldBe(string.Empty);
+
+        // Assert error cases: null on required field, non-string value, unknown key, or required field missing from both patch and existing
         Should.Throw<InvalidCustomRecordPayloadException>(() =>
             new JsonObject { [phoneKey] = null }.ValidateAndApplyPatch(mergedNote, schema));
-        Should.Throw<InvalidCustomRecordPayloadException>(() =>
-            new JsonObject { [phoneKey] = string.Empty }.ValidateAndApplyPatch(mergedNote, schema));
-        Should.Throw<InvalidCustomRecordPayloadException>(() =>
-            new JsonObject { [phoneKey] = "   " }.ValidateAndApplyPatch(mergedNote, schema));
-        Should.Throw<InvalidCustomRecordPayloadException>(() =>
-            new JsonObject { [noteKey] = "only note" }.ValidateAndApplyPatch(new JsonObject { [phoneKey] = string.Empty }, schema));
         Should.Throw<InvalidCustomRecordPayloadException>(() =>
             new JsonObject { [noteKey] = 42 }.ValidateAndApplyPatch(mergedNote, schema));
         Should.Throw<InvalidCustomRecordPayloadException>(() =>
@@ -213,6 +234,8 @@ public class UserCustomFieldDomainTests
         fields.ResolveOrdering("Position").ShouldBe(nameof(CustomRecord.Position));
 
         Should.Throw<DomainValidationException>(() => fields.ResolveOrdering("nonexistent"));
-        Should.Throw<DomainValidationException>(() => fields.ResolveOrdering(Guid.CreateVersion7().ToString()));
+
+        // A valid GUID that was deleted from the schema gracefully falls back to default position ordering.
+        fields.ResolveOrdering(Guid.CreateVersion7().ToString()).ShouldBeNull();
     }
 }

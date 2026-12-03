@@ -88,16 +88,30 @@ internal static class DbContextAuditExtensions
 
     /// <summary>
     /// Suppresses buffered and future audit records for the specified entity key and entity types
-    /// in the active transaction when an <see cref="EntityAuditSaveChangesInterceptor"/> is attached.
+    /// in the active transaction when an <see cref="EntityAuditSaveChangesInterceptor"/> is attached,
+    /// deferring <paramref name="onCommitted"/> until the transaction commits (or invoking it immediately
+    /// when no interceptor or active transaction is present).
     /// </summary>
     /// <param name="context">The active database context.</param>
     /// <param name="entityKey">The stringified primary key to suppress.</param>
     /// <param name="entityNames">The entity type names to suppress.</param>
+    /// <param name="onCommitted">Optional callback executed only once the active transaction commits.</param>
     public static void TrySuppressEntityAuditForTransaction(
         this DbContext context,
         string entityKey,
-        IReadOnlyCollection<string> entityNames)
-        => ResolveInterceptor(context)?.SuppressEntityForTransaction(context, entityKey, entityNames);
+        IReadOnlyCollection<string> entityNames,
+        Action? onCommitted = null)
+    {
+        var interceptor = ResolveInterceptor(context);
+        if (interceptor is not null)
+        {
+            interceptor.SuppressEntityForTransaction(context, entityKey, entityNames, onCommitted);
+        }
+        else
+        {
+            onCommitted?.Invoke();
+        }
+    }
 
     private static EntityAuditSaveChangesInterceptor? ResolveInterceptor(DbContext context)
         => context.GetService<IDbContextOptions>()

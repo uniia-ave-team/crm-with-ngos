@@ -665,6 +665,8 @@ public class InfrastructureTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("too-short")]
+    [InlineData("your_secret_here")]
+    [InlineData("1234567890123456789012345678901")]
     public void AddJwtAuthenticationShouldRejectMissingOrShortActionTokenSecret(string? actionTokenSecret)
     {
         var values = new Dictionary<string, string?>
@@ -723,7 +725,7 @@ public class InfrastructureTests
         var service = new PermissionService(cache);
         var roles = new List<Guid> { Guid.CreateVersion7() };
 
-        (await service.HasAccessAsync(roles, ct)).ShouldBeTrue();
+        (await service.HasAccessAsync(roles, ct)).ShouldBeFalse();
         (await service.HasAccessAsync([], ct)).ShouldBeFalse();
         (await service.HasAccessAsync([], ct, AccessRight.ViewUser)).ShouldBeFalse();
         (await service.HasAccessAsync(null!, ct, AccessRight.ViewUser)).ShouldBeFalse();

@@ -193,16 +193,23 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
         rec1Resp.StatusCode.ShouldBe(HttpStatusCode.Created);
         var record1Id = await rec1Resp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
 
-        // Blank/whitespace required field rejected with 400
+        // Null or missing required field rejected with 400 (empty string "" is accepted for spreadsheet-style rows)
         (await adminClient.PostAsJsonAsync(
                 "/api/v1/customrecords",
-                new CreateCustomRecordCommand(tableId, new JsonObject { [orgKey] = "   " }),
+                new CreateCustomRecordCommand(tableId, new JsonObject { [orgKey] = null }),
+                ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await adminClient.PostAsJsonAsync(
+                "/api/v1/customrecords",
+                new CreateCustomRecordCommand(tableId, new JsonObject { [noteKey] = "missing required" }),
                 ct))
             .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
-        // Unknown OrderBy rejected with 400
+        // Unknown non-GUID OrderBy rejected with 400; deleted/unknown valid GUID gracefully falls back to 200
         (await adminClient.GetAsync($"/api/v1/customrecords?CustomTableId={tableId}&OrderBy=doesNotExist", ct))
             .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await adminClient.GetAsync($"/api/v1/customrecords?CustomTableId={tableId}&OrderBy={Guid.CreateVersion7()}", ct))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
 
         var rec2Resp = await adminClient.PostAsJsonAsync(
             "/api/v1/customrecords",

@@ -13,22 +13,24 @@ public static class LocalizationExtensions
 {
     /// <summary>
     /// Registers ASP.NET Core localization services and configures <see cref="RequestLocalizationOptions"/>
-    /// to resolve request culture from the <c>Accept-Language</c> HTTP header across all discovered resource cultures.
+    /// to resolve only <see cref="CultureInfo.CurrentUICulture"/> from the <c>Accept-Language</c> HTTP header
+    /// across all discovered resource cultures while keeping <see cref="CultureInfo.CurrentCulture"/> invariant
+    /// for culture-safe formatting, parsing, and logging.
     /// </summary>
     /// <param name="services">The service collection to configure.</param>
     /// <returns>The original <see cref="IServiceCollection"/> for chaining.</returns>
     public static IServiceCollection AddCustomLocalization(this IServiceCollection services)
     {
-        CultureInfo defaultCulture = ErrorMessageResolver.GetDefaultCulture();
-        IReadOnlyList<CultureInfo> supportedCultures = ErrorMessageResolver.GetAvailableCultures();
+        CultureInfo defaultUiCulture = ErrorMessageResolver.GetDefaultCulture();
+        IReadOnlyList<CultureInfo> supportedUiCultures = ErrorMessageResolver.GetAvailableCultures();
 
         services.AddLocalization();
         services.Configure<RequestLocalizationOptions>(options =>
         {
-            options.DefaultRequestCulture = new RequestCulture(defaultCulture);
-            options.SupportedCultures = [.. supportedCultures];
-            options.SupportedUICultures = [.. supportedCultures];
-            options.FallBackToParentCultures = true;
+            options.DefaultRequestCulture = new RequestCulture(CultureInfo.InvariantCulture, defaultUiCulture);
+            options.SupportedCultures = [CultureInfo.InvariantCulture];
+            options.SupportedUICultures = [.. supportedUiCultures];
+            options.FallBackToParentCultures = false;
             options.FallBackToParentUICultures = true;
             options.RequestCultureProviders =
             [

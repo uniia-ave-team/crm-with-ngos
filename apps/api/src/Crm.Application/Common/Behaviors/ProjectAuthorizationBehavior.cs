@@ -47,7 +47,7 @@ public sealed partial class ProjectAuthorizationBehavior<TRequest, TResponse>(
         {
             access.EnsureHasClaim(projectId, message.RequiredProjectClaim);
         }
-        catch (UnauthorizedAccessException)
+        catch (ForbiddenAccessException)
         {
             LogProjectAccessDenied(logger, access.UserId, projectId, message.RequiredProjectClaim);
             throw;

@@ -999,6 +999,7 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
             var settings = new Dictionary<string, string?>
             {
                 ["ConnectionStrings:PostgreSqlConnection"] = connectionString,
+                ["Bootstrap:AllowAnonymousFirstAdmin"] = "true",
                 ["JwtOptions:Secret"] = "integration-test-jwt-secret-key-0123456789abcdef",
                 ["JwtOptions:ActionTokenSecret"] = "integration-test-action-token-secret-0123456789",
                 ["FileStorage:UploadDirectory"] = uploadDir,

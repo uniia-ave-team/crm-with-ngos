@@ -172,10 +172,5 @@ public static class JsonObjectExtensions
                 fieldKey,
                 node.GetValueKind());
         }
-
-        if (isRequired && string.IsNullOrWhiteSpace(jsonValue.GetValue<string>()))
-        {
-            throw new InvalidCustomRecordPayloadException(ErrorCodes.PayloadFieldRequiredNotBlank, fieldKey);
-        }
     }
 }

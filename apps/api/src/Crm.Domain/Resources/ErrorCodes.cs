@@ -1,3 +1,6 @@
+using System.Collections.Frozen;
+using System.Reflection;
+
 namespace Crm.Domain.Resources;
 
 /// <summary>
@@ -675,12 +678,71 @@ public static class ErrorCodes
     /// <summary>The user does not have permission to view tasks.</summary>
     public const string UserLacksTaskAccess = "str00222";
 
-    /// <summary>Field &apos;{0}&apos; is required and cannot be empty or whitespace.</summary>
-    public const string PayloadFieldRequiredNotBlank = "str00223";
-
     /// <summary>Field names must be unique within the schema.</summary>
-    public const string ValidationFieldNamesUnique = "str00224";
+    public const string ValidationFieldNamesUnique = "str00223";
 
     /// <summary>OrderBy property &apos;{0}&apos; is invalid.</summary>
-    public const string ValidationOrderByPropertyInvalid = "str00225";
+    public const string ValidationOrderByPropertyInvalid = "str00224";
+
+    private static readonly Lazy<FrozenDictionary<string, string>> SemanticNamesByResourceKey = new(
+        BuildSemanticNamesMap,
+        LazyThreadSafetyMode.ExecutionAndPublication);
+
+    /// <summary>
+    /// Resolves the stable, culture-independent semantic identifier (constant name, for example
+    /// <c>EntityNotFoundByKey</c> or <c>IdentityInvalidToken</c>) for a sequential resource key (<c>str00000</c>, ...).
+    /// </summary>
+    /// <param name="resourceKey">The sequential resource key from <see cref="ErrorCodes"/>.</param>
+    /// <returns>The semantic error code name if recognized; otherwise, <see langword="null"/>.</returns>
+    public static string? TryGetSemanticName(string? resourceKey)
+        => string.IsNullOrWhiteSpace(resourceKey)
+            ? null
+            : SemanticNamesByResourceKey.Value.GetValueOrDefault(resourceKey);
+
+    /// <summary>
+    /// Resolves the primary semantic error code and any distinct nested semantic error codes
+    /// (for example, individual Identity errors inside a composite <see cref="LocalizedMessageList"/>)
+    /// carried by <paramref name="message"/>.
+    /// </summary>
+    /// <param name="message">The localizable message payload to inspect.</param>
+    /// <returns>A tuple containing the primary semantic code (if recognized) and any distinct nested semantic codes.</returns>
+    public static (string? Code, string[] NestedCodes) ResolveSemanticCodes(LocalizedMessage message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+
+        string? code = TryGetSemanticName(message.Code);
+        string[] nestedCodes =
+        [
+            .. message.Args
+                .SelectMany(ExtractMessageCodes)
+                .Select(TryGetSemanticName)
+                .OfType<string>()
+                .Distinct(StringComparer.Ordinal),
+        ];
+
+        return (code, nestedCodes);
+    }
+
+    private static IEnumerable<string> ExtractMessageCodes(object? arg) => arg switch
+    {
+        LocalizedMessageList list => list.Items.Select(static item => item.Code),
+        LocalizedMessage nested => [nested.Code],
+        _ => [],
+    };
+
+    private static FrozenDictionary<string, string> BuildSemanticNamesMap()
+    {
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (FieldInfo field in typeof(ErrorCodes).GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy))
+        {
+            if (field is { IsLiteral: true, IsInitOnly: false }
+                && field.FieldType == typeof(string)
+                && field.GetRawConstantValue() is string resourceKey)
+            {
+                map[resourceKey] = field.Name;
+            }
+        }
+
+        return map.ToFrozenDictionary(StringComparer.Ordinal);
+    }
 }

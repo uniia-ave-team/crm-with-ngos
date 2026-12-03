@@ -352,7 +352,7 @@ function Invoke-Update([string] $Target) {
     }
     Set-EnvValue 'CRM_VERSION' $Target
     if (-not (Get-EnvValue 'ACTION_TOKEN_SECRET')) {
-        Set-EnvValue 'ACTION_TOKEN_SECRET' (New-RandomHex 32)
+        Set-EnvValue 'ACTION_TOKEN_SECRET' (Get-EnvValue 'JWT_SECRET')
     }
 
     & docker compose pull | Out-Host

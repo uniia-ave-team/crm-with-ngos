@@ -2,6 +2,8 @@ using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using AngleSharp.Dom;
+using AngleSharp.Html;
 using Crm.Application.Interfaces;
 using Ganss.Xss;
 
@@ -100,6 +102,7 @@ public sealed partial class HtmlSanitizerService : IHtmlSanitizerService
         {
             KeepChildNodes = true,
             AllowDataAttributes = false,
+            OutputFormatter = PlainNbspHtmlMarkupFormatter.Instance,
         };
 
         sanitizer.AllowedTags.Clear();
@@ -134,4 +137,17 @@ public sealed partial class HtmlSanitizerService : IHtmlSanitizerService
         => string.IsNullOrEmpty(html) || !html.Contains('<', StringComparison.Ordinal)
             ? html
             : (threadSanitizer ??= CreateSanitizer()).Sanitize(html);
+
+    /// <summary>
+    /// Preserves non-breaking spaces (<c>\u00A0</c>) as literal characters instead of HTML-encoding them
+    /// into 6-character <c>&amp;nbsp;</c> entities, while keeping AngleSharp's standard escaping for
+    /// <c>&amp;</c>, <c>&lt;</c>, and <c>&gt;</c>.
+    /// </summary>
+    private sealed class PlainNbspHtmlMarkupFormatter : HtmlMarkupFormatter
+    {
+        public static new readonly PlainNbspHtmlMarkupFormatter Instance = new();
+
+        public override string Text(ICharacterData text)
+            => base.Text(text).Replace("&nbsp;", "\u00A0", StringComparison.Ordinal);
+    }
 }

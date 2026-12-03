@@ -33,7 +33,7 @@ public partial class NoticeCommand(
 
     /// <inheritdoc />
     public string Description =>
-        "Sets or clears the scheduled maintenance notice (set --message ... --starts-at ... --ends-at ... | clear).";
+        "Sets or clears the scheduled maintenance notice (set --message <text> --starts-at <ISO-8601 with timezone, e.g. Z or +02:00> --ends-at <ISO-8601 with timezone> | clear).";
 
     /// <inheritdoc />
     public async Task<int> ExecuteAsync(CliArguments args, CancellationToken cancellationToken = default)
@@ -168,7 +168,7 @@ public partial class NoticeCommand(
     [GeneratedRegex(@"(?:[Zz]|[+-]\d{2}:?\d{2})$", RegexOptions.CultureInvariant)]
     private static partial Regex ExplicitTimezoneSuffixRegex();
 
-    [LoggerMessage(EventId = CliLogEventIds.NoticeInvalidSubcommand, Level = LogLevel.Error, Message = "Unknown or missing notice subcommand '{Subcommand}'. Use 'crm notice set --message \"...\" --starts-at <ISO-8601> --ends-at <ISO-8601>' or 'crm notice clear'.")]
+    [LoggerMessage(EventId = CliLogEventIds.NoticeInvalidSubcommand, Level = LogLevel.Error, Message = "Unknown or missing notice subcommand '{Subcommand}'. Use 'crm notice set --message \"...\" --starts-at <YYYY-MM-DDTHH:MM:SSZ|+HH:MM> --ends-at <YYYY-MM-DDTHH:MM:SSZ|+HH:MM>' or 'crm notice clear'.")]
     private static partial void LogInvalidSubcommand(ILogger logger, string subcommand);
 
     [LoggerMessage(EventId = CliLogEventIds.NoticeValidationFailed, Level = LogLevel.Error, Message = "Invalid maintenance notice arguments: {Reason}")]
