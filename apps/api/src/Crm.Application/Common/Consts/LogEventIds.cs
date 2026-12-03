@@ -70,6 +70,9 @@ public static class LogEventIds
     public const int MissingRoleIdClaim = 2040;
     public const int AccessDenied = 2041;
     public const int ProjectAccessDenied = 2042;
+    public const int CommittingRevokedUsersCacheMutations = 2043;
+    public const int FailedToCommitRevokedUsersCacheMutation = 2044;
+    public const int DiscardingRevokedUsersCacheMutations = 2045;
 
     // 3000s: Roles, Claims, and Permissions Cache
     public const int CreatingRole = 3001;

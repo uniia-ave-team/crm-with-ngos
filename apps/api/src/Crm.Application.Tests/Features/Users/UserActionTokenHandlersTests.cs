@@ -30,6 +30,7 @@ public class UserActionTokenHandlersTests
     private readonly INgoRepository _ngoRepository = Substitute.For<INgoRepository>();
     private readonly IUserCustomFieldRepository _userCustomFieldRepository = Substitute.For<IUserCustomFieldRepository>();
     private readonly IIdentityService _identityService = Substitute.For<IIdentityService>();
+    private readonly IRevokedUsersTransactionTracker _revokedUsersTracker = Substitute.For<IRevokedUsersTransactionTracker>();
     private readonly ITokenService _tokenService = Substitute.For<ITokenService>();
     private readonly IFileUrlProvider _fileUrlProvider = Substitute.For<IFileUrlProvider>();
 
@@ -288,12 +289,15 @@ public class UserActionTokenHandlersTests
         var handler = new ResetPasswordCommandHandler(
             _actionTokenService,
             _identityService,
+            _revokedUsersTracker,
             Substitute.For<ILogger<ResetPasswordCommandHandler>>());
 
         await handler.Handle(new ResetPasswordCommand(rawToken, "NewStrongPass1!"), CancellationToken.None);
 
         await _identityService.Received(1)
             .ResetPasswordAsync(userId, identityPayload, "NewStrongPass1!", Arg.Any<CancellationToken>());
+        _revokedUsersTracker.Received(1)
+            .RegisterTokensRevokedBefore(userId);
 
         // Second submission loses TryConsume race and fails with InvalidCredentialException
         await Should.ThrowAsync<InvalidCredentialException>(async () =>
@@ -302,6 +306,9 @@ public class UserActionTokenHandlersTests
         // Unknown/revoked token fails with InvalidCredentialException
         await Should.ThrowAsync<InvalidCredentialException>(async () =>
             await handler.Handle(new ResetPasswordCommand("missing-token", "AnotherPass1!"), CancellationToken.None));
+
+        _revokedUsersTracker.Received(1)
+            .RegisterTokensRevokedBefore(Arg.Any<Guid>());
     }
 
     [Fact]

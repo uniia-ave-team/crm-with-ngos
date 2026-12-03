@@ -17,7 +17,7 @@ public sealed partial class DeactivateUserCommandHandler(
     IAuthRoleRepository roleRepository,
     IProjectRepository projectRepository,
     IUserRefreshTokenRepository userRefreshTokenRepository,
-    IRevokedUsersCache revokedUsersCache,
+    IRevokedUsersTransactionTracker revokedUsersTracker,
     ILogger<DeactivateUserCommandHandler> logger) : ICommandHandler<DeactivateUserCommand>
 {
     /// <inheritdoc />
@@ -44,7 +44,7 @@ public sealed partial class DeactivateUserCommandHandler(
 
         await userRepository.SetUserActivationStatusAsync(command.UserId, isActive: false, cancellationToken);
         await userRefreshTokenRepository.RevokeAllUserTokensAsync(command.UserId, cancellationToken);
-        await revokedUsersCache.RevokeUserAsync(command.UserId, cancellationToken);
+        revokedUsersTracker.RegisterUserRevocation(command.UserId);
 
         LogUserDeactivatedSuccessfully(logger, command.UserId);
 

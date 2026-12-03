@@ -14,7 +14,7 @@ namespace Crm.Application.Features.Users.Commands;
 /// </summary>
 public sealed partial class ActivateUserCommandHandler(
     IUserRepository userRepository,
-    IRevokedUsersCache revokedUsersCache,
+    IRevokedUsersTransactionTracker revokedUsersTracker,
     ILogger<ActivateUserCommandHandler> logger) : ICommandHandler<ActivateUserCommand>
 {
     /// <inheritdoc />
@@ -37,7 +37,7 @@ public sealed partial class ActivateUserCommandHandler(
         }
 
         await userRepository.SetUserActivationStatusAsync(command.UserId, isActive: true, cancellationToken);
-        await revokedUsersCache.UnrevokeUserAsync(command.UserId, cancellationToken);
+        revokedUsersTracker.RegisterUserUnrevocation(command.UserId);
 
         LogUserActivatedSuccessfully(logger, command.UserId);
 

@@ -15,10 +15,12 @@ namespace Crm.Application.Features.Users.Commands;
 /// </summary>
 /// <param name="actionTokenService">The service used to validate and atomically consume password reset tokens.</param>
 /// <param name="identityService">The service used to manage user identities and reset passwords.</param>
+/// <param name="revokedUsersTracker">The tracker deferring stale access token invalidation until after transaction commit.</param>
 /// <param name="logger">The logger used to record the password reset process.</param>
 public sealed partial class ResetPasswordCommandHandler(
     IUserActionTokenService actionTokenService,
     IIdentityService identityService,
+    IRevokedUsersTransactionTracker revokedUsersTracker,
     ILogger<ResetPasswordCommandHandler> logger) : ICommandHandler<ResetPasswordCommand>
 {
     /// <summary>
@@ -46,6 +48,7 @@ public sealed partial class ResetPasswordCommandHandler(
         Guid userId = resolved.Token.TargetUserId!.Value;
 
         await identityService.ResetPasswordAsync(userId, resolved.Metadata.IdentityResetToken, command.NewPassword, cancellationToken);
+        revokedUsersTracker.RegisterTokensRevokedBefore(userId);
 
         LogPasswordResetSuccessfully(logger, userId);
 
