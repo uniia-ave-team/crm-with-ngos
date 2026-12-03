@@ -44,6 +44,7 @@ public static class HostingExtensions
         .AddJsonOptions(options =>
         {
             options.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
+            options.JsonSerializerOptions.Converters.Add(new StrictJsonObjectConverter());
         });
 
         builder.Services.AddCustomApiVersioning();
@@ -58,6 +59,8 @@ public static class HostingExtensions
                 context.HttpContext.Response.Headers.XContentTypeOptions = SecurityHeaderValues.NoSniff;
             };
         });
+
+        builder.Services.Configure<BootstrapOptions>(builder.Configuration.GetSection(BootstrapOptions.Position));
 
         builder.Services.AddCustomSerilogOptions(builder.Configuration);
         builder.Services.AddCustomCors(builder.Configuration, builder.Environment);

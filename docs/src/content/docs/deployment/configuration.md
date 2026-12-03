@@ -52,6 +52,7 @@ CRM складається з трьох контейнерів: база Postgr
 | `RateLimiting__WindowInSeconds`         | Тривалість вікна, секунд                          | `1`              |
 | `ForwardedHeaders__KnownNetworks__0`    | Довірені мережі зворотних проксі у форматі CIDR (список) | `127.0.0.0/8`, `::1/128`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` |
 | `ForwardedHeaders__ForwardLimit`        | Скільки зворотних проксі стоїть перед API одне за одним | `1`              |
+| `Bootstrap__AllowAnonymousFirstAdmin`   | Дозволити анонімне створення першого адміністратора через API (`false` у `compose.server.yaml`) | `true` |
 | `SerilogOptions__RetainedFileCountLimit` | Скільки днів зберігати загальний лог             | `5`              |
 | `SerilogOptions__RetainedErrorFileCountLimit` | Скільки днів зберігати лог помилок          | `31`             |
 | `FileStorage__MaxTotalBytes`            | Загальна квота сховища завантажених файлів у байтах | `107374182400` (100 ГБ) |
@@ -133,7 +134,9 @@ Docker перезапустить сервіси, налаштування як�
 можна писати `./yavir admin`, наприклад `./yavir admin reset-password -e <e-mail>`.
 
 На публічному сервері першого адміністратора варто створити з консолі одразу
-після запуску контейнера:
+після запуску контейнера й вимкнути анонімне створення через API
+(`Bootstrap__AllowAnonymousFirstAdmin=false` — серверний `compose.server.yaml`
+задає це автоматично):
 
 ```bash
 docker compose exec api crm create-admin \

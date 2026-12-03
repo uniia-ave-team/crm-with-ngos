@@ -13,6 +13,7 @@ services:
     environment:
       FileStorage__BaseUrl: https://${CRM_DOMAIN:?Set CRM_DOMAIN in .env}:5065
       CorsSettings__AllowedOrigins__0: https://${CRM_DOMAIN}
+      Bootstrap__AllowAnonymousFirstAdmin: "false"
 
   caddy:
     image: caddy:2.11.9-alpine
