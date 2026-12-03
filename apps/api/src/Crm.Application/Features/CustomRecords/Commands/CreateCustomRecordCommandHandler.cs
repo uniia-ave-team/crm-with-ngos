@@ -16,11 +16,13 @@ namespace Crm.Application.Features.CustomRecords.Commands;
 /// <param name="customTableRepository">The repository used for locking tables and retrieving custom table field definitions.</param>
 /// <param name="customRecordRepository">The repository used for persisting newly created custom records.</param>
 /// <param name="customRecordPositionService">The shared service managing fractional-index record positioning.</param>
+/// <param name="htmlSanitizer">The server-side HTML sanitizer defending against stored XSS in cell values.</param>
 /// <param name="logger">The logger instance for tracking execution flow.</param>
 public sealed partial class CreateCustomRecordCommandHandler(
     ICustomTableRepository customTableRepository,
     ICustomRecordRepository customRecordRepository,
     ICustomRecordPositionService customRecordPositionService,
+    IHtmlSanitizerService htmlSanitizer,
     ILogger<CreateCustomRecordCommandHandler> logger) : ICommandHandler<CreateCustomRecordCommand, Guid>
 {
     /// <inheritdoc />
@@ -37,7 +39,8 @@ public sealed partial class CreateCustomRecordCommandHandler(
             await customTableRepository.EnsureExistsAsync(command.CustomTableId, cancellationToken);
         }
 
-        var alignedData = command.Data.ValidateAndBackfillPayload(customFields);
+        var sanitizedData = htmlSanitizer.SanitizeJsonObjectValues(command.Data);
+        var alignedData = sanitizedData.ValidateAndBackfillPayload(customFields);
 
         string position = await customRecordPositionService.ComputeInsertPositionAsync(
             command.CustomTableId,

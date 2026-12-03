@@ -24,6 +24,7 @@ using Crm.Infrastructure.Persistence.Interceptors;
 using Crm.Infrastructure.Persistence.Seeders;
 using Crm.Infrastructure.Persistence.Seeders.SystemPresets;
 using Crm.Infrastructure.Repositories;
+using Crm.Infrastructure.Services.Security;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -115,7 +116,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
         await using var unitOfWork = new UnitOfWork(actContext);
         var tableRepo = new CustomTableRepository(actContext);
         var recordRepo = new CustomRecordRepository(actContext);
-        var handler = new UpdateCustomTableCommandHandler(tableRepo, recordRepo, NullLogger<UpdateCustomTableCommandHandler>.Instance);
+        var handler = new UpdateCustomTableCommandHandler(tableRepo, recordRepo, new HtmlSanitizerService(), NullLogger<UpdateCustomTableCommandHandler>.Instance);
 
         var command = new UpdateCustomTableCommand(
             "Beneficiaries Updated",
@@ -195,7 +196,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
         {
             await using var uow = new UnitOfWork(actContext);
             var repo = new TableTemplateRepository(actContext);
-            var handler = new UpdateTableTemplateCommandHandler(repo, NullLogger<UpdateTableTemplateCommandHandler>.Instance);
+            var handler = new UpdateTableTemplateCommandHandler(repo, new HtmlSanitizerService(), NullLogger<UpdateTableTemplateCommandHandler>.Instance);
 
             var command = new UpdateTableTemplateCommand(
                 template.Name,
@@ -894,6 +895,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
                 var handler = new UpdateCustomRecordCommandHandler(
                     new CustomRecordRepository(ctx),
                     new CustomTableRepository(ctx),
+                    new HtmlSanitizerService(),
                     NullLogger<UpdateCustomRecordCommandHandler>.Instance);
 
                 await uow.BeginTransactionAsync(ct);
@@ -921,6 +923,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
                     new UserRepository(ctx),
                     new UserCustomFieldRepository(ctx),
                     Substitute.For<IPermissionService>(),
+                    new HtmlSanitizerService(),
                     NullLogger<UpdateUserCustomFieldsCommandHandler>.Instance);
 
                 await uow.BeginTransactionAsync(ct);

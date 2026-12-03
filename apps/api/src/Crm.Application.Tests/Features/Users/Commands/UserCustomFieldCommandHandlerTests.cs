@@ -26,6 +26,7 @@ public class UserCustomFieldCommandHandlerTests
     private readonly IUserCustomFieldRepository _customFieldRepository = Substitute.For<IUserCustomFieldRepository>();
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IPermissionService _permissionService = Substitute.For<IPermissionService>();
+    private readonly IHtmlSanitizerService _htmlSanitizer = CreatePassthroughSanitizer();
 
     static UserCustomFieldCommandHandlerTests()
     {
@@ -65,13 +66,14 @@ public class UserCustomFieldCommandHandlerTests
         var handler = new SyncUserCustomFieldsCommandHandler(
             _customFieldRepository,
             _userRepository,
+            _htmlSanitizer,
             Substitute.For<ILogger<SyncUserCustomFieldsCommandHandler>>());
 
         var command = new SyncUserCustomFieldsCommand(
-        [
-            new UpdateUserCustomFieldDto(cityFieldId, "Location", IsRequired: true, IsPublic: true, Order: 0),
-            new UpdateUserCustomFieldDto(null, "Experience Years", IsRequired: true, IsPublic: false, Order: 1),
-        ]);
+            [
+                new UpdateUserCustomFieldDto(cityFieldId, "  Location  ", IsRequired: true, IsPublic: true, Order: 0),
+                new UpdateUserCustomFieldDto(null, "  Experience Years  ", IsRequired: true, IsPublic: false, Order: 1),
+            ]);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -111,6 +113,7 @@ public class UserCustomFieldCommandHandlerTests
         var handler = new SyncUserCustomFieldsCommandHandler(
             _customFieldRepository,
             _userRepository,
+            _htmlSanitizer,
             Substitute.For<ILogger<SyncUserCustomFieldsCommandHandler>>());
 
         // Act
@@ -140,6 +143,7 @@ public class UserCustomFieldCommandHandlerTests
             _userRepository,
             _customFieldRepository,
             _permissionService,
+            _htmlSanitizer,
             Substitute.For<ILogger<UpdateUserCustomFieldsCommandHandler>>());
 
         var command = new UpdateUserCustomFieldsCommand(new JsonObject { [cityField.Id.ToString()] = "Kyiv" })
@@ -176,6 +180,7 @@ public class UserCustomFieldCommandHandlerTests
             _userRepository,
             _customFieldRepository,
             _permissionService,
+            _htmlSanitizer,
             Substitute.For<ILogger<UpdateUserCustomFieldsCommandHandler>>());
 
         var command = new UpdateUserCustomFieldsCommand(new JsonObject { [expField.Id.ToString()] = 10 })
@@ -221,6 +226,7 @@ public class UserCustomFieldCommandHandlerTests
             _userRepository,
             _customFieldRepository,
             _permissionService,
+            _htmlSanitizer,
             Substitute.For<ILogger<UpdateUserCustomFieldsCommandHandler>>());
 
         // Act 1: updating only public field preserves existing required private field value
@@ -284,6 +290,7 @@ public class UserCustomFieldCommandHandlerTests
             _userRepository,
             _customFieldRepository,
             _permissionService,
+            _htmlSanitizer,
             Substitute.For<ILogger<UpdateUserCustomFieldsCommandHandler>>());
 
         // Act 1: non-privileged editor patches ONLY optional public Note -> required public Phone and private Salary preserved
@@ -359,16 +366,16 @@ public class UserCustomFieldCommandHandlerTests
             Substitute.For<ILogger<GetUserCustomFieldsQueryHandler>>());
 
         // Act: regular table columns query
-        var tableColumns = await handler.Handle(new GetUserCustomFieldsQuery { CurrentUserRoleIds = roleIds }, CancellationToken.None);
+        var tableFields = await handler.Handle(new GetUserCustomFieldsQuery { CurrentUserRoleIds = roleIds }, CancellationToken.None);
 
         // Act: self-profile form columns query (IncludePrivate = true)
-        var selfColumns = await handler.Handle(new GetUserCustomFieldsQuery { IncludePrivate = true, CurrentUserRoleIds = roleIds }, CancellationToken.None);
+        var selfFields = await handler.Handle(new GetUserCustomFieldsQuery { IncludePrivate = true, CurrentUserRoleIds = roleIds }, CancellationToken.None);
 
         // Assert
-        tableColumns.ShouldHaveSingleItem().Id.ShouldBe(cityField.Id);
-        selfColumns.Count.ShouldBe(2);
-        selfColumns[0].Name.ShouldBe("City");
-        selfColumns[1].Id.ShouldBe(salaryField.Id);
+        tableFields.ShouldHaveSingleItem().Id.ShouldBe(cityField.Id);
+        selfFields.Count.ShouldBe(2);
+        selfFields[0].Name.ShouldBe("City");
+        selfFields[1].Id.ShouldBe(salaryField.Id);
     }
 
     [Fact]
@@ -412,4 +419,13 @@ public class UserCustomFieldCommandHandlerTests
         updateValidator.Validate(new UpdateUserCustomFieldsCommand(new JsonObject { [fieldIdKey] = "bad\0val" }) { UserId = Guid.NewGuid() }).IsValid.ShouldBeFalse();
         updateValidator.Validate(new UpdateUserCustomFieldsCommand(new JsonObject { [fieldIdKey] = "Kyiv" }) { UserId = Guid.NewGuid() }).IsValid.ShouldBeTrue();
     }
+
+    private static IHtmlSanitizerService CreatePassthroughSanitizer()
+    {
+        var sanitizer = Substitute.For<IHtmlSanitizerService>();
+        sanitizer.SanitizeRichText(Arg.Any<string>()).Returns(call => call.Arg<string>());
+        sanitizer.SanitizeJsonObjectValues(Arg.Any<JsonObject>()).Returns(call => call.Arg<JsonObject>());
+        return sanitizer;
+    }
 }
+

@@ -17,6 +17,7 @@ public sealed partial class UpdateUserCustomFieldsCommandHandler(
     IUserRepository userRepository,
     IUserCustomFieldRepository userCustomFieldRepository,
     IPermissionService permissionService,
+    IHtmlSanitizerService htmlSanitizer,
     ILogger<UpdateUserCustomFieldsCommandHandler> logger) : ICommandHandler<UpdateUserCustomFieldsCommand>
 {
     /// <inheritdoc />
@@ -37,7 +38,8 @@ public sealed partial class UpdateUserCustomFieldsCommandHandler(
                 cancellationToken,
                 AccessRight.ViewCustomFields);
 
-        user.CustomFields = command.Data.ValidateAndMergeCustomFields(
+        var sanitizedData = htmlSanitizer.SanitizeJsonObjectValues(command.Data);
+        user.CustomFields = sanitizedData.ValidateAndMergeCustomFields(
             user.CustomFields,
             schemaFields,
             canEditPrivate);

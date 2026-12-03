@@ -1,8 +1,10 @@
 using Crm.Application.Common.Consts;
 using Crm.Application.Extensions;
+using Crm.Application.Interfaces;
 using Crm.Infrastructure.BackgroundServices;
 using Crm.Infrastructure.Consts;
 using Crm.Infrastructure.Persistence;
+using Crm.Infrastructure.Services.Security;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -31,6 +33,7 @@ public static partial class InfrastructureServiceCollectionExtensions
         IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<IHtmlSanitizerService, HtmlSanitizerService>();
 
         services.AddPersistence(configuration);
         services.AddEntityAuditing(configuration);

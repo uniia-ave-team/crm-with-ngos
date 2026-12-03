@@ -189,7 +189,7 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
 
         var rec1Resp = await adminClient.PostAsJsonAsync(
             "/api/v1/customrecords",
-            new CreateCustomRecordCommand(tableId, new JsonObject { [orgKey] = "Kyiv Aid Foundation", [noteKey] = "Initial note" }),
+            new CreateCustomRecordCommand(tableId, new JsonObject { [orgKey] = "Kyiv Aid Foundation<script>alert(1)</script><img src=x onerror=alert(1)>", [noteKey] = "Initial note" }),
             ct);
         rec1Resp.StatusCode.ShouldBe(HttpStatusCode.Created);
         var record1Id = await rec1Resp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);

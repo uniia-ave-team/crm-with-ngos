@@ -1,5 +1,6 @@
 using Crm.Application.Common.Consts;
 using Crm.Application.Dtos.TableTemplates;
+using Crm.Application.Interfaces;
 using Crm.Domain.Entities;
 using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
@@ -15,11 +16,13 @@ namespace Crm.Application.Features.CustomTables.Commands;
 /// <param name="customTableRepository">The repository used for accessing and persisting custom table data.</param>
 /// <param name="tableTemplateRepository">The repository used for retrieving the source table template.</param>
 /// <param name="ngoRepository">The repository used for validating the existence of the NGO.</param>
+/// <param name="htmlSanitizer">The server-side HTML sanitizer defending against stored XSS in column names.</param>
 /// <param name="logger">The logger instance for tracking command execution.</param>
 public sealed partial class CreateCustomTableFromTemplateCommandHandler(
     ICustomTableRepository customTableRepository,
     ITableTemplateRepository tableTemplateRepository,
     INgoRepository ngoRepository,
+    IHtmlSanitizerService htmlSanitizer,
     ILogger<CreateCustomTableFromTemplateCommandHandler> logger) : ICommandHandler<CreateCustomTableFromTemplateCommand, Guid>
 {
     /// <inheritdoc />
@@ -45,7 +48,7 @@ public sealed partial class CreateCustomTableFromTemplateCommandHandler(
             [
                 .. template.Fields.Select(f => new CustomField
                 {
-                    Name = f.Name,
+                    Name = htmlSanitizer.SanitizeRichText(f.Name).Trim(),
                     IsRequired = f.IsRequired,
                     Order = f.Order,
                 }),

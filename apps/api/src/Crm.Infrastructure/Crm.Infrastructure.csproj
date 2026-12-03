@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="Costasdev.SafeSvg" Version="0.4.1" />
+    <PackageReference Include="HtmlSanitizer" Version="11.0.74" />
     <PackageReference Include="LinqKit.Microsoft.EntityFrameworkCore" Version="10.1.2" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />

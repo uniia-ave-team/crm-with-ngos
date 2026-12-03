@@ -27,6 +27,7 @@ public class CustomRecordPositionServiceTests
 {
     private readonly ICustomTableRepository _tableRepository = Substitute.For<ICustomTableRepository>();
     private readonly ICustomRecordRepository _recordRepository = Substitute.For<ICustomRecordRepository>();
+    private readonly IHtmlSanitizerService _htmlSanitizer = CreatePassthroughSanitizer();
     private readonly CustomRecordPositionService _service;
 
     public CustomRecordPositionServiceTests()
@@ -293,6 +294,7 @@ public class CustomRecordPositionServiceTests
             _tableRepository,
             _recordRepository,
             positionService,
+            _htmlSanitizer,
             NullLogger<CreateCustomRecordCommandHandler>.Instance);
 
         var command = new CreateCustomRecordCommand(
@@ -327,6 +329,7 @@ public class CustomRecordPositionServiceTests
             _tableRepository,
             _recordRepository,
             positionService,
+            _htmlSanitizer,
             NullLogger<CreateCustomRecordCommandHandler>.Instance);
 
         await Should.ThrowAsync<EntityNotFoundException<CustomTable>>(() =>
@@ -354,6 +357,7 @@ public class CustomRecordPositionServiceTests
         var handler = new UpdateCustomRecordCommandHandler(
             _recordRepository,
             _tableRepository,
+            _htmlSanitizer,
             NullLogger<UpdateCustomRecordCommandHandler>.Instance);
 
         var command = new UpdateCustomRecordCommand(new JsonObject { [field.Id.ToString()] = "Lviv" })
@@ -427,4 +431,13 @@ public class CustomRecordPositionServiceTests
                 (_, _) => throw new InvalidOperationException("Should not be invoked"),
                 CancellationToken.None));
     }
+
+    private static IHtmlSanitizerService CreatePassthroughSanitizer()
+    {
+        var sanitizer = Substitute.For<IHtmlSanitizerService>();
+        sanitizer.SanitizeRichText(Arg.Any<string>()).Returns(call => call.Arg<string>());
+        sanitizer.SanitizeJsonObjectValues(Arg.Any<JsonObject>()).Returns(call => call.Arg<JsonObject>());
+        return sanitizer;
+    }
 }
+
