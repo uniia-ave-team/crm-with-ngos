@@ -43,9 +43,8 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
     [Fact]
     public async Task FullTaskTrackerWorkflowShouldEnforcePermissionsStatusesMetadataUnreadReadStateAndAttachments()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -453,9 +452,8 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
     [Fact]
     public async Task PublicPermissionsGlobalTasksUtcDatesConcurrencyAccessRightsAndCleanupShouldWorkEndToEnd()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -696,6 +694,8 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
         adminAllProjects.ShouldNotBeNull();
         adminAllProjects.Items.ShouldContain(p => p.Id == handoffOnDeactivateProjId);
 
+        // Admin with AccessRight.ManageAllProjects can be assigned directly to a task in Peer's private project without ProjectMember membership,
+        // and AssignAll=true on a private project assigns only eligible project members + ManageAllProjects holders (excluding inactive/restricted users).
         var privateTopicResp = await peerClient.PostAsJsonAsync(
             $"/api/v1/projects/{handoffOnDeactivateProjId}/topics",
             new CreateTopicCommand("Private Tasks", 0),
@@ -956,11 +956,34 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
 
     public sealed class ApiPostgresFixture : IAsyncLifetime
     {
+        private const string AllowSkipEnvVar = "ALLOW_SKIP_DOCKER_TESTS";
         private readonly List<WebApplicationFactory<Program>> _factories = [];
         private PostgreSqlContainer? _container;
         private string _tempUploadDir = string.Empty;
 
         public bool IsDockerAvailable { get; private set; }
+
+        public string? UnavailableReason { get; private set; }
+
+        public bool EnsureDockerOrSkip()
+        {
+            if (IsDockerAvailable)
+            {
+                return true;
+            }
+
+            string? allowSkip = Environment.GetEnvironmentVariable(AllowSkipEnvVar);
+            if (string.Equals(allowSkip, "true", StringComparison.OrdinalIgnoreCase) || allowSkip == "1")
+            {
+                Assert.Skip($"Docker is unavailable ({UnavailableReason ?? "unknown reason"}) and {AllowSkipEnvVar} is enabled.");
+                return false;
+            }
+
+            Assert.Fail(
+                $"Docker is required to run PostgreSQL integration tests ({UnavailableReason ?? "unknown reason"}). " +
+                $"Start Docker or set {AllowSkipEnvVar}=true to skip explicitly.");
+            return false;
+        }
 
         public WebApplicationFactory<Program> CreateFactory(
             string databaseName,
@@ -1017,9 +1040,10 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
                 await _container.StartAsync();
                 IsDockerAvailable = true;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 IsDockerAvailable = false;
+                UnavailableReason = ex.Message;
             }
         }
 

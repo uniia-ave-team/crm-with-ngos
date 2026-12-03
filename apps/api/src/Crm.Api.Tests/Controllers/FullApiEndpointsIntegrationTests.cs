@@ -55,9 +55,8 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
     [Fact]
     public async Task HealthAuthInvitationsTemplatesTablesRecordsImagesRolesAndUsersEndpointsShouldWorkEndToEnd()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -493,6 +492,7 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
         // Access token issued prior to password reset must be rejected immediately with 401
         (await memberClient.GetAsync("/api/v1/users/me", ct))
             .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
         (await anonClient.PostAsJsonAsync(
                 "/api/v1/users/reset-password",
                 new ResetPasswordCommand(activeResetToken.Token, "AnotherPass2!"),
@@ -524,6 +524,8 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
 
         (await adminClient.PostAsync($"/api/v1/users/{memberId}/roles/{extraRoleId}", null, ct))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // Old token issued before role assignment is rejected immediately with 401
         (await memberClient.GetAsync("/api/v1/users/me", ct))
             .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
@@ -592,6 +594,7 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
             .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await adminClient.DeleteAsync($"/api/v1/roles/{customRoleId}/claims/{updateUserClaim}", ct))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
         (await adminClient.PutAsJsonAsync(
                 "/api/v1/users/custom-fields",
                 new SyncUserCustomFieldsCommand(
@@ -894,7 +897,6 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
             unrelatedEntry.ActorUserId.ShouldBeNull();
         }
 
-
         (await secondMemberClient.GetAsync("/api/v1/users", ct))
             .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await secondMemberClient.GetAsync("/api/v1/users/me", ct))
@@ -1074,9 +1076,8 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
     [Fact]
     public async Task UpdateMyPasswordShouldKeepTheCallingSessionAndEndAllOthers()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -1130,9 +1131,8 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
     [Fact]
     public async Task DeletingATopicShouldPurgeItsSoftDeletedTasksButNotWhileItHasLiveOnes()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -1167,9 +1167,8 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
     [Fact]
     public async Task DeletingTasksAndProjectsShouldDeleteTheirAttachmentFiles()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 

@@ -57,9 +57,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task UpdateCustomTableShouldPreserveImmutableKeysDropRemovedKeysAndBackfillRequiredValuesInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -169,9 +168,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task UpdateTableTemplateShouldPersistOwnedFieldsJsonbInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -232,9 +230,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task TableTemplateSeederShouldCreateAndSynchronizeChangedColumnsInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -285,9 +282,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task GetPagedAsyncSearchShouldMatchStringValuePrefixesAndIgnoreJsonKeyNamesInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -370,13 +366,11 @@ public class CustomTableAndRecordPostgresIntegrationTests(
         byOperatorsOnly.TotalCount.ShouldBe(0);
     }
 
-
     [Fact]
     public async Task GetPagedAsyncSmartOrderingShouldInferNumbersMixedDatesAndLanguageAgnosticTextInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -493,9 +487,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task AuthUserRepositorySmartOrderingShouldSortUserCustomFieldsNumericallyAndByTextInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -540,9 +533,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task CustomRecordFractionalPositioningShouldSupportInsertMoveDeletePaginationSearchRebalanceAndPreserveMetadataInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -685,6 +677,9 @@ public class CustomTableAndRecordPostgresIntegrationTests(
         await MoveRecordAsync(idC, idH, idA);
         (await ReadAllOrderedAsync()).Select(x => x.Id).ShouldBe([idH, idC, idA, idM, idB]);
 
+        // Move with stale neighbors (H and A are no longer adjacent because C sits between them) -> 409
+        await Should.ThrowAsync<ConcurrencyConflictException>(() => MoveRecordAsync(idB, idH, idA));
+
         // 3. Set-based JSONB rebalance preserves exact order while compacting ranks without touching UpdatedAt
         await using (var rebCtx = fixture.CreateDbContext())
         {
@@ -737,9 +732,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task ConcurrentAppendsAndCascadeHardDeleteShouldMaintainIntegrityInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -842,9 +836,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task ConcurrentPartialPatchesToDifferentCellsShouldPreserveBothUpdatesInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -965,9 +958,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task LocaleSafeNumericAndDottedDateSortingShouldOrderAccuratelyInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -1047,7 +1039,11 @@ public class CustomTableAndRecordPostgresIntegrationTests(
 
         public bool IsDockerAvailable { get; private set; }
 
+        public string? UnavailableReason { get; private set; }
+
         public DbContextOptions<ApplicationDbContext>? DbContextOptions { get; private set; }
+
+        public bool EnsureDockerOrSkip() => PostgresTestGuard.EnsureDockerOrSkip(IsDockerAvailable, UnavailableReason);
 
         public ApplicationDbContext CreateDbContext() => new(DbContextOptions!);
 
@@ -1067,9 +1063,10 @@ public class CustomTableAndRecordPostgresIntegrationTests(
                 await context.Database.MigrateAsync();
                 IsDockerAvailable = true;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 IsDockerAvailable = false;
+                UnavailableReason = ex.Message;
             }
         }
 
