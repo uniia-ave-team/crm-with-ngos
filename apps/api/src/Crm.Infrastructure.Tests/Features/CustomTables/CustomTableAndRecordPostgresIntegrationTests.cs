@@ -18,6 +18,7 @@ using Crm.Domain.Constants;
 using Crm.Domain.Entities;
 using Crm.Domain.Exceptions;
 using Crm.Domain.ValueObjects;
+using Crm.Infrastructure.BackgroundServices;
 using Crm.Infrastructure.Entities;
 using Crm.Infrastructure.Persistence;
 using Crm.Infrastructure.Persistence.Interceptors;
@@ -578,7 +579,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
             await using var uow = new UnitOfWork(ctx);
             var tableRepo = new CustomTableRepository(ctx);
             var recordRepo = new CustomRecordRepository(ctx);
-            var svc = new CustomRecordPositionService(tableRepo, recordRepo, NullLogger<CustomRecordPositionService>.Instance);
+            var svc = new CustomRecordPositionService(tableRepo, recordRepo, new CustomRecordRebalanceChannel(), NullLogger<CustomRecordPositionService>.Instance);
 
             await uow.BeginTransactionAsync(ct);
             await tableRepo.LockForUpdateAsync(tableId, ct);
@@ -605,6 +606,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
             var svc = new CustomRecordPositionService(
                 new CustomTableRepository(ctx),
                 new CustomRecordRepository(ctx),
+                new CustomRecordRebalanceChannel(),
                 NullLogger<CustomRecordPositionService>.Instance);
 
             await uow.BeginTransactionAsync(ct);
@@ -689,7 +691,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
             await using var uow = new UnitOfWork(rebCtx);
             var tableRepo = new CustomTableRepository(rebCtx);
             var recordRepo = new CustomRecordRepository(rebCtx);
-            var svc = new CustomRecordPositionService(tableRepo, recordRepo, NullLogger<CustomRecordPositionService>.Instance);
+            var svc = new CustomRecordPositionService(tableRepo, recordRepo, new CustomRecordRebalanceChannel(), NullLogger<CustomRecordPositionService>.Instance);
             await uow.BeginTransactionAsync(ct);
             await tableRepo.LockForUpdateAsync(tableId, ct);
             await svc.RebalanceTableAsync(tableId, ct);
@@ -763,7 +765,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
             await using var uow = new UnitOfWork(ctx);
             var tableRepo = new CustomTableRepository(ctx);
             var recordRepo = new CustomRecordRepository(ctx);
-            var svc = new CustomRecordPositionService(tableRepo, recordRepo, NullLogger<CustomRecordPositionService>.Instance);
+            var svc = new CustomRecordPositionService(tableRepo, recordRepo, new CustomRecordRebalanceChannel(), NullLogger<CustomRecordPositionService>.Instance);
 
             await uow.BeginTransactionAsync(ct);
             await tableRepo.LockForUpdateAsync(tableId, ct);

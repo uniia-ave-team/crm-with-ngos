@@ -27,6 +27,7 @@ public class CustomRecordPositionServiceTests
 {
     private readonly ICustomTableRepository _tableRepository = Substitute.For<ICustomTableRepository>();
     private readonly ICustomRecordRepository _recordRepository = Substitute.For<ICustomRecordRepository>();
+    private readonly ICustomRecordRebalanceScheduler _rebalanceScheduler = Substitute.For<ICustomRecordRebalanceScheduler>();
     private readonly IHtmlSanitizerService _htmlSanitizer = CreatePassthroughSanitizer();
     private readonly CustomRecordPositionService _service;
 
@@ -35,6 +36,7 @@ public class CustomRecordPositionServiceTests
         _service = new CustomRecordPositionService(
             _tableRepository,
             _recordRepository,
+            _rebalanceScheduler,
             NullLogger<CustomRecordPositionService>.Instance);
     }
 
@@ -131,13 +133,53 @@ public class CustomRecordPositionServiceTests
     }
 
     [Fact]
-    public async Task ComputeInsertPositionWhenRankExceedsRebalanceThresholdShouldRebalanceAndRecomputeCompactRank()
+    public async Task ComputeInsertPositionWhenRankExceedsSoftThresholdShouldScheduleBackgroundRebalanceWithoutBlocking()
     {
         var tableId = Guid.CreateVersion7();
         var prevId = Guid.CreateVersion7();
         var nextId = Guid.CreateVersion7();
 
         string deepPrev = "a0" + new string('z', FractionalIndex.RebalanceThresholdLength);
+        string deepNext = "a1";
+
+        _recordRepository.GetPositionInfosByIdsAsync(
+                tableId,
+                Arg.Any<IReadOnlyCollection<Guid>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, CustomRecordPositionInfo>
+            {
+                [prevId] = new(prevId, tableId, deepPrev),
+                [nextId] = new(nextId, tableId, deepNext),
+            });
+
+        _recordRepository.HasRecordInPositionRangeAsync(
+                tableId,
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                null,
+                Arg.Any<CancellationToken>())
+            .Returns(false);
+
+        string position = await _service.ComputeInsertPositionAsync(tableId, prevId, nextId, CancellationToken.None);
+
+        _rebalanceScheduler.Received(1).Schedule(tableId);
+        await _recordRepository.DidNotReceiveWithAnyArgs()
+            .ReplaceAllPositionsAsync(default, default!, CancellationToken.None);
+
+        position.Length.ShouldBeGreaterThan(FractionalIndex.RebalanceThresholdLength);
+        position.Length.ShouldBeLessThanOrEqualTo(FractionalIndex.MaxColumnLength);
+        string.CompareOrdinal(deepPrev, position).ShouldBeLessThan(0);
+        string.CompareOrdinal(position, deepNext).ShouldBeLessThan(0);
+    }
+
+    [Fact]
+    public async Task ComputeInsertPositionWhenRankExceedsMaxColumnLengthShouldFallbackToSynchronousRebalance()
+    {
+        var tableId = Guid.CreateVersion7();
+        var prevId = Guid.CreateVersion7();
+        var nextId = Guid.CreateVersion7();
+
+        string overflowingPrev = "a0" + new string('z', FractionalIndex.MaxColumnLength);
         string deepNext = "a1";
 
         _recordRepository.GetOrderedIdsAsync(tableId, Arg.Any<CancellationToken>())
@@ -150,7 +192,7 @@ public class CustomRecordPositionServiceTests
             .Returns(
                 new Dictionary<Guid, CustomRecordPositionInfo>
                 {
-                    [prevId] = new(prevId, tableId, deepPrev),
+                    [prevId] = new(prevId, tableId, overflowingPrev),
                     [nextId] = new(nextId, tableId, deepNext),
                 },
                 new Dictionary<Guid, CustomRecordPositionInfo>
@@ -440,4 +482,3 @@ public class CustomRecordPositionServiceTests
         return sanitizer;
     }
 }
-

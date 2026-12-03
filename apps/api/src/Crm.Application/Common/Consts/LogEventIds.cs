@@ -215,6 +215,7 @@ public static class LogEventIds
     public const int RebalancingCustomRecordPositions = 6037;
     public const int CustomRecordPositionsRebalanced = 6038;
     public const int CustomRecordPositionConflict = 6039;
+    public const int QueuedCustomRecordPositionRebalance = 6040;
 
     // 7000s: Projects, Members, Topics, and Tags
     public const int CreatingProject = 7001;
@@ -335,4 +336,8 @@ public static class LogEventIds
     public const int AuditCleanupServiceFatalError = 11019;
     public const int AuditCleanupCompleted = 11020;
     public const int AuditCleanupFailed = 11021;
+    public const int CustomRecordRebalanceServiceStarting = 11022;
+    public const int CustomRecordRebalanceServiceStopping = 11023;
+    public const int CustomRecordRebalanceServiceFatalError = 11024;
+    public const int CustomRecordRebalanceJobFailed = 11025;
 }

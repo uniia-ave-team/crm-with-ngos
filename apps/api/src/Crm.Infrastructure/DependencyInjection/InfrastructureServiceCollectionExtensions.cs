@@ -98,8 +98,12 @@ public static partial class InfrastructureServiceCollectionExtensions
 
     private static IServiceCollection AddInfrastructureBackgroundServices(this IServiceCollection services)
     {
+        services.AddSingleton<CustomRecordRebalanceChannel>();
+        services.AddSingleton<ICustomRecordRebalanceScheduler>(sp => sp.GetRequiredService<CustomRecordRebalanceChannel>());
+
         services.AddHostedService<ExpiredTokensCleanupService>();
         services.AddHostedService<OrphanedTempFilesCleanupService>();
+        services.AddHostedService<CustomRecordRebalanceBackgroundService>();
 
         return services;
     }
