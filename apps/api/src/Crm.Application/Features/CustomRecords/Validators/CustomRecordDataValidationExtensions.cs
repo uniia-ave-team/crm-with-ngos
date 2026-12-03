@@ -22,9 +22,11 @@ internal static class CustomRecordDataValidationExtensions
     /// </summary>
     /// <typeparam name="T">The command type being validated.</typeparam>
     /// <param name="ruleBuilder">The FluentValidation rule builder for the <see cref="JsonObject"/> property.</param>
+    /// <param name="maxStringValueLength">The maximum allowed character length for individual string values.</param>
     /// <returns>The configured rule builder options.</returns>
     public static IRuleBuilderOptions<T, JsonObject> ApplyCustomRecordDataRules<T>(
-        this IRuleBuilder<T, JsonObject> ruleBuilder)
+        this IRuleBuilder<T, JsonObject> ruleBuilder,
+        int maxStringValueLength = MaxStringValueLength)
     {
         return ruleBuilder
             .NotNull().WithLocalizedMessage(ErrorCodes.ValidationRecordDataPayloadRequired)
@@ -32,8 +34,8 @@ internal static class CustomRecordDataValidationExtensions
             .WithLocalizedMessage(ErrorCodes.ValidationRecordDataMaxFields, CustomRecordValidationConstants.MaxFields)
             .Must(NotContainNullCharacters)
             .WithLocalizedMessage(ErrorCodes.ValidationNullCharacterNotAllowed)
-            .Must(NotExceedMaxStringValueLength)
-            .WithLocalizedMessage(ErrorCodes.ValidationRecordDataMaxStringLength, MaxStringValueLength);
+            .Must(data => NotExceedMaxStringValueLength(data, maxStringValueLength))
+            .WithLocalizedMessage(ErrorCodes.ValidationRecordDataMaxStringLength, maxStringValueLength);
     }
 
     private static bool NotContainNullCharacters(JsonObject? data)
@@ -56,7 +58,7 @@ internal static class CustomRecordDataValidationExtensions
         return true;
     }
 
-    private static bool NotExceedMaxStringValueLength(JsonObject? data)
+    private static bool NotExceedMaxStringValueLength(JsonObject? data, int maxStringValueLength)
     {
         if (data is null)
         {
@@ -67,7 +69,7 @@ internal static class CustomRecordDataValidationExtensions
         {
             if (node is JsonValue jsonValue &&
                 jsonValue.TryGetValue<string>(out var value) &&
-                value.Length > MaxStringValueLength)
+                value.Length > maxStringValueLength)
             {
                 return false;
             }

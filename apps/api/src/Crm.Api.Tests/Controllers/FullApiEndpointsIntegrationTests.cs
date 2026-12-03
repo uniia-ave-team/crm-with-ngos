@@ -194,6 +194,13 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
         rec1Resp.StatusCode.ShouldBe(HttpStatusCode.Created);
         var record1Id = await rec1Resp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
 
+        // Blank/whitespace required field rejected with 400
+        (await adminClient.PostAsJsonAsync(
+                "/api/v1/customrecords",
+                new CreateCustomRecordCommand(tableId, new JsonObject { [orgKey] = "   " }),
+                ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
         var rec2Resp = await adminClient.PostAsJsonAsync(
             "/api/v1/customrecords",
             new CreateCustomRecordCommand(tableId, new JsonObject { [orgKey] = "Lviv Relief" }),

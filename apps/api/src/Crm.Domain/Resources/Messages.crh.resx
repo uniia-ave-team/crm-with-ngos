@@ -950,4 +950,12 @@
     <value>Qullanıcınıñ vazifelerni körmege aqqı yoq.</value>
     <comment>UserLacksTaskAccess: Target assignee lacks AccessRight.ViewTask.</comment>
   </data>
+  <data name="str00223" xml:space="preserve">
+    <value>'{0}' alanı mecburiydir ve boş olamaz.</value>
+    <comment>PayloadFieldRequiredNotBlank: {0} = FieldKey</comment>
+  </data>
+  <data name="str00224" xml:space="preserve">
+    <value>Alan adları shema içinde unikal olmalı.</value>
+    <comment>ValidationFieldNamesUnique: Case-insensitive trimmed duplicate field names.</comment>
+  </data>
 </root>

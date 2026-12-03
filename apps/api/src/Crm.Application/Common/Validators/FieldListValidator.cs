@@ -32,6 +32,8 @@ public class FieldListValidator<TField> : AbstractValidator<IReadOnlyCollection<
         RuleFor(fields => fields)
             .Must(HaveValidFieldCount)
             .WithLocalizedMessage(ErrorCodes.ValidationSchemaMaxFields, CustomRecordValidationConstants.MaxFields)
+            .Must(HaveUniqueNames)
+            .WithLocalizedMessage(ErrorCodes.ValidationFieldNamesUnique)
             .Must(HaveUniqueOrders)
             .WithLocalizedMessage(ErrorCodes.ValidationFieldOrdersUnique)
             .Must(HaveSequentialOrders)
@@ -41,6 +43,25 @@ public class FieldListValidator<TField> : AbstractValidator<IReadOnlyCollection<
 
     private static bool HaveValidFieldCount(IReadOnlyCollection<TField> fields)
         => fields.Count <= CustomRecordValidationConstants.MaxFields;
+
+    private static bool HaveUniqueNames(IReadOnlyCollection<TField> fields)
+    {
+        var set = new HashSet<string>(fields.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var field in fields)
+        {
+            if (field is null || string.IsNullOrWhiteSpace(field.Name))
+            {
+                continue;
+            }
+
+            if (!set.Add(field.Name.Trim()))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private static bool HaveUniqueOrders(IReadOnlyCollection<TField> fields)
     {

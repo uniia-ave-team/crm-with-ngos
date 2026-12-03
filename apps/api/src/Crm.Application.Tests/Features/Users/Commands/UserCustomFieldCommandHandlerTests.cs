@@ -388,36 +388,44 @@ public class UserCustomFieldCommandHandlerTests
 
         // Blank name rejected
         syncValidator.Validate(new SyncUserCustomFieldsCommand(
-        [
-            new UpdateUserCustomFieldDto(null, "   ", false, true, 0),
-        ])).IsValid.ShouldBeFalse();
+            [
+                new UpdateUserCustomFieldDto(null, "   ", false, true, 0),
+            ])).IsValid.ShouldBeFalse();
+
+        // Case-insensitive duplicate trimmed names rejected
+        syncValidator.Validate(new SyncUserCustomFieldsCommand(
+            [
+                new UpdateUserCustomFieldDto(null, " City ", false, true, 0),
+                new UpdateUserCustomFieldDto(null, "city", false, true, 1),
+            ])).IsValid.ShouldBeFalse();
 
         // Duplicate IDs rejected
         var dupId = Guid.CreateVersion7();
         syncValidator.Validate(new SyncUserCustomFieldsCommand(
-        [
-            new UpdateUserCustomFieldDto(dupId, "City", false, true, 0),
-            new UpdateUserCustomFieldDto(dupId, "Country", false, true, 1),
-        ])).IsValid.ShouldBeFalse();
+            [
+                new UpdateUserCustomFieldDto(dupId, "City", false, true, 0),
+                new UpdateUserCustomFieldDto(dupId, "Country", false, true, 1),
+            ])).IsValid.ShouldBeFalse();
 
         // Non-sequential order rejected
         syncValidator.Validate(new SyncUserCustomFieldsCommand(
-        [
-            new UpdateUserCustomFieldDto(null, "City", false, true, 1),
-        ])).IsValid.ShouldBeFalse();
+            [
+                new UpdateUserCustomFieldDto(null, "City", false, true, 1),
+            ])).IsValid.ShouldBeFalse();
 
         // Valid schema accepted
         syncValidator.Validate(new SyncUserCustomFieldsCommand(
-        [
-            new UpdateUserCustomFieldDto(null, "Місто", false, true, 0),
-            new UpdateUserCustomFieldDto(null, "Досвід", true, false, 1),
-        ])).IsValid.ShouldBeTrue();
+            [
+                new UpdateUserCustomFieldDto(null, "Місто", false, true, 0),
+                new UpdateUserCustomFieldDto(null, "Досвід", true, false, 1),
+            ])).IsValid.ShouldBeTrue();
 
         var fieldIdKey = Guid.CreateVersion7().ToString();
         var updateValidator = new UpdateUserCustomFieldsCommandValidator();
         updateValidator.Validate(new UpdateUserCustomFieldsCommand(new JsonObject { [fieldIdKey] = "Kyiv" }) { UserId = Guid.Empty }).IsValid.ShouldBeFalse();
         updateValidator.Validate(new UpdateUserCustomFieldsCommand(new JsonObject { [fieldIdKey] = "bad\0val" }) { UserId = Guid.NewGuid() }).IsValid.ShouldBeFalse();
-        updateValidator.Validate(new UpdateUserCustomFieldsCommand(new JsonObject { [fieldIdKey] = "Kyiv" }) { UserId = Guid.NewGuid() }).IsValid.ShouldBeTrue();
+        updateValidator.Validate(new UpdateUserCustomFieldsCommand(new JsonObject { [fieldIdKey] = new string('a', UpdateUserCustomFieldsCommandValidator.MaxStringValueLength) }) { UserId = Guid.NewGuid() }).IsValid.ShouldBeTrue();
+        updateValidator.Validate(new UpdateUserCustomFieldsCommand(new JsonObject { [fieldIdKey] = new string('a', UpdateUserCustomFieldsCommandValidator.MaxStringValueLength + 1) }) { UserId = Guid.NewGuid() }).IsValid.ShouldBeFalse();
     }
 
     private static IHtmlSanitizerService CreatePassthroughSanitizer()
@@ -428,4 +436,3 @@ public class UserCustomFieldCommandHandlerTests
         return sanitizer;
     }
 }
-

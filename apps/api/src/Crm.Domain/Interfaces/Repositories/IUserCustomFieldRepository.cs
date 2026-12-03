@@ -16,10 +16,10 @@ public interface IUserCustomFieldRepository : IGenericRepository<UserCustomField
     Task<IReadOnlyList<UserCustomField>> GetAllOrderedAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Retrieves all tracked global user custom field definitions for transactional schema synchronization.
+    /// Locks and retrieves all global user custom field definitions tracked for transactional schema synchronization.
     /// </summary>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    /// <returns>A tracked list of all global user custom fields.</returns>
+    /// <returns>A tracked list of all global user custom fields ordered by <see cref="Domain.Entities.Base.FieldDefinitionBase.Order"/> and <see cref="Domain.Entities.Base.BaseEntity.Id"/>.</returns>
     Task<List<UserCustomField>> GetAllForUpdateAsync(CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -674,4 +674,10 @@ public static class ErrorCodes
 
     /// <summary>The user does not have permission to view tasks.</summary>
     public const string UserLacksTaskAccess = "str00222";
+
+    /// <summary>Field &apos;{0}&apos; is required and cannot be empty or whitespace.</summary>
+    public const string PayloadFieldRequiredNotBlank = "str00223";
+
+    /// <summary>Field names must be unique within the schema.</summary>
+    public const string ValidationFieldNamesUnique = "str00224";
 }

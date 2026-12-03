@@ -1,6 +1,7 @@
 using Crm.Domain.Entities;
 using Crm.Domain.Interfaces.Repositories;
 using Crm.Infrastructure.Persistence;
+using Crm.Infrastructure.Persistence.Extensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace Crm.Infrastructure.Repositories;
@@ -23,11 +24,29 @@ public sealed class UserCustomFieldRepository(
             .ToListAsync(cancellationToken);
 
     /// <inheritdoc />
-    public Task<List<UserCustomField>> GetAllForUpdateAsync(CancellationToken cancellationToken = default)
-        => DbSet
+    public async Task<List<UserCustomField>> GetAllForUpdateAsync(CancellationToken cancellationToken = default)
+    {
+        IQueryable<UserCustomField> query = DbSet;
+
+        if (Context.Database.IsRelational())
+        {
+            // Lock the singleton NGO row first (when present) to serialize concurrent schema additions
+            // even when UserCustomField is initially empty, then lock existing field rows.
+            _ = await Context.Set<Ngo>()
+                .AsNoTracking()
+                .OrderBy(n => n.Id)
+                .WithRowLock()
+                .Select(n => n.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            query = query.WithRowLock();
+        }
+
+        return await query
             .OrderBy(f => f.Order)
             .ThenBy(f => f.Id)
             .ToListAsync(cancellationToken);
+    }
 
     /// <inheritdoc />
     public async Task ApplySchemaChangesAsync(

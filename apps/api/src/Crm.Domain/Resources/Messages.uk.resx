@@ -950,4 +950,12 @@
     <value>Користувач не має права переглядати завдання.</value>
     <comment>UserLacksTaskAccess: Target assignee lacks AccessRight.ViewTask.</comment>
   </data>
+  <data name="str00223" xml:space="preserve">
+    <value>Поле «{0}» є обов'язковим і не може бути порожнім.</value>
+    <comment>PayloadFieldRequiredNotBlank: {0} = FieldKey</comment>
+  </data>
+  <data name="str00224" xml:space="preserve">
+    <value>Назви полів мають бути унікальними в межах схеми.</value>
+    <comment>ValidationFieldNamesUnique: Case-insensitive trimmed duplicate field names.</comment>
+  </data>
 </root>

@@ -950,4 +950,12 @@
     <value>The user does not have permission to view tasks.</value>
     <comment>UserLacksTaskAccess: Target assignee lacks AccessRight.ViewTask.</comment>
   </data>
+  <data name="str00223" xml:space="preserve">
+    <value>Field '{0}' is required and cannot be empty or whitespace.</value>
+    <comment>PayloadFieldRequiredNotBlank: {0} = FieldKey</comment>
+  </data>
+  <data name="str00224" xml:space="preserve">
+    <value>Field names must be unique within the schema.</value>
+    <comment>ValidationFieldNamesUnique: Case-insensitive trimmed duplicate field names.</comment>
+  </data>
 </root>

@@ -13,6 +13,11 @@ namespace Crm.Application.Features.Users.Validators;
 public sealed class UpdateUserCustomFieldsCommandValidator : AbstractValidator<UpdateUserCustomFieldsCommand>
 {
     /// <summary>
+    /// Maximum allowed character length for individual string values stored inside <see cref="Domain.Entities.User.CustomFields"/>.
+    /// </summary>
+    public const int MaxStringValueLength = 500;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="UpdateUserCustomFieldsCommandValidator"/> class.
     /// </summary>
     public UpdateUserCustomFieldsCommandValidator()
@@ -21,6 +26,6 @@ public sealed class UpdateUserCustomFieldsCommandValidator : AbstractValidator<U
             .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationUserIdRequired);
 
         RuleFor(x => x.Data)
-            .ApplyCustomRecordDataRules();
+            .ApplyCustomRecordDataRules(MaxStringValueLength);
     }
 }

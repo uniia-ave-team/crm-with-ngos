@@ -51,11 +51,15 @@ public class UserCustomFieldDomainTests
         Should.Throw<InvalidCustomRecordPayloadException>(() =>
             new JsonObject { [ageKey] = "28", [cityKey] = new JsonArray("a") }.ValidateAndBackfillPayload(schema));
 
-        // Missing or null required field is rejected
+        // Missing, null, empty, or whitespace-only required field is rejected
         Should.Throw<InvalidCustomRecordPayloadException>(() =>
             new JsonObject { [cityKey] = "Kyiv" }.ValidateAndBackfillPayload(schema));
         Should.Throw<InvalidCustomRecordPayloadException>(() =>
             new JsonObject { [ageKey] = null }.ValidateAndBackfillPayload(schema));
+        Should.Throw<InvalidCustomRecordPayloadException>(() =>
+            new JsonObject { [ageKey] = string.Empty }.ValidateAndBackfillPayload(schema));
+        Should.Throw<InvalidCustomRecordPayloadException>(() =>
+            new JsonObject { [ageKey] = "   " }.ValidateAndBackfillPayload(schema));
 
         // Unknown field key is rejected
         Should.Throw<InvalidCustomRecordPayloadException>(() =>
@@ -102,9 +106,15 @@ public class UserCustomFieldDomainTests
         emptyPatch[noteKey]?.GetValue<string>().ShouldBe("Updated note");
         emptyPatch[emailKey].ShouldBeNull();
 
-        // Assert error cases: null on required field, non-string value, unknown key, or required field missing from both
+        // Assert error cases: null/blank on required field, non-string value, unknown key, or required field missing/blank in existing backfill
         Should.Throw<InvalidCustomRecordPayloadException>(() =>
             new JsonObject { [phoneKey] = null }.ValidateAndApplyPatch(mergedNote, schema));
+        Should.Throw<InvalidCustomRecordPayloadException>(() =>
+            new JsonObject { [phoneKey] = string.Empty }.ValidateAndApplyPatch(mergedNote, schema));
+        Should.Throw<InvalidCustomRecordPayloadException>(() =>
+            new JsonObject { [phoneKey] = "   " }.ValidateAndApplyPatch(mergedNote, schema));
+        Should.Throw<InvalidCustomRecordPayloadException>(() =>
+            new JsonObject { [noteKey] = "only note" }.ValidateAndApplyPatch(new JsonObject { [phoneKey] = string.Empty }, schema));
         Should.Throw<InvalidCustomRecordPayloadException>(() =>
             new JsonObject { [noteKey] = 42 }.ValidateAndApplyPatch(mergedNote, schema));
         Should.Throw<InvalidCustomRecordPayloadException>(() =>
