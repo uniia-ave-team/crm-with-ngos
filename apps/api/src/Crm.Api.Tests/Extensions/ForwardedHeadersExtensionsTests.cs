@@ -15,6 +15,8 @@ namespace Crm.Api.Tests.Extensions;
 /// </summary>
 public class ForwardedHeadersExtensionsTests
 {
+    private static readonly string[] BaseJsonKnownNetworks = ["127.0.0.0/8", "10.0.0.0/8"];
+
     [Theory]
     [InlineData("127.0.0.1")]
     [InlineData("::1")]
@@ -60,11 +62,24 @@ public class ForwardedHeadersExtensionsTests
         doc.RootElement.GetProperty("scheme").GetString().ShouldBe("http");
     }
 
-    [Fact]
-    public async Task CustomKnownNetworksShouldReplaceDefaultTrustedNetworks()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CustomKnownNetworksShouldReplaceDefaultAndBaseConfigTrustedNetworks(bool hasBaseConfigNetworks)
     {
         var ct = TestContext.Current.CancellationToken;
-        var configuration = new ConfigurationBuilder()
+        var builder = new ConfigurationBuilder();
+        if (hasBaseConfigNetworks)
+        {
+            builder.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ForwardedHeaders:KnownNetworks:0"] = "127.0.0.0/8",
+                ["ForwardedHeaders:KnownNetworks:1"] = "172.16.0.0/12",
+                ["ForwardedHeaders:KnownNetworks:2"] = "10.0.0.0/8",
+            });
+        }
+
+        var configuration = builder
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ForwardedHeaders:KnownNetworks:0"] = "198.51.100.0/24",
@@ -94,15 +109,57 @@ public class ForwardedHeadersExtensionsTests
         untrustedDoc.RootElement.GetProperty("scheme").GetString().ShouldBe("http");
     }
 
-    [Fact]
-    public async Task EmptyKnownNetworksShouldDisableAllForwardedHeaders()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EmptyKnownNetworksShouldDisableAllForwardedHeaders(bool hasBaseConfigNetworks)
     {
         var ct = TestContext.Current.CancellationToken;
-        var configuration = new ConfigurationBuilder()
+        var builder = new ConfigurationBuilder();
+        if (hasBaseConfigNetworks)
+        {
+            builder.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ForwardedHeaders:KnownNetworks:0"] = "127.0.0.0/8",
+                ["ForwardedHeaders:KnownNetworks:1"] = "10.0.0.0/8",
+            });
+        }
+
+        var configuration = builder
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ForwardedHeaders:KnownNetworks"] = string.Empty,
             })
+            .Build();
+
+        await using var app = await CreateProbeAppAsync(configuration, IPAddress.Parse("127.0.0.1"), ct);
+        using var client = app.GetTestClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/probe");
+        request.Headers.Add("X-Forwarded-For", "203.0.113.42");
+        request.Headers.Add("X-Forwarded-Proto", "https");
+
+        var response = await client.SendAsync(request, ct);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        doc.RootElement.GetProperty("remoteIp").GetString().ShouldBe("127.0.0.1");
+        doc.RootElement.GetProperty("scheme").GetString().ShouldBe("http");
+    }
+
+    [Fact]
+    public async Task EmptyJsonKnownNetworksArrayShouldOverrideBaseConfigNetworks()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var baseStream = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            ForwardedHeaders = new { KnownNetworks = BaseJsonKnownNetworks },
+        }));
+        using var overrideStream = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            ForwardedHeaders = new { KnownNetworks = Array.Empty<string>() },
+        }));
+
+        var configuration = new ConfigurationBuilder()
+            .AddJsonStream(baseStream)
+            .AddJsonStream(overrideStream)
             .Build();
 
         await using var app = await CreateProbeAppAsync(configuration, IPAddress.Parse("127.0.0.1"), ct);
