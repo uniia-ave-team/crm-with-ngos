@@ -174,6 +174,13 @@ public class InfrastructureTests
         sql.ShouldContain("\"IsActive\" DESC");
         sql.ShouldContain("\"Id\"");
 
+        TypedPropertyOrderBuilder.TryApplyOrdering(query, "UserProfile.Patronymic", descending: true, out var nullableOrdered)
+            .ShouldBeTrue();
+
+        string nullableSql = nullableOrdered.ToQueryString();
+        nullableSql.ShouldContain("IS NULL");
+        nullableSql.ShouldContain("\"Patronymic\" DESC");
+
         TypedPropertyOrderBuilder.TryApplyOrdering(query, "NonExistent.Property", descending: false, out _)
             .ShouldBeFalse();
     }

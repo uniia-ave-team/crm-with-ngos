@@ -308,6 +308,11 @@ public class CustomTableAndRecordPostgresIntegrationTests(
                 ["f_city"] = "Kyiv",
                 ["f_organization"] = "Charity Foundation",
                 ["f_amount"] = "1500",
+                ["f_email"] = "ivan@example.org",
+                ["f_date"] = "2026-11-27",
+                ["f_score"] = "10.5",
+                ["f_domain"] = "yavir.app",
+                ["f_uk"] = "Іван Київ",
             },
         };
         var lvivRecord = new CustomRecord
@@ -349,7 +354,20 @@ public class CustomTableAndRecordPostgresIntegrationTests(
         var byNumericPrefix = await repository.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: "150", cancellationToken: ct);
         byNumericPrefix.TotalCount.ShouldBe(1);
         byNumericPrefix.Items.Single().Id.ShouldBe(kyivRecord.Id);
+
+        // Full emails, ISO dates, decimals, domains, and Cyrillic terms must match indexed lexemes
+        foreach (string term in new[] { "ivan@example.org", "2026-11-27", "10.5", "yavir.app", "Київ", "Киї", "Іван" })
+        {
+            var matched = await repository.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: term, cancellationToken: ct);
+            matched.TotalCount.ShouldBe(1, $"Expected search term '{term}' to match kyivRecord.");
+            matched.Items.Single().Id.ShouldBe(kyivRecord.Id);
+        }
+
+        // Operator-only punctuation must return 0 rows cleanly without tsquery syntax error
+        var byOperatorsOnly = await repository.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: "&&& !!! ::: ***", cancellationToken: ct);
+        byOperatorsOnly.TotalCount.ShouldBe(0);
     }
+
 
     [Fact]
     public async Task GetPagedAsyncSmartOrderingShouldInferNumbersMixedDatesAndLanguageAgnosticTextInPostgres()
@@ -935,6 +953,54 @@ public class CustomTableAndRecordPostgresIntegrationTests(
                 .Where(f => f.Id == userPhoneField.Id || f.Id == userNoteField.Id)
                 .ExecuteDeleteAsync(ct);
             await cleanupCtx.Set<AuthUser>().Where(u => u.Id == authUser.Id).ExecuteDeleteAsync(ct);
+            await cleanupCtx.Set<Ngo>().Where(n => n.Id == ngo.Id).ExecuteDeleteAsync(ct);
+        }
+    }
+
+    [Fact]
+    public async Task LocaleSafeNumericAndDottedDateSortingShouldOrderAccuratelyInPostgres()
+    {
+        if (!fixture.IsDockerAvailable)
+        {
+            Assert.Skip("Docker is not running on host machine.");
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        var ngo = new Ngo { Id = Guid.CreateVersion7(), Name = $"NGO-LocaleSort-{Guid.NewGuid():N}", CreatedAt = DateTime.UtcNow };
+        var table = new CustomTable { Id = Guid.CreateVersion7(), NgoId = ngo.Id, Name = "LocaleSafeSort" };
+        var amountField = new CustomField { CustomTableId = table.Id, Name = "Amount", Order = 0 };
+        var dateField = new CustomField { CustomTableId = table.Id, Name = "Date", Order = 1 };
+        string amountKey = amountField.Id.ToString();
+        string dateKey = dateField.Id.ToString();
+
+        var recNeg = new CustomRecord { Id = Guid.CreateVersion7(), CustomTableId = table.Id, Data = new JsonObject { [amountKey] = "-3,14", [dateKey] = "27.11.2025" } };
+        var recSmall = new CustomRecord { Id = Guid.CreateVersion7(), CustomTableId = table.Id, Data = new JsonObject { [amountKey] = "12,5", [dateKey] = "2026-01-15" } };
+        var recThousand = new CustomRecord { Id = Guid.CreateVersion7(), CustomTableId = table.Id, Data = new JsonObject { [amountKey] = "1 000", [dateKey] = "01.03.2026" } };
+        var recLarge = new CustomRecord { Id = Guid.CreateVersion7(), CustomTableId = table.Id, Data = new JsonObject { [amountKey] = "1 234,56", [dateKey] = "29.02.2024" } };
+        var recInvalidDate = new CustomRecord { Id = Guid.CreateVersion7(), CustomTableId = table.Id, Data = new JsonObject { [amountKey] = "100", [dateKey] = "31.02.2026" } };
+        AssignPositions(recNeg, recSmall, recThousand, recLarge, recInvalidDate);
+
+        await using (var setupCtx = fixture.CreateDbContext())
+        {
+            setupCtx.AddRange(ngo, table, amountField, dateField, recNeg, recSmall, recThousand, recLarge, recInvalidDate);
+            await setupCtx.SaveChangesAsync(ct);
+        }
+
+        try
+        {
+            await using var readCtx = fixture.CreateDbContext();
+            var repo = new CustomRecordRepository(readCtx);
+
+            var amountAsc = await repo.GetPagedAsync<CustomRecordDto>(table.Id, orderBy: amountKey, sortOrder: SortOrderConstants.Ascending, cancellationToken: ct);
+            amountAsc.Items.Select(r => r.Id).ShouldBe([recNeg.Id, recSmall.Id, recInvalidDate.Id, recThousand.Id, recLarge.Id]);
+
+            var dateAsc = await repo.GetPagedAsync<CustomRecordDto>(table.Id, orderBy: dateKey, sortOrder: SortOrderConstants.Ascending, cancellationToken: ct);
+            dateAsc.Items.Select(r => r.Id).ShouldBe([recLarge.Id, recNeg.Id, recSmall.Id, recThousand.Id, recInvalidDate.Id]);
+        }
+        finally
+        {
+            await using var cleanupCtx = fixture.CreateDbContext();
             await cleanupCtx.Set<Ngo>().Where(n => n.Id == ngo.Id).ExecuteDeleteAsync(ct);
         }
     }

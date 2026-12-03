@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Linq.Expressions;
+using System.Text.RegularExpressions;
 using LinqKit;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,7 @@ namespace Crm.Infrastructure.Persistence.Sorting;
 /// Infers the most accurate <see cref="InferredSortKind"/> for a string-valued JSONB column
 /// by inspecting a deterministically ordered bounded sample of non-empty values in plain C#.
 /// </summary>
-public static class ColumnSortKindDetector
+public static partial class ColumnSortKindDetector
 {
     /// <summary>
     /// Maximum number of non-empty column values sampled to infer the dominant sort kind.
@@ -23,6 +24,7 @@ public static class ColumnSortKindDetector
     public const int DominanceThresholdPercent = 80;
 
     private const string IsoDateFormat = "yyyy-MM-dd";
+    private const string DottedDateFormat = "dd.MM.yyyy";
 
     private const NumberStyles PostgresNumericStyles =
         NumberStyles.AllowLeadingSign
@@ -104,11 +106,11 @@ public static class ColumnSortKindDetector
             {
                 booleanCount++;
             }
-            else if (decimal.TryParse(trimmed, PostgresNumericStyles, CultureInfo.InvariantCulture, out _))
+            else if (IsLocaleSafeNumeric(trimmed))
             {
                 numberCount++;
             }
-            else if (IsIsoDate(trimmed))
+            else if (IsSupportedDate(trimmed))
             {
                 dateCount++;
             }
@@ -134,11 +136,27 @@ public static class ColumnSortKindDetector
     private static bool MeetsThreshold(int matchCount, int total)
         => matchCount * 100 >= total * DominanceThresholdPercent;
 
-    private static bool IsIsoDate(ReadOnlySpan<char> value)
-        => value.Length == IsoDateFormat.Length
-            && DateOnly.TryParseExact(value, IsoDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+    private static bool IsLocaleSafeNumeric(ReadOnlySpan<char> value)
+        => decimal.TryParse(value, PostgresNumericStyles, CultureInfo.InvariantCulture, out _)
+            || SpaceGroupedNumberRegex().IsMatch(value)
+            || (DecimalCommaNumberRegex().IsMatch(value) && !AmbiguousCommaThousandsRegex().IsMatch(value));
+
+    private static bool IsSupportedDate(ReadOnlySpan<char> value)
+        => (value.Length == IsoDateFormat.Length
+            && DateOnly.TryParseExact(value, IsoDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        || (value.Length == DottedDateFormat.Length
+            && DateOnly.TryParseExact(value, DottedDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out _));
 
     private static bool IsIsoDateTime(ReadOnlySpan<char> value)
         => (value.Contains('T') || value.Contains('t'))
             && DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out _);
+
+    [GeneratedRegex(@"^[+-]?\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?:[.,]\d+)?$", RegexOptions.CultureInvariant | RegexOptions.ECMAScript)]
+    private static partial Regex SpaceGroupedNumberRegex();
+
+    [GeneratedRegex(@"^[+-]?\d+,\d+$", RegexOptions.CultureInvariant | RegexOptions.ECMAScript)]
+    private static partial Regex DecimalCommaNumberRegex();
+
+    [GeneratedRegex(@"^[+-]?[1-9]\d{0,2},\d{3}$", RegexOptions.CultureInvariant | RegexOptions.ECMAScript)]
+    private static partial Regex AmbiguousCommaThousandsRegex();
 }

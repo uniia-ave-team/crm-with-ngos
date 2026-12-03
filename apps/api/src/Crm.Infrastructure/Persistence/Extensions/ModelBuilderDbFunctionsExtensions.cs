@@ -2,11 +2,12 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Crm.Infrastructure.Persistence.Consts;
 using Microsoft.EntityFrameworkCore;
+using NpgsqlTypes;
 
 namespace Crm.Infrastructure.Persistence.Extensions;
 
 /// <summary>
-/// Registers PostgreSQL JSONB and safe-cast database functions on <see cref="ModelBuilder"/>
+/// Registers PostgreSQL JSONB, text-search, and safe-cast database functions on <see cref="ModelBuilder"/>
 /// using standard EF Core <c>HasDbFunction</c> mappings (zero manual SQL AST construction).
 /// </summary>
 public static class ModelBuilderDbFunctionsExtensions
@@ -21,6 +22,7 @@ public static class ModelBuilderDbFunctionsExtensions
         RegisterJsonbExtractPathText(modelBuilder, typeof(JsonObject));
         RegisterJsonbExtractPathText(modelBuilder, typeof(JsonDocument));
         RegisterSyncJsonbKeys(modelBuilder);
+        RegisterTsVectorHelpers(modelBuilder);
 
         RegisterSafeCast(modelBuilder, nameof(PostgresCastFunctions.SafeCastNumber), PostgresConstants.TryNumericFunction, PostgresConstants.Numeric);
         RegisterSafeCast(modelBuilder, nameof(PostgresCastFunctions.SafeCastBoolean), PostgresConstants.TryBooleanFunction, PostgresConstants.Boolean);
@@ -59,6 +61,31 @@ public static class ModelBuilderDbFunctionsExtensions
             .HasParameter("json", p => p.HasStoreType(PostgresConstants.Jsonb))
             .HasParameter("dropKeys", p => p.HasStoreType(PostgresConstants.TextArray))
             .HasParameter("backfillKeys", p => p.HasStoreType(PostgresConstants.TextArray));
+    }
+
+    private static void RegisterTsVectorHelpers(ModelBuilder modelBuilder)
+    {
+        var tsVectorToArrayMethod = typeof(PostgresSearchStringExtensions).GetMethod(
+            nameof(PostgresSearchStringExtensions.TsVectorToArray),
+            [typeof(NpgsqlTsVector)])
+            ?? throw new InvalidOperationException($"{nameof(PostgresSearchStringExtensions.TsVectorToArray)} registration failed.");
+
+        modelBuilder.HasDbFunction(tsVectorToArrayMethod)
+            .HasName("tsvector_to_array")
+            .HasSchema(null)
+            .HasStoreType(PostgresConstants.TextArray);
+
+        var arrayToStringMethod = typeof(PostgresSearchStringExtensions).GetMethod(
+            nameof(PostgresSearchStringExtensions.ArrayToString),
+            [typeof(string[]), typeof(string)])
+            ?? throw new InvalidOperationException($"{nameof(PostgresSearchStringExtensions.ArrayToString)} registration failed.");
+
+        modelBuilder.HasDbFunction(arrayToStringMethod)
+            .HasName("array_to_string")
+            .HasSchema(null)
+            .HasStoreType(PostgresConstants.Text)
+            .HasParameter("values", p => p.HasStoreType(PostgresConstants.TextArray))
+            .HasParameter("delimiter", p => p.HasStoreType(PostgresConstants.Text));
     }
 
     private static void RegisterSafeCast(

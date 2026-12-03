@@ -33,12 +33,29 @@ public static class CustomRecordQueryExtensions
             return query.Where(r => r.CustomTableId == customTableId);
         }
 
-        var prefixQuery = searchTerm.BuildPrefixTsQuery();
-        return prefixQuery is null
-            ? query.Where(_ => false)
-            : query.Where(r => r.CustomTableId == customTableId
-                && EF.Property<NpgsqlTsVector>(r, CustomRecordSearchConstants.SearchVectorPropertyName)
-                    .Matches(EF.Functions.ToTsQuery(CustomRecordSearchConstants.SearchVectorConfiguration, prefixQuery)));
+        var sanitizedTerm = searchTerm.SanitizeForTsVector();
+        if (sanitizedTerm is null)
+        {
+            return query.Where(_ => false);
+        }
+
+        const string config = CustomRecordSearchConstants.SearchVectorConfiguration;
+        const string lexemeSeparator = "':* & '";
+
+        return query
+            .Where(r => r.CustomTableId == customTableId)
+            .Select(r => new
+            {
+                Record = r,
+                Joined = PostgresSearchStringExtensions.ArrayToString(
+                    PostgresSearchStringExtensions.TsVectorToArray(EF.Functions.ToTsVector(config, sanitizedTerm)),
+                    lexemeSeparator),
+            })
+            .Where(x => EF.Property<NpgsqlTsVector>(x.Record, CustomRecordSearchConstants.SearchVectorPropertyName)
+                .Matches(EF.Functions.ToTsQuery(
+                    config,
+                    x.Joined == string.Empty ? null! : "'" + x.Joined + "':*")))
+            .Select(x => x.Record);
     }
 
     /// <summary>

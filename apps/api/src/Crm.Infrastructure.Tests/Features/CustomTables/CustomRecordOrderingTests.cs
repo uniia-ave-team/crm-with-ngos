@@ -104,6 +104,8 @@ public class CustomRecordOrderingTests
         var sql = orderedQuery.ProjectToType<CustomRecordDto>().ToQueryString();
 
         sql.ShouldContain("jsonb_extract_path_text");
+        sql.ShouldContain("IS NULL");
+        sql.ShouldContain("= ''");
         sql.ShouldNotContain("COLLATE");
         sql.ShouldContain(SampleFieldId);
         sql.ShouldContain("ORDER BY");
@@ -198,16 +200,18 @@ public class CustomRecordOrderingTests
     }
 
     [Fact]
-    public void FilterByTableAndSearchWhenSearchTermProvidedShouldGenerateToTsQueryWithPrefix()
+    public void FilterByTableAndSearchWhenSearchTermProvidedShouldGenerateLexemeDerivedToTsQueryWithPrefix()
     {
         using var context = CreateContext();
         var query = context.Set<CustomRecord>().AsQueryable();
 
-        var filtered = query.FilterByTableAndSearch(Guid.NewGuid(), "Kyi");
+        var filtered = query.FilterByTableAndSearch(Guid.NewGuid(), "ivan@example.org");
         var sql = filtered.ToQueryString();
 
+        sql.ShouldContain("to_tsvector('simple'");
+        sql.ShouldContain("tsvector_to_array");
         sql.ShouldContain("to_tsquery('simple'");
-        sql.ShouldContain("kyi:*");
+        sql.ShouldContain("ivan@example.org");
     }
 
     [Fact]
