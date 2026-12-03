@@ -942,4 +942,12 @@
     <value>File size must not exceed {0} bytes.</value>
     <comment>ValidationAttachmentFileSizeMaxBytes: {0} = MaxBytes</comment>
   </data>
+  <data name="str00221" xml:space="preserve">
+    <value>The user does not have permission to view projects.</value>
+    <comment>UserLacksProjectAccess: Target assignee lacks AccessRight.ViewProject.</comment>
+  </data>
+  <data name="str00222" xml:space="preserve">
+    <value>The user does not have permission to view tasks.</value>
+    <comment>UserLacksTaskAccess: Target assignee lacks AccessRight.ViewTask.</comment>
+  </data>
 </root>

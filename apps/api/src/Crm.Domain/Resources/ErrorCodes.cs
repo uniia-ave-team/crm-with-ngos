@@ -668,4 +668,10 @@ public static class ErrorCodes
 
     /// <summary>File size must not exceed {0} bytes.</summary>
     public const string ValidationAttachmentFileSizeMaxBytes = "str00220";
+
+    /// <summary>The user does not have permission to view projects.</summary>
+    public const string UserLacksProjectAccess = "str00221";
+
+    /// <summary>The user does not have permission to view tasks.</summary>
+    public const string UserLacksTaskAccess = "str00222";
 }

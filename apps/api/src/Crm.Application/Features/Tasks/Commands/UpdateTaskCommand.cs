@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Crm.Application.Common.Interfaces;
 using Crm.Application.Dtos.Tasks;
+using Crm.Application.Enums;
 using Crm.Domain.Enums;
 using Mediator;
 
@@ -32,7 +33,7 @@ public record UpdateTaskCommand(
     [property: JsonRequired] TaskPriority Priority,
     DateTime? EndDate = null,
     IReadOnlyList<TaskExternalLinkDto>? ExternalLinks = null,
-    JsonObject? Metadata = null) : ICommand, ITransactionalCommand, IProjectScoped
+    JsonObject? Metadata = null) : ICommand, ITransactionalCommand, IProjectScoped, IAssigneeAccessValidated
 {
     /// <summary>
     /// Gets the unique identifier of the parent project, populated from the route parameter.
@@ -51,4 +52,10 @@ public record UpdateTaskCommand(
 
     /// <inheritdoc />
     ProjectClaim IProjectScoped.RequiredProjectClaim => ProjectClaim.Edit;
+
+    /// <inheritdoc />
+    IReadOnlyCollection<Guid> IAssigneeAccessValidated.TargetAssigneeIds => AssigneeIds ?? [];
+
+    /// <inheritdoc />
+    AssigneeTargetKind IAssigneeAccessValidated.AssigneeTargetKind => AssigneeTargetKind.Task;
 }

@@ -476,7 +476,7 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
             ct);
         restrictedRoleResp.StatusCode.ShouldBe(HttpStatusCode.Created);
         var restrictedRoleId = await restrictedRoleResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
-        var (restrictedClient, _) = await InviteAndRegisterUserAsync(factory, adminClient, "limited@ngo.org", "Limited", "Four", restrictedRoleId, ct);
+        var (restrictedClient, restrictedUserId) = await InviteAndRegisterUserAsync(factory, adminClient, "limited@ngo.org", "Limited", "Four", restrictedRoleId, ct);
         using var restrictedClientScope = restrictedClient;
 
         (await restrictedClient.GetAsync("/api/v1/projects", ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -510,6 +510,13 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
             new AssignProjectMemberCommand(inactiveId, "Deactivated", ProjectClaim.View),
             ct);
         assignInactiveResp.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        // Assigning an active user who lacks global ViewProject access -> 400 Bad Request
+        var assignNoProjectAccessResp = await adminClient.PostAsJsonAsync(
+            $"/api/v1/projects/{publicProjectId}/members",
+            new AssignProjectMemberCommand(restrictedUserId, "NoProjectAccess", ProjectClaim.View),
+            ct);
+        assignNoProjectAccessResp.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
         var peerTopicResp = await peerClient.PostAsJsonAsync($"/api/v1/projects/{publicProjectId}/topics", new CreateTopicCommand("Open Topic", 0), ct);
         peerTopicResp.StatusCode.ShouldBe(HttpStatusCode.Created);
@@ -549,6 +556,13 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
         var publicTaskResp = await peerClient.PostAsync($"/api/v1/projects/{publicProjectId}/tasks", publicTaskJson, ct);
         publicTaskResp.StatusCode.ShouldBe(HttpStatusCode.Created);
         var publicTaskId = await publicTaskResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+
+        // Assigning an active user without ViewProject/ViewTask to a task -> 400 Bad Request
+        var assignTaskNoAccessResp = await adminClient.PostAsync(
+            $"/api/v1/projects/{publicProjectId}/tasks/{publicTaskId}/assignees/{restrictedUserId}",
+            null,
+            ct);
+        assignTaskNoAccessResp.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
         var parallelAssignTasks = Enumerable.Range(0, 5)
             .Select(_ => peerClient.PostAsync($"/api/v1/projects/{publicProjectId}/tasks/{publicTaskId}/assignees/{adminId}", null, ct));

@@ -942,4 +942,12 @@
     <value>Fayl ölçüsü {0} baytdan ziyade olmamalı.</value>
     <comment>ValidationAttachmentFileSizeMaxBytes: {0} = MaxBytes</comment>
   </data>
+  <data name="str00221" xml:space="preserve">
+    <value>Qullanıcınıñ leyhalarnı körmege aqqı yoq.</value>
+    <comment>UserLacksProjectAccess: Target assignee lacks AccessRight.ViewProject.</comment>
+  </data>
+  <data name="str00222" xml:space="preserve">
+    <value>Qullanıcınıñ vazifelerni körmege aqqı yoq.</value>
+    <comment>UserLacksTaskAccess: Target assignee lacks AccessRight.ViewTask.</comment>
+  </data>
 </root>

@@ -942,4 +942,12 @@
     <value>Розмір файлу не може перевищувати {0} байтів.</value>
     <comment>ValidationAttachmentFileSizeMaxBytes: {0} = MaxBytes</comment>
   </data>
+  <data name="str00221" xml:space="preserve">
+    <value>Користувач не має права переглядати проєкти.</value>
+    <comment>UserLacksProjectAccess: Target assignee lacks AccessRight.ViewProject.</comment>
+  </data>
+  <data name="str00222" xml:space="preserve">
+    <value>Користувач не має права переглядати завдання.</value>
+    <comment>UserLacksTaskAccess: Target assignee lacks AccessRight.ViewTask.</comment>
+  </data>
 </root>
