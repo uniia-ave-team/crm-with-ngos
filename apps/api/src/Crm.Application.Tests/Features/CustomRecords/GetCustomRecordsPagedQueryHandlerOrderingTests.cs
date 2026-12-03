@@ -2,9 +2,12 @@ using Crm.Application.Dtos.CustomRecords;
 using Crm.Application.Features.CustomRecords.Queries;
 using Crm.Domain.Common;
 using Crm.Domain.Entities;
+using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using Shouldly;
 
 namespace Crm.Application.Tests.Features.CustomRecords;
 
@@ -126,7 +129,7 @@ public class GetCustomRecordsPagedQueryHandlerOrderingTests
     }
 
     [Fact]
-    public async Task HandleWhenSortingByGhostOrPrefixedFieldShouldFallbackToId()
+    public async Task HandleWhenSortingByGhostOrPrefixedFieldShouldThrowDomainValidationException()
     {
         // Arrange
         var handler = new GetCustomRecordsPagedQueryHandler(_tableRepo, _recordRepo, _logger);
@@ -136,33 +139,25 @@ public class GetCustomRecordsPagedQueryHandlerOrderingTests
         _tableRepo.GetFieldsByCustomTableIdAsync(tableId, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<CustomField>>([new CustomField { Name = "Age" }]));
 
-        _recordRepo.GetPagedAsync<CustomRecordDto>(
-                tableId,
-                Arg.Any<string?>(),
-                Arg.Any<string?>(),
-                Arg.Any<string?>(),
-                Arg.Any<int>(),
-                Arg.Any<int>(),
-                Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new PagedResult<CustomRecordDto>([], 0, 1, 20)));
-
         // Act
-        await handler.Handle(query, CancellationToken.None);
+        var exception = await Should.ThrowAsync<DomainValidationException>(
+            () => handler.Handle(query, CancellationToken.None).AsTask());
 
         // Assert
+        exception.LocalizedMessage.Code.ShouldBe(ErrorCodes.ValidationOrderByPropertyInvalid);
         await _tableRepo.DidNotReceive().EnsureExistsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await _recordRepo.Received(1).GetPagedAsync<CustomRecordDto>(
-            customTableId: tableId,
-            searchTerm: Arg.Any<string?>(),
-            orderBy: nameof(CustomRecordDto.Id),
-            sortOrder: "ASC",
-            pageNumber: Arg.Any<int>(),
-            pageSize: Arg.Any<int>(),
-            cancellationToken: Arg.Any<CancellationToken>());
+        await _recordRepo.DidNotReceive().GetPagedAsync<CustomRecordDto>(
+            Arg.Any<Guid>(),
+            Arg.Any<string?>(),
+            Arg.Any<string?>(),
+            Arg.Any<string?>(),
+            Arg.Any<int>(),
+            Arg.Any<int>(),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task HandleWhenSortingByNavigationPropertyShouldFallbackToId()
+    public async Task HandleWhenSortingByNavigationPropertyShouldThrowDomainValidationException()
     {
         // Arrange
         var handler = new GetCustomRecordsPagedQueryHandler(_tableRepo, _recordRepo, _logger);
@@ -172,28 +167,20 @@ public class GetCustomRecordsPagedQueryHandlerOrderingTests
         _tableRepo.GetFieldsByCustomTableIdAsync(tableId, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<CustomField>>([]));
 
-        _recordRepo.GetPagedAsync<CustomRecordDto>(
-                tableId,
-                Arg.Any<string?>(),
-                Arg.Any<string?>(),
-                Arg.Any<string?>(),
-                Arg.Any<int>(),
-                Arg.Any<int>(),
-                Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new PagedResult<CustomRecordDto>([], 0, 1, 20)));
-
         // Act
-        await handler.Handle(query, CancellationToken.None);
+        var exception = await Should.ThrowAsync<DomainValidationException>(
+            () => handler.Handle(query, CancellationToken.None).AsTask());
 
         // Assert
+        exception.LocalizedMessage.Code.ShouldBe(ErrorCodes.ValidationOrderByPropertyInvalid);
         await _tableRepo.Received(1).EnsureExistsAsync(tableId, Arg.Any<CancellationToken>());
-        await _recordRepo.Received(1).GetPagedAsync<CustomRecordDto>(
-            customTableId: tableId,
-            searchTerm: Arg.Any<string?>(),
-            orderBy: nameof(CustomRecordDto.Id),
-            sortOrder: "ASC",
-            pageNumber: Arg.Any<int>(),
-            pageSize: Arg.Any<int>(),
-            cancellationToken: Arg.Any<CancellationToken>());
+        await _recordRepo.DidNotReceive().GetPagedAsync<CustomRecordDto>(
+            Arg.Any<Guid>(),
+            Arg.Any<string?>(),
+            Arg.Any<string?>(),
+            Arg.Any<string?>(),
+            Arg.Any<int>(),
+            Arg.Any<int>(),
+            Arg.Any<CancellationToken>());
     }
 }

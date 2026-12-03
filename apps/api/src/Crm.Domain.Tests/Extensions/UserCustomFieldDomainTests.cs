@@ -201,4 +201,18 @@ public class UserCustomFieldDomainTests
         rejectedPrefixed.ShouldBeNull();
         missing.ShouldBeNull();
     }
+
+    [Fact]
+    public void CustomFieldResolveOrderingShouldRejectUnknownOrderByWithDomainValidationException()
+    {
+        var cityField = new CustomField { Name = "City", Order = 0 };
+        var fields = new[] { cityField };
+
+        fields.ResolveOrdering(null).ShouldBeNull();
+        fields.ResolveOrdering(cityField.Id.ToString().ToUpperInvariant()).ShouldBe(cityField.Id.ToString());
+        fields.ResolveOrdering("Position").ShouldBe(nameof(CustomRecord.Position));
+
+        Should.Throw<DomainValidationException>(() => fields.ResolveOrdering("nonexistent"));
+        Should.Throw<DomainValidationException>(() => fields.ResolveOrdering(Guid.CreateVersion7().ToString()));
+    }
 }

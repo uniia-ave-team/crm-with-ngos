@@ -44,7 +44,7 @@ public sealed class PagedSearchQueryValidationRules : AbstractValidator<IPagedSe
                 ErrorCodes.ValidationSearchTermMaxLength)
             .When(x => x.SearchTerm is not null);
 
-        if (minSearchTermLength > 0)
+        if (minSearchTermLength > 1)
         {
             RuleFor(x => x.SearchTerm)
                 .Must(term => term!.Trim().Length >= minSearchTermLength)

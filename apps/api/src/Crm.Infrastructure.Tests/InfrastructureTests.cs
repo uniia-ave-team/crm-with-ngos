@@ -462,7 +462,6 @@ public class InfrastructureTests
         var jwtOptions = MsOptions.Create(new JwtOptions
         {
             Secret = "super-secret-signing-key-for-tests-1234",
-            ActionTokenSecret = "action-token-encryption-key-for-tests-1234",
             Issuer = "CrmTestIssuer",
             Audience = "CrmTestAudience",
             AccessTokenExpiryMinutes = 15,
@@ -587,7 +586,6 @@ public class InfrastructureTests
             .ShouldBeNull();
     }
 
-
     [Fact]
     public async Task UserActionTokenServiceShouldIssueResolveAndEnforceNotFoundOnRevoke()
     {
@@ -595,6 +593,7 @@ public class InfrastructureTests
         var jwtOptions = MsOptions.Create(new JwtOptions
         {
             Secret = "super-secret-signing-key-for-tests-1234",
+            ActionTokenSecret = "action-token-encryption-key-for-tests-1234",
             Issuer = "CrmTestIssuer",
             Audience = "CrmTestAudience",
             InvitationTokenExpiryHours = 48,
@@ -691,7 +690,6 @@ public class InfrastructureTests
         Should.Throw<Microsoft.Extensions.Options.OptionsValidationException>(
             () => _ = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<JwtOptions>>().Value);
     }
-
 
     [Fact]
     public async Task PermissionServiceShouldEnforceConsistentOrdinalCaseSensitivityForSingleAndMultipleRoles()

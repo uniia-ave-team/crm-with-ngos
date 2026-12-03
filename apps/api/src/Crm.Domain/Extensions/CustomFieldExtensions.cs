@@ -1,5 +1,7 @@
 using Crm.Domain.Entities;
 using Crm.Domain.Entities.Base;
+using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 
 namespace Crm.Domain.Extensions;
 
@@ -17,9 +19,10 @@ public static class CustomFieldExtensions
     /// <param name="fields">The table's persisted field schema definitions.</param>
     /// <param name="orderBy">The requested field ID or scalar entity property name.</param>
     /// <returns>
-    /// <see langword="null"/> when <paramref name="orderBy"/> is blank; otherwise the canonical lowercase field ID string,
-    /// canonical scalar property name, or <see cref="BaseEntity.Id"/> fallback.
+    /// <see langword="null"/> when <paramref name="orderBy"/> is blank; otherwise the canonical lowercase field ID string
+    /// or canonical scalar property name.
     /// </returns>
+    /// <exception cref="DomainValidationException">Thrown when a non-empty <paramref name="orderBy"/> does not match any known scalar property or schema field ID.</exception>
     public static string? ResolveOrdering<T>(
         this IEnumerable<T>? fields,
         string? orderBy)
@@ -37,7 +40,7 @@ public static class CustomFieldExtensions
             ? customField.Id.ToString()
             : CustomRecordExtensions.SortablePropertiesMap.TryGetValue(trimmed, out var canonicalProperty)
                 ? canonicalProperty
-                : nameof(CustomRecord.Id);
+                : throw new DomainValidationException(ErrorCodes.ValidationOrderByPropertyInvalid, trimmed);
     }
 
     /// <summary>

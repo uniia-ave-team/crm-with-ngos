@@ -958,4 +958,8 @@
     <value>Field names must be unique within the schema.</value>
     <comment>ValidationFieldNamesUnique: Case-insensitive trimmed duplicate field names.</comment>
   </data>
+  <data name="str00225" xml:space="preserve">
+    <value>OrderBy property '{0}' is invalid.</value>
+    <comment>ValidationOrderByPropertyInvalid: {0} = OrderBy</comment>
+  </data>
 </root>

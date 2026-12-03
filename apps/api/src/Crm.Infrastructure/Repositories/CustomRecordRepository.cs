@@ -2,8 +2,10 @@ using System.Text.Json;
 using Crm.Domain.Common;
 using Crm.Domain.Constants;
 using Crm.Domain.Entities;
+using Crm.Domain.Exceptions;
 using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Crm.Infrastructure.Auditing;
 using Crm.Infrastructure.Persistence;
 using Crm.Infrastructure.Persistence.Extensions;
@@ -228,7 +230,7 @@ public sealed class CustomRecordRepository(
 
         if (!CustomFieldExtensions.TryNormalizeFieldId(trimmedOrderBy, out string normalizedFieldId))
         {
-            return filteredQuery.OrderBy(r => r.Id);
+            throw new DomainValidationException(ErrorCodes.ValidationOrderByPropertyInvalid, trimmedOrderBy);
         }
 
         // Sample deterministically across the entire table in manual position order so inferred sort kind

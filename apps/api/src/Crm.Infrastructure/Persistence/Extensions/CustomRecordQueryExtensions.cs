@@ -1,7 +1,9 @@
 using System.Linq.Expressions;
 using Crm.Domain.Constants;
 using Crm.Domain.Entities;
+using Crm.Domain.Exceptions;
 using Crm.Domain.Extensions;
+using Crm.Domain.Resources;
 using Crm.Infrastructure.Persistence.Consts;
 using Crm.Infrastructure.Persistence.Sorting;
 using Microsoft.EntityFrameworkCore;
@@ -85,7 +87,7 @@ public static class CustomRecordQueryExtensions
                 ? ordered
                 : CustomFieldExtensions.TryNormalizeFieldId(trimmed, out string normalizedFieldId)
                     ? query.OrderByNormalizedFieldId(normalizedFieldId, sortKind, isDescending)
-                    : query.OrderBy(IdSelector);
+                    : throw new DomainValidationException(ErrorCodes.ValidationOrderByPropertyInvalid, trimmed);
     }
 
     /// <summary>

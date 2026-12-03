@@ -680,4 +680,7 @@ public static class ErrorCodes
 
     /// <summary>Field names must be unique within the schema.</summary>
     public const string ValidationFieldNamesUnique = "str00224";
+
+    /// <summary>OrderBy property &apos;{0}&apos; is invalid.</summary>
+    public const string ValidationOrderByPropertyInvalid = "str00225";
 }

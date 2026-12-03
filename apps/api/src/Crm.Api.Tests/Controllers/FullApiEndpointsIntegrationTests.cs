@@ -201,6 +201,10 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
                 ct))
             .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
+        // Unknown OrderBy rejected with 400
+        (await adminClient.GetAsync($"/api/v1/customrecords?CustomTableId={tableId}&OrderBy=doesNotExist", ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
         var rec2Resp = await adminClient.PostAsJsonAsync(
             "/api/v1/customrecords",
             new CreateCustomRecordCommand(tableId, new JsonObject { [orgKey] = "Lviv Relief" }),

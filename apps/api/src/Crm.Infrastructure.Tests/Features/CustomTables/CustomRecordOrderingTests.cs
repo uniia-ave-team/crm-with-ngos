@@ -2,6 +2,7 @@ using Crm.Application.Dtos.CustomRecords;
 using Crm.Application.Features.CustomRecords.Mappings;
 using Crm.Domain.Constants;
 using Crm.Domain.Entities;
+using Crm.Domain.Exceptions;
 using Crm.Domain.Extensions;
 using Crm.Infrastructure.Persistence;
 using Crm.Infrastructure.Persistence.Consts;
@@ -144,17 +145,13 @@ public class CustomRecordOrderingTests
     [InlineData("data['status']")]
     [InlineData("data.key; DROP TABLE Users;")]
     [InlineData("data.nested.path.value")]
-    public void OrderByCustomRecordWithMaliciousOrNonGuidKeysShouldFallbackSafelyToOrderById(string maliciousOrderBy)
+    public void OrderByCustomRecordWithMaliciousOrNonGuidKeysShouldThrowDomainValidationException(string maliciousOrderBy)
     {
         using var context = CreateContext();
         var query = context.Set<CustomRecord>().AsQueryable();
 
-        var result = query.OrderByCustomRecord(maliciousOrderBy, SortOrderConstants.Ascending, InferredSortKind.Text);
-        var sql = result.ToQueryString();
-
-        sql.ShouldNotContain("DROP TABLE");
-        sql.ShouldNotContain("jsonb_extract_path_text");
-        sql.ShouldContain("\"Id\"");
+        Should.Throw<DomainValidationException>(() =>
+            query.OrderByCustomRecord(maliciousOrderBy, SortOrderConstants.Ascending, InferredSortKind.Text));
     }
 
     [Fact]
