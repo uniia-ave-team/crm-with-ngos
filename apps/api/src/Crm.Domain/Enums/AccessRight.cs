@@ -137,6 +137,7 @@ public enum AccessRight : byte
     /// </summary>
     DeleteCustomTable = 23,
 
+    // TODO: Add View/Create/Update/Delete AccessRight entries for Knowledge Base Folder and Page (mirroring CustomTable), filter GET .../tree by caller's view rights, and enforce permissions on item move/reorder.
     // --- Custom Records ---
 
     /// <summary>

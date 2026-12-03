@@ -26,6 +26,7 @@ public static class FieldSchemaSynchronizer
     /// <returns>A strongly-typed <see cref="FieldSchemaSyncPlan{TField}"/> ready for persistence and JSONB payload synchronization.</returns>
     /// <exception cref="EntityNotFoundException{TEntity}">Thrown when an incoming field references an unknown identifier.</exception>
     /// <exception cref="DomainValidationException">Thrown when duplicate field identifiers appear in <paramref name="incomingFields"/>.</exception>
+    // TODO: Synchronize concurrent schema edits across connected clients in real time over WebSockets.
     public static FieldSchemaSyncPlan<TEntity> SynchronizeFields<TEntity, TDto>(
         this ICollection<TEntity> existingFields,
         IReadOnlyCollection<TDto> incomingFields,
