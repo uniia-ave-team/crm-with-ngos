@@ -22,6 +22,7 @@ public interface IProjectRepository : IGenericRepository<Project>, IRowLockRepos
     /// <param name="sortOrder">The sort direction (<c>asc</c> or <c>desc</c>).</param>
     /// <param name="pageNumber">The 1-based page number to retrieve.</param>
     /// <param name="pageSize">The maximum number of items per page.</param>
+    /// <param name="includeAllProjects">When <see langword="true"/>, bypasses private-project membership filtering (used for callers holding global project management access).</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>A paginated result containing the projected items and pagination metadata.</returns>
     Task<PagedResult<TResult>> GetPagedAsync<TResult>(
@@ -31,6 +32,7 @@ public interface IProjectRepository : IGenericRepository<Project>, IRowLockRepos
         string? sortOrder = SortOrderConstants.Ascending,
         int pageNumber = PaginationConstants.MinPageNumber,
         int pageSize = PaginationConstants.DefaultPageSize,
+        bool includeAllProjects = false,
         CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -33,6 +33,7 @@ public interface IProjectTaskRepository : IGenericRepository<ProjectTask>, IRowL
     /// <param name="sortOrder">The sort direction (<c>asc</c> or <c>desc</c>).</param>
     /// <param name="pageNumber">The 1-based page number to retrieve.</param>
     /// <param name="pageSize">The maximum number of items per page.</param>
+    /// <param name="includeAllProjects">When <see langword="true"/>, bypasses private-project visibility filtering for global task queries.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>A paginated result containing the projected tasks and pagination metadata.</returns>
     Task<PagedResult<TResult>> GetPagedAsync<TResult>(
@@ -42,6 +43,7 @@ public interface IProjectTaskRepository : IGenericRepository<ProjectTask>, IRowL
         string? sortOrder = SortOrderConstants.Ascending,
         int pageNumber = PaginationConstants.MinPageNumber,
         int pageSize = PaginationConstants.DefaultPageSize,
+        bool includeAllProjects = false,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -87,7 +89,8 @@ public interface IProjectTaskRepository : IGenericRepository<ProjectTask>, IRowL
 
     /// <summary>
     /// Asynchronously removes task assignments (<see cref="TaskUser"/>) and read states (<see cref="TaskReadState"/>)
-    /// across all tasks in <paramref name="projectId"/> for users who are not explicit project members.
+    /// across all tasks in <paramref name="projectId"/> for users who are neither explicit project members
+    /// nor holders of global <see cref="Enums.AccessRight.ManageAllProjects"/> access.
     /// </summary>
     /// <param name="projectId">The unique identifier of the project.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>

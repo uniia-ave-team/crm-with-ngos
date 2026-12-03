@@ -3,8 +3,11 @@ using Crm.Application.Dtos.Tasks;
 using Crm.Domain.Common;
 using Crm.Domain.Constants;
 using Crm.Domain.Entities;
+using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
+using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Infrastructure.Entities;
 using Crm.Infrastructure.Persistence;
 using Crm.Infrastructure.Persistence.Expressions;
 using Crm.Infrastructure.Persistence.Extensions;
@@ -42,11 +45,12 @@ public class ProjectTaskRepository(ApplicationDbContext appDbContext)
         string? sortOrder = SortOrderConstants.Ascending,
         int pageNumber = PaginationConstants.MinPageNumber,
         int pageSize = PaginationConstants.DefaultPageSize,
+        bool includeAllProjects = false,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filter);
 
-        IQueryable<ProjectTask> query = ApplyTaskFilters(DbSet.AsNoTracking(), filter, currentUserId);
+        IQueryable<ProjectTask> query = ApplyTaskFilters(DbSet.AsNoTracking(), filter, currentUserId, includeAllProjects);
         query = ApplyTaskOrdering<TResult>(query, currentUserId, filter.IsMine, orderBy, sortOrder);
 
         return ToPagedResultAsync<TResult>(query, pageNumber, pageSize, cancellationToken);
@@ -87,14 +91,28 @@ public class ProjectTaskRepository(ApplicationDbContext appDbContext)
     /// <inheritdoc />
     public async Task RemoveInaccessibleUserDataAsync(Guid projectId, CancellationToken cancellationToken = default)
     {
+        string manageAllClaim = AccessRight.ManageAllProjects.ToClaimValue();
+
         await Context.Set<TaskUser>()
             .Where(tu => tu.Task.ProjectId == projectId
-                         && !Context.Set<ProjectMember>().Any(m => m.ProjectId == projectId && m.UserId == tu.UserId))
+                         && !Context.Set<ProjectMember>().Any(m => m.ProjectId == projectId && m.UserId == tu.UserId)
+                         && !Context.Set<AuthUserRole>().Any(ur =>
+                             ur.UserId == tu.UserId
+                             && Context.Set<AuthRoleClaim>().Any(rc =>
+                                 rc.RoleId == ur.RoleId
+                                 && rc.ClaimType == CustomClaimTypes.Permission
+                                 && rc.ClaimValue == manageAllClaim)))
             .ExecuteDeleteAsync(cancellationToken);
 
         await Context.Set<TaskReadState>()
             .Where(rs => rs.Comment.Task.ProjectId == projectId
-                         && !Context.Set<ProjectMember>().Any(m => m.ProjectId == projectId && m.UserId == rs.UserId))
+                         && !Context.Set<ProjectMember>().Any(m => m.ProjectId == projectId && m.UserId == rs.UserId)
+                         && !Context.Set<AuthUserRole>().Any(ur =>
+                             ur.UserId == rs.UserId
+                             && Context.Set<AuthRoleClaim>().Any(rc =>
+                                 rc.RoleId == ur.RoleId
+                                 && rc.ClaimType == CustomClaimTypes.Permission
+                                 && rc.ClaimValue == manageAllClaim)))
             .ExecuteDeleteAsync(cancellationToken);
     }
 
@@ -128,22 +146,29 @@ public class ProjectTaskRepository(ApplicationDbContext appDbContext)
     /// <summary>
     /// Applies filter criteria from <paramref name="filter"/> to the task queryable.
     /// When <see cref="ProjectTaskFilter.ProjectId"/> is <c>null</c>, restricts results to tasks whose parent
-    /// project is visible to <paramref name="currentUserId"/>.
+    /// project is visible to <paramref name="currentUserId"/> unless <paramref name="includeAllProjects"/> is enabled.
     /// </summary>
     /// <param name="query">The source task queryable.</param>
     /// <param name="filter">The structured task filter criteria.</param>
     /// <param name="currentUserId">The unique identifier of the current user.</param>
+    /// <param name="includeAllProjects">When <see langword="true"/>, bypasses private-project visibility filtering.</param>
     /// <returns>The filtered task queryable.</returns>
     protected static IQueryable<ProjectTask> ApplyTaskFilters(
         IQueryable<ProjectTask> query,
         ProjectTaskFilter filter,
-        Guid currentUserId)
+        Guid currentUserId,
+        bool includeAllProjects = false)
     {
         ArgumentNullException.ThrowIfNull(filter);
 
-        query = filter.ProjectId is { } projectId
-            ? query.Where(t => t.ProjectId == projectId)
-            : query.Where(ProjectVisibilityExpressions.HasVisibleProject<ProjectTask>(t => t.Project, currentUserId));
+        if (filter.ProjectId is { } projectId)
+        {
+            query = query.Where(t => t.ProjectId == projectId);
+        }
+        else if (!includeAllProjects)
+        {
+            query = query.Where(ProjectVisibilityExpressions.HasVisibleProject<ProjectTask>(t => t.Project, currentUserId));
+        }
 
         query = query
             .WhereIf(filter.IsMine, t => t.AssignedUsers.Any(u => u.Id == currentUserId))

@@ -27,6 +27,8 @@ public class TaskCommandHandlerTests
     private readonly ITopicRepository _topicRepository = Substitute.For<ITopicRepository>();
     private readonly ITagRepository _tagRepository = Substitute.For<ITagRepository>();
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
+    private readonly IAuthRoleRepository _authRoleRepository = Substitute.For<IAuthRoleRepository>();
+    private readonly IPermissionService _permissionService = Substitute.For<IPermissionService>();
     private readonly IProjectTaskRepository _taskRepository = Substitute.For<IProjectTaskRepository>();
     private readonly IFileTransactionTracker _fileTracker = Substitute.For<IFileTransactionTracker>();
     private readonly TimeProvider _timeProvider = Substitute.For<TimeProvider>();
@@ -43,7 +45,7 @@ public class TaskCommandHandlerTests
     public TaskCommandHandlerTests()
     {
         _timeProvider.GetUtcNow().Returns(new DateTimeOffset(_utcNow));
-        _assigneeValidator = new TaskAssigneeValidator(_userRepository, _projectRepository);
+        _assigneeValidator = new TaskAssigneeValidator(_userRepository, _projectRepository, _authRoleRepository, _permissionService);
     }
 
     [Fact]

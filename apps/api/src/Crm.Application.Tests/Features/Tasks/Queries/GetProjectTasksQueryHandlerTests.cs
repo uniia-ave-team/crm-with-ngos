@@ -21,6 +21,7 @@ public class GetProjectTasksQueryHandlerTests
 {
     private readonly IProjectTaskRepository _taskRepository = Substitute.For<IProjectTaskRepository>();
     private readonly IFileUrlProvider _fileUrlProvider = Substitute.For<IFileUrlProvider>();
+    private readonly IPermissionService _permissionService = Substitute.For<IPermissionService>();
     private readonly GetProjectTasksQueryHandler _handler;
 
     static GetProjectTasksQueryHandlerTests()
@@ -33,6 +34,7 @@ public class GetProjectTasksQueryHandlerTests
         _handler = new GetProjectTasksQueryHandler(
             _taskRepository,
             _fileUrlProvider,
+            _permissionService,
             Substitute.For<ILogger<GetProjectTasksQueryHandler>>());
     }
 
@@ -59,6 +61,7 @@ public class GetProjectTasksQueryHandlerTests
                 SortOrderConstants.Ascending,
                 2,
                 5,
+                false,
                 Arg.Any<CancellationToken>())
             .Returns(new PagedResult<TaskSummaryDto>(
             [
@@ -142,6 +145,7 @@ public class GetProjectTasksQueryHandlerTests
                 SortOrderConstants.Ascending,
                 1,
                 10,
+                false,
                 Arg.Any<CancellationToken>())
             .Returns(new PagedResult<TaskSummaryDto>([], 0, 1, 10));
 
@@ -163,6 +167,7 @@ public class GetProjectTasksQueryHandlerTests
             SortOrderConstants.Ascending,
             1,
             10,
+            false,
             Arg.Any<CancellationToken>());
     }
 

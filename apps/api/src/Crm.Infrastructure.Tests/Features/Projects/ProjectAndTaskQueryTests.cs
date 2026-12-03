@@ -73,6 +73,12 @@ public class ProjectAndTaskQueryTests
             .ProjectToType<ProjectSummaryDto>()
             .ToQueryString();
         visibleSql.ShouldContain("Project", Case.Insensitive);
+        visibleSql.ShouldContain("ProjectMember", Case.Insensitive);
+        visibleSql.ShouldContain(userId.ToString());
+        visibleSql.ShouldContain("ILIKE");
+        visibleSql.ShouldContain("%crm%");
+        visibleSql.ShouldContain("ORDER BY");
+        visibleSql.ShouldContain("\"Title\" DESC");
         visibleSql.ShouldContain("StartDate");
 
         string membersSql = context.Set<ProjectMember>()
@@ -483,7 +489,7 @@ public class ProjectAndTaskQueryTests
     private sealed class TestProjectRepository(ApplicationDbContext context) : ProjectRepository(context)
     {
         public static Expression<Func<Project, bool>> Filter(Guid userId, string? searchTerm)
-            => BuildVisibleProjectFilter(userId, searchTerm);
+            => BuildVisibleProjectFilter(userId, searchTerm)!;
 
         public string BuildAccessSql(Guid projectId, Guid userId)
             => BuildAccessQuery(projectId, userId).ToQueryString();

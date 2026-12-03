@@ -3,7 +3,9 @@ using Crm.Application.Common.Interfaces;
 using Crm.Application.Interfaces;
 using Crm.Domain.Common;
 using Crm.Domain.Enums;
+using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -30,9 +32,14 @@ public sealed partial class ProjectAuthorizationBehavior<TRequest, TResponse>(
         MessageHandlerDelegate<TRequest, TResponse> next,
         CancellationToken cancellationToken)
     {
-        if (message.ProjectId is not { } projectId || projectId == Guid.Empty)
+        if (message.ProjectId is not { } projectId)
         {
             return await next(message, cancellationToken);
+        }
+
+        if (projectId == Guid.Empty)
+        {
+            throw new DomainValidationException(ErrorCodes.ValidationProjectIdRequired);
         }
 
         ProjectAccess access = await projectAccessService.GetRequiredAsync(projectId, cancellationToken);
@@ -46,8 +53,13 @@ public sealed partial class ProjectAuthorizationBehavior<TRequest, TResponse>(
             throw;
         }
 
-        if (message is ITaskScoped taskScoped && taskScoped.TaskId != Guid.Empty)
+        if (message is ITaskScoped taskScoped)
         {
+            if (taskScoped.TaskId == Guid.Empty)
+            {
+                throw new DomainValidationException(ErrorCodes.ValidationTaskIdRequired);
+            }
+
             await taskRepository.EnsureExistsInProjectAsync(projectId, taskScoped.TaskId, cancellationToken);
         }
 

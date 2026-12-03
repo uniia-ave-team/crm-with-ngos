@@ -17,6 +17,7 @@ using Crm.Application.Features.Users.Commands;
 using Crm.Domain.Common;
 using Crm.Domain.Constants.Validation;
 using Crm.Domain.Enums;
+using Crm.Domain.Extensions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -51,9 +52,10 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
         var ct = TestContext.Current.CancellationToken;
         var databaseName = $"crm_workflow_{Guid.NewGuid():N}";
         using var factory = fixture.CreateFactory(databaseName);
-        var (client1, user1Id, adminRoleId) = await SeedAdminAndNgoAsync(factory, "ivan@ngo.org", "Ivan", "Franko", ct);
+        var (client1, user1Id, _) = await SeedAdminAndNgoAsync(factory, "ivan@ngo.org", "Ivan", "Franko", ct);
         using var client1Scope = client1;
-        var (client2, user2Id) = await InviteAndRegisterUserAsync(factory, client1, "olena@ngo.org", "Olena", "Kobylianska", adminRoleId, ct);
+        var projectMemberRoleId = await CreateProjectMemberRoleAsync(client1, "ProjectMember", ct);
+        var (client2, user2Id) = await InviteAndRegisterUserAsync(factory, client1, "olena@ngo.org", "Olena", "Kobylianska", projectMemberRoleId, ct);
         using var client2Scope = client2;
 
         // 1. Validate invalid project visibility enum value -> 400
@@ -462,9 +464,10 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
         using var factory = fixture.CreateFactory(databaseName);
         var (adminClient, adminId, adminRoleId) = await SeedAdminAndNgoAsync(factory, "admin@ngo.org", "Admin", "One", ct);
         using var adminClientScope = adminClient;
-        var (peerClient, peerId) = await InviteAndRegisterUserAsync(factory, adminClient, "peer@ngo.org", "Peer", "Two", adminRoleId, ct);
+        var peerRoleId = await CreateProjectMemberRoleAsync(adminClient, "ProjectMember", ct);
+        var (peerClient, peerId) = await InviteAndRegisterUserAsync(factory, adminClient, "peer@ngo.org", "Peer", "Two", peerRoleId, ct);
         using var peerClientScope = peerClient;
-        var (inactiveClient, inactiveId) = await InviteAndRegisterUserAsync(factory, adminClient, "inactive@ngo.org", "Inactive", "Three", adminRoleId, ct);
+        var (inactiveClient, inactiveId) = await InviteAndRegisterUserAsync(factory, adminClient, "inactive@ngo.org", "Inactive", "Three", peerRoleId, ct);
         using var inactiveClientScope = inactiveClient;
 
         var restrictedRoleResp = await adminClient.PostAsJsonAsync(
@@ -665,9 +668,45 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
         raceResponses.Count(r => r.StatusCode == HttpStatusCode.NoContent).ShouldBe(1);
         raceResponses.Count(r => r.StatusCode == HttpStatusCode.BadRequest).ShouldBe(1);
 
+        // Admin holds AccessRight.ManageAllProjects -> can view/list Peer's private project without explicit membership,
+        // and deactivating/deleting Peer still hands off explicit ProjectClaim.Manage membership to the acting admin.
         var handoffOnDeactivateProjId = await CreateProjectAsync(peerClient, "Peer Deactivate Handoff", ProjectVisibility.Private, ct);
-        (await adminClient.GetAsync($"/api/v1/projects/{handoffOnDeactivateProjId}", ct))
-            .StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var visibleToAdminBeforeDeactivate = await adminClient.GetFromJsonAsync<ProjectDto>(
+            $"/api/v1/projects/{handoffOnDeactivateProjId}",
+            JsonOptions,
+            ct);
+        visibleToAdminBeforeDeactivate.ShouldNotBeNull();
+        visibleToAdminBeforeDeactivate.Members.ShouldNotContain(m => m.UserId == adminId);
+
+        var adminAllProjects = await adminClient.GetFromJsonAsync<PagedResult<ProjectSummaryDto>>("/api/v1/projects?PageSize=50", JsonOptions, ct);
+        adminAllProjects.ShouldNotBeNull();
+        adminAllProjects.Items.ShouldContain(p => p.Id == handoffOnDeactivateProjId);
+
+        var privateTopicResp = await peerClient.PostAsJsonAsync(
+            $"/api/v1/projects/{handoffOnDeactivateProjId}/topics",
+            new CreateTopicCommand("Private Tasks", 0),
+            ct);
+        privateTopicResp.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var privateTopicId = await privateTopicResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+
+        var directAdminTaskResp = await peerClient.PostAsJsonAsync(
+            $"/api/v1/projects/{handoffOnDeactivateProjId}/tasks",
+            new CreateTaskCommand(
+                privateTopicId,
+                "Assign Global Admin Directly",
+                [adminId],
+                [],
+                null,
+                new DateTime(2026, 11, 20, 9, 0, 0, DateTimeKind.Utc)),
+            ct);
+        directAdminTaskResp.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var directAdminTaskId = await directAdminTaskResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+
+        var directAdminTask = await adminClient.GetFromJsonAsync<TaskDto>(
+            $"/api/v1/projects/{handoffOnDeactivateProjId}/tasks/{directAdminTaskId}",
+            JsonOptions,
+            ct);
+        directAdminTask!.AssignedUsers.Select(u => u.Id).ShouldBe([adminId]);
 
         (await adminClient.PostAsync($"/api/v1/users/{peerId}/deactivate", null, ct))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -680,8 +719,12 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         var handoffOnDeleteProjId = await CreateProjectAsync(peerClient, "Peer Delete Handoff", ProjectVisibility.Private, ct);
-        (await adminClient.GetAsync($"/api/v1/projects/{handoffOnDeleteProjId}", ct))
-            .StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var visibleToAdminBeforeDelete = await adminClient.GetFromJsonAsync<ProjectDto>(
+            $"/api/v1/projects/{handoffOnDeleteProjId}",
+            JsonOptions,
+            ct);
+        visibleToAdminBeforeDelete.ShouldNotBeNull();
+        visibleToAdminBeforeDelete.Members.ShouldNotContain(m => m.UserId == adminId);
 
         (await adminClient.DeleteAsync($"/api/v1/users/{peerId}", ct))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -689,6 +732,39 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
         var handedOffOnDelete = await adminClient.GetFromJsonAsync<ProjectDto>($"/api/v1/projects/{handoffOnDeleteProjId}", JsonOptions, ct);
         handedOffOnDelete.ShouldNotBeNull();
         handedOffOnDelete.Members.ShouldContain(m => m.UserId == adminId && m.Claim == ProjectClaim.Manage);
+    }
+
+    private static async Task<Guid> CreateProjectMemberRoleAsync(
+        HttpClient adminClient,
+        string roleName,
+        CancellationToken ct)
+    {
+        var roleResp = await adminClient.PostAsJsonAsync(
+            "/api/v1/roles",
+            new CreateRoleCommand(roleName, null, null),
+            ct);
+        roleResp.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var roleId = await roleResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+
+        AccessRight[] rights =
+        [
+            AccessRight.ViewProject,
+            AccessRight.CreateProject,
+            AccessRight.UpdateProject,
+            AccessRight.DeleteProject,
+            AccessRight.ViewTask,
+            AccessRight.CreateTask,
+            AccessRight.UpdateTask,
+            AccessRight.DeleteTask,
+        ];
+
+        foreach (AccessRight right in rights)
+        {
+            (await adminClient.PostAsync($"/api/v1/roles/{roleId}/claims/{right.ToClaimValue()}", null, ct))
+                .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        return roleId;
     }
 
     private static async Task<(HttpClient Client, Guid UserId, Guid AdminRoleId)> SeedAdminAndNgoAsync(

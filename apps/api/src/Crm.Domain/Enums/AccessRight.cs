@@ -181,6 +181,12 @@ public enum AccessRight : byte
     /// </summary>
     DeleteProject = 31,
 
+    /// <summary>
+    /// Grants project-level <see cref="ProjectClaim.Manage"/> access across all projects in the organization
+    /// (including private projects without explicit membership) when paired with the corresponding endpoint access rights.
+    /// </summary>
+    ManageAllProjects = 36,
+
     // --- Tasks ---
 
     /// <summary>

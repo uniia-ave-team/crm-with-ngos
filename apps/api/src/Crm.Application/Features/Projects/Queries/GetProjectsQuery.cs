@@ -20,11 +20,17 @@ public record GetProjectsQuery(
     string? OrderBy = nameof(ProjectSummaryDto.Title),
     string? SortOrder = SortOrderConstants.Ascending,
     int PageNumber = PaginationConstants.MinPageNumber,
-    int PageSize = PaginationConstants.DefaultPageSize) : IQuery<PagedResult<ProjectSummaryDto>>, IPagedSearchQuery, ICurrentUserAware
+    int PageSize = PaginationConstants.DefaultPageSize) : IQuery<PagedResult<ProjectSummaryDto>>, IPagedSearchQuery, ICurrentUserAware, ICurrentUserRolesAware
 {
     /// <summary>
     /// Gets or sets the unique identifier of the currently authenticated user, populated by the request pipeline.
     /// </summary>
     [JsonIgnore]
     public Guid CurrentUserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the role identifiers of the currently authenticated user, populated by the request pipeline.
+    /// </summary>
+    [JsonIgnore]
+    public List<Guid> CurrentUserRoleIds { get; set; } = [];
 }
