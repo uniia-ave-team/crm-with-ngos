@@ -149,6 +149,7 @@ public static class LogEventIds
     public const int PermissionsFetchedSuccessfully = 4043;
     public const int FetchingUserCustomFields = 4044;
     public const int UserCustomFieldsFetched = 4045;
+    public const int UserAuditLogsPurged = 4046;
 
     // 5000s: NGOs and UI Customizations
     public const int CreatingNgo = 5001;

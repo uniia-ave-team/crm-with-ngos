@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+using Crm.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
@@ -38,6 +40,64 @@ internal static class DbContextAuditExtensions
         IReadOnlyDictionary<string, AuditPropertyChange> changes)
         where TEntity : class
         => ResolveInterceptor(context)?.RecordBulkUpdate<TEntity>(context, entityKey, changes);
+
+    /// <summary>
+    /// Enqueues a summarized <see cref="AuditAction.Updated"/> audit record for a bulk JSONB schema synchronization
+    /// (<c>crm_sync_jsonb_keys</c>) recording affected row count along with dropped and backfilled field keys.
+    /// </summary>
+    /// <typeparam name="TEntity">The auditable schema entity type.</typeparam>
+    /// <param name="context">The active database context.</param>
+    /// <param name="entityKey">The stringified key identifying the synchronized schema.</param>
+    /// <param name="propertyPrefix">The property key prefix used in the audit diff (e.g., <c>"RecordsSchemaSync"</c>).</param>
+    /// <param name="plan">The schema synchronization plan describing dropped and backfilled keys.</param>
+    /// <param name="rowsAffected">The number of rows modified by the bulk SQL update.</param>
+    public static void TryEnqueueSchemaSyncAudit<TEntity>(
+        this DbContext context,
+        string entityKey,
+        string propertyPrefix,
+        SchemaSyncPlan plan,
+        int rowsAffected)
+        where TEntity : class
+    {
+        if (rowsAffected <= 0)
+        {
+            return;
+        }
+
+        var changes = new Dictionary<string, AuditPropertyChange>(StringComparer.Ordinal)
+        {
+            [$"{propertyPrefix}.AffectedRows"] = new AuditPropertyChange(null, JsonValue.Create(rowsAffected)),
+        };
+
+        if (plan.KeysToDrop.Length > 0)
+        {
+            changes[$"{propertyPrefix}.DroppedKeys"] = new AuditPropertyChange(
+                new JsonArray([.. plan.KeysToDrop.Select(k => JsonValue.Create(k))]),
+                null);
+        }
+
+        if (plan.KeysToBackfill.Length > 0)
+        {
+            changes[$"{propertyPrefix}.BackfilledKeys"] = new AuditPropertyChange(
+                null,
+                new JsonArray([.. plan.KeysToBackfill.Select(k => JsonValue.Create(k))]));
+        }
+
+        context.TryEnqueueBulkUpdateAudit<TEntity>(entityKey, changes);
+    }
+
+    /// <summary>
+    /// Suppresses buffered and future audit records for the specified entity key and entity types
+    /// in the active transaction when an <see cref="EntityAuditSaveChangesInterceptor"/> is attached.
+    /// </summary>
+    /// <param name="context">The active database context.</param>
+    /// <param name="entityKey">The stringified primary key to suppress.</param>
+    /// <param name="entityNames">The entity type names to suppress.</param>
+    public static void TrySuppressEntityAuditForTransaction(
+        this DbContext context,
+        string entityKey,
+        IReadOnlyCollection<string> entityNames)
+        => ResolveInterceptor(context)?.SuppressEntityForTransaction(context, entityKey, entityNames);
 
     private static EntityAuditSaveChangesInterceptor? ResolveInterceptor(DbContext context)
         => context.GetService<IDbContextOptions>()

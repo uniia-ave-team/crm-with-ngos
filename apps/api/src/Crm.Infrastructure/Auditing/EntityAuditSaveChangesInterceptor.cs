@@ -42,6 +42,7 @@ public sealed class EntityAuditSaveChangesInterceptor(
 
     private readonly ConditionalWeakTable<DbContext, List<PendingAuditEntry>> _pendingEntries = [];
     private readonly ConditionalWeakTable<DbTransaction, List<EntityAuditRecord>> _transactionRecords = [];
+    private readonly ConditionalWeakTable<DbTransaction, HashSet<(string EntityName, string EntityKey)>> _suppressedTransactionEntities = [];
 
     /// <inheritdoc />
     public override InterceptionResult<int> SavingChanges(
@@ -162,6 +163,42 @@ public sealed class EntityAuditSaveChangesInterceptor(
         IReadOnlyDictionary<string, AuditPropertyChange> changes)
         where TEntity : class
         => RecordBulkAudit<TEntity>(context, entityKey, AuditAction.Updated, changes);
+
+    /// <summary>
+    /// Suppresses all buffered and future audit records for the specified entity key and entity types
+    /// within the active database transaction (used during GDPR user hard-deletion so deleted PII
+    /// is never written back to the audit log upon transaction commit).
+    /// </summary>
+    /// <param name="context">The active database context.</param>
+    /// <param name="entityKey">The stringified primary key of the entity to suppress.</param>
+    /// <param name="entityNames">The entity type names to suppress for <paramref name="entityKey"/>.</param>
+    internal void SuppressEntityForTransaction(DbContext context, string entityKey, IReadOnlyCollection<string> entityNames)
+    {
+        DbTransaction? activeTransaction = context.Database.CurrentTransaction?.GetDbTransaction();
+        if (activeTransaction is null || entityNames.Count == 0)
+        {
+            return;
+        }
+
+        var suppressed = _suppressedTransactionEntities.GetOrCreateValue(activeTransaction);
+        lock (suppressed)
+        {
+            foreach (string entityName in entityNames)
+            {
+                suppressed.Add((entityName, entityKey));
+            }
+        }
+
+        if (_transactionRecords.TryGetValue(activeTransaction, out var transactionBuffer))
+        {
+            lock (transactionBuffer)
+            {
+                transactionBuffer.RemoveAll(r =>
+                    string.Equals(r.EntityKey, entityKey, StringComparison.Ordinal)
+                    && entityNames.Contains(r.EntityType, StringComparer.Ordinal));
+            }
+        }
+    }
 
     private void RecordBulkAudit<TEntity>(
         DbContext context,
@@ -629,6 +666,17 @@ public sealed class EntityAuditSaveChangesInterceptor(
 
     private void FlushTransactionRecords(DbTransaction transaction)
     {
+        HashSet<(string EntityName, string EntityKey)>? suppressedSnapshot = null;
+        if (_suppressedTransactionEntities.TryGetValue(transaction, out var suppressed))
+        {
+            _suppressedTransactionEntities.Remove(transaction);
+            lock (suppressed)
+            {
+                suppressedSnapshot = [.. suppressed];
+                suppressed.Clear();
+            }
+        }
+
         if (!_transactionRecords.TryGetValue(transaction, out var transactionBuffer))
         {
             return;
@@ -639,7 +687,9 @@ public sealed class EntityAuditSaveChangesInterceptor(
         List<EntityAuditRecord> snapshot;
         lock (transactionBuffer)
         {
-            snapshot = [.. transactionBuffer];
+            snapshot = suppressedSnapshot is { Count: > 0 }
+                ? [.. transactionBuffer.Where(r => !suppressedSnapshot.Contains((r.EntityType, r.EntityKey)))]
+                : [.. transactionBuffer];
             transactionBuffer.Clear();
         }
 
@@ -651,6 +701,15 @@ public sealed class EntityAuditSaveChangesInterceptor(
 
     private void DiscardTransactionRecords(DbTransaction transaction)
     {
+        if (_suppressedTransactionEntities.TryGetValue(transaction, out var suppressed))
+        {
+            _suppressedTransactionEntities.Remove(transaction);
+            lock (suppressed)
+            {
+                suppressed.Clear();
+            }
+        }
+
         if (_transactionRecords.TryGetValue(transaction, out var transactionBuffer))
         {
             _transactionRecords.Remove(transaction);

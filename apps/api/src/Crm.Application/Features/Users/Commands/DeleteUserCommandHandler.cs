@@ -20,6 +20,7 @@ public sealed partial class DeleteUserCommandHandler(
     IProjectRepository projectRepository,
     IFileTransactionTracker fileTransactionTracker,
     IRevokedUsersTransactionTracker revokedUsersTracker,
+    IAuditLogPurgeService auditLogPurgeService,
     ILogger<DeleteUserCommandHandler> logger) : ICommandHandler<DeleteUserCommand>
 {
     public async ValueTask<Unit> Handle(DeleteUserCommand command, CancellationToken cancellationToken)
@@ -32,6 +33,7 @@ public sealed partial class DeleteUserCommandHandler(
         await TryDeleteUserAvatarAsync(command.UserId, cancellationToken);
 
         await identityService.DeleteUserAsync(command.UserId, cancellationToken);
+        await auditLogPurgeService.PurgeUserAuditDataAsync(command.UserId, cancellationToken);
         revokedUsersTracker.RegisterUserRevocation(command.UserId);
 
         LogUserDeletedSuccessfully(logger, command.UserId);

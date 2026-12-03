@@ -23,6 +23,7 @@ public class UserProjectManagerProtectionTests
     private readonly IUserRefreshTokenRepository _refreshTokenRepository = Substitute.For<IUserRefreshTokenRepository>();
     private readonly IUserActionTokenRepository _actionTokenRepository = Substitute.For<IUserActionTokenRepository>();
     private readonly IRevokedUsersTransactionTracker _revokedUsersTracker = Substitute.For<IRevokedUsersTransactionTracker>();
+    private readonly IAuditLogPurgeService _auditLogPurgeService = Substitute.For<IAuditLogPurgeService>();
     private readonly IIdentityService _identityService = Substitute.For<IIdentityService>();
     private readonly IFileTransactionTracker _fileTracker = Substitute.For<IFileTransactionTracker>();
 
@@ -136,6 +137,7 @@ public class UserProjectManagerProtectionTests
             _projectRepository,
             _fileTracker,
             _revokedUsersTracker,
+            _auditLogPurgeService,
             Substitute.For<ILogger<DeleteUserCommandHandler>>());
 
         await handler.Handle(new DeleteUserCommand(userId) { CurrentUserId = actingAdminId }, CancellationToken.None);
@@ -145,6 +147,7 @@ public class UserProjectManagerProtectionTests
             actingAdminId,
             Arg.Any<CancellationToken>());
         await _identityService.Received(1).DeleteUserAsync(userId, Arg.Any<CancellationToken>());
+        await _auditLogPurgeService.Received(1).PurgeUserAuditDataAsync(userId, Arg.Any<CancellationToken>());
         _revokedUsersTracker.Received(1).RegisterUserRevocation(userId);
     }
 
@@ -166,6 +169,7 @@ public class UserProjectManagerProtectionTests
             _projectRepository,
             _fileTracker,
             _revokedUsersTracker,
+            _auditLogPurgeService,
             Substitute.For<ILogger<DeleteUserCommandHandler>>());
 
         await Should.ThrowAsync<CannotRemoveLastProjectManagerException>(() =>
@@ -176,6 +180,7 @@ public class UserProjectManagerProtectionTests
             Arg.Any<Guid>(),
             Arg.Any<CancellationToken>());
         await _identityService.DidNotReceive().DeleteUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _auditLogPurgeService.DidNotReceive().PurgeUserAuditDataAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         _revokedUsersTracker.DidNotReceive().RegisterUserRevocation(Arg.Any<Guid>());
     }
 
@@ -198,6 +203,7 @@ public class UserProjectManagerProtectionTests
             _projectRepository,
             _fileTracker,
             _revokedUsersTracker,
+            _auditLogPurgeService,
             Substitute.For<ILogger<DeleteUserCommandHandler>>());
 
         await handler.Handle(new DeleteUserCommand(userId), CancellationToken.None);
@@ -207,6 +213,7 @@ public class UserProjectManagerProtectionTests
             Arg.Any<Guid>(),
             Arg.Any<CancellationToken>());
         await _identityService.Received(1).DeleteUserAsync(userId, Arg.Any<CancellationToken>());
+        await _auditLogPurgeService.Received(1).PurgeUserAuditDataAsync(userId, Arg.Any<CancellationToken>());
         _revokedUsersTracker.Received(1).RegisterUserRevocation(userId);
     }
 }

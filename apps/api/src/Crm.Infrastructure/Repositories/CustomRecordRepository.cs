@@ -4,6 +4,7 @@ using Crm.Domain.Constants;
 using Crm.Domain.Entities;
 using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Infrastructure.Auditing;
 using Crm.Infrastructure.Persistence;
 using Crm.Infrastructure.Persistence.Extensions;
 using Crm.Infrastructure.Persistence.Sorting;
@@ -177,16 +178,29 @@ public sealed class CustomRecordRepository(
     }
 
     /// <inheritdoc />
-    public Task<int> SyncRecordSchemaAsync(Guid customTableId, SchemaSyncPlan plan, CancellationToken cancellationToken = default)
-        => !plan.RequiresJsonbSync
-            ? Task.FromResult(0)
-            : DbSet
-                .Where(r => r.CustomTableId == customTableId)
-                .ExecuteUpdateAsync(
-                    s => s.SetProperty(
-                        r => r.Data,
-                        r => JsonbFunctionsExtensions.SyncJsonbKeys(r.Data, plan.KeysToDrop, plan.KeysToBackfill)),
-                    cancellationToken);
+    public async Task<int> SyncRecordSchemaAsync(Guid customTableId, SchemaSyncPlan plan, CancellationToken cancellationToken = default)
+    {
+        if (!plan.RequiresJsonbSync)
+        {
+            return 0;
+        }
+
+        int rowsAffected = await DbSet
+            .Where(r => r.CustomTableId == customTableId)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(
+                    r => r.Data,
+                    r => JsonbFunctionsExtensions.SyncJsonbKeys(r.Data, plan.KeysToDrop, plan.KeysToBackfill)),
+                cancellationToken);
+
+        Context.TryEnqueueSchemaSyncAudit<CustomTable>(
+            customTableId.ToString(),
+            "RecordsSchemaSync",
+            plan,
+            rowsAffected);
+
+        return rowsAffected;
+    }
 
     private async Task<IQueryable<CustomRecord>> ApplyOrderingAsync(
         Guid customTableId,

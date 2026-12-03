@@ -13,6 +13,7 @@ using Crm.Infrastructure.Persistence.Interceptors;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -497,6 +498,47 @@ public class EntityAuditingTests
         project.CreatedBy.ShouldBe(actorId);
         project.UpdatedBy.ShouldBe(actorId);
         member.JoinedAt.ShouldBe(fixedNow.UtcDateTime);
+    }
+
+    [Fact]
+    public async Task PostgresAuditLogSinkShouldDropInFlightUserPiiRecordsAtOrBeforePurgeWatermark()
+    {
+        var deletedUserId = Guid.CreateVersion7();
+        var purgeTime = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
+
+        var timeProvider = Substitute.For<TimeProvider>();
+        timeProvider.GetUtcNow().Returns(purgeTime);
+
+        var scopeFactory = Substitute.For<IServiceScopeFactory>();
+        var sink = new PostgresAuditLogSink(scopeFactory, timeProvider);
+        sink.RegisterUserPurge(deletedUserId);
+
+        var inFlightPiiBatch = new[]
+        {
+            new EntityAuditRecord(
+                Guid.CreateVersion7(),
+                purgeTime.AddSeconds(-5),
+                deletedUserId,
+                null,
+                nameof(User),
+                deletedUserId.ToString(),
+                AuditAction.Updated,
+                new Dictionary<string, AuditPropertyChange>(StringComparer.Ordinal)),
+            new EntityAuditRecord(
+                Guid.CreateVersion7(),
+                purgeTime,
+                deletedUserId,
+                null,
+                nameof(AuthUser),
+                deletedUserId.ToString(),
+                AuditAction.Deleted,
+                new Dictionary<string, AuditPropertyChange>(StringComparer.Ordinal)),
+        };
+
+        await sink.WriteBatchAsync(inFlightPiiBatch, TestContext.Current.CancellationToken);
+
+        // Every record in the batch was dropped by the GDPR watermark, so no DB scope should be opened.
+        scopeFactory.DidNotReceive().CreateScope();
     }
 
     private static EntityAuditSaveChangesInterceptor CreateInterceptor(

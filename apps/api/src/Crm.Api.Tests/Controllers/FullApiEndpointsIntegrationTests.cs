@@ -27,6 +27,8 @@ using Crm.Domain.Constants;
 using Crm.Domain.Entities;
 using Crm.Domain.Enums;
 using Crm.Domain.Extensions;
+using Crm.Infrastructure.Auditing;
+using Crm.Infrastructure.Entities;
 using Crm.Infrastructure.Options;
 using Crm.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -817,8 +819,70 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
         var secondProfile = (await secondMemberClient.GetFromJsonAsync<UserProfileDto>("/api/v1/users/me", JsonOptions, ct))!;
         (await secondMemberClient.GetFromJsonAsync<PagedResult<UserDto>>("/api/v1/users", JsonOptions, ct))!.TotalCount.ShouldBe(2);
 
+        // Seed pre-existing AuditLogs rows for secondProfile (PII record + actor reference on unrelated entity) to verify GDPR purge (#30)
+        var unrelatedAuditId = Guid.CreateVersion7();
+        await using (var auditSeedScope = factory.Services.CreateAsyncScope())
+        {
+            var auditDb = auditSeedScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            auditDb.Set<AuditLogEntry>().AddRange(
+                new AuditLogEntry
+                {
+                    Id = Guid.CreateVersion7(),
+                    OccurredAtUtc = DateTimeOffset.UtcNow.AddMinutes(-2),
+                    ActorUserId = secondProfile.Id,
+                    EntityType = nameof(User),
+                    EntityKey = secondProfile.Id.ToString(),
+                    Action = AuditAction.Updated,
+                    Changes = new JsonObject
+                    {
+                        ["FirstName"] = new JsonObject { ["old"] = "Petro", ["new"] = "Petro Updated" },
+                    },
+                },
+                new AuditLogEntry
+                {
+                    Id = unrelatedAuditId,
+                    OccurredAtUtc = DateTimeOffset.UtcNow.AddMinutes(-1),
+                    ActorUserId = secondProfile.Id,
+                    EntityType = nameof(Project),
+                    EntityKey = Guid.CreateVersion7().ToString(),
+                    Action = AuditAction.Created,
+                    Changes = new JsonObject
+                    {
+                        ["Title"] = new JsonObject { ["old"] = null, ["new"] = "Audit Retention Check" },
+                    },
+                });
+            await auditDb.SaveChangesAsync(ct);
+        }
+
         (await adminClient.DeleteAsync($"/api/v1/users/{secondProfile.Id}", ct))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // Verify GDPR audit purge: all User/AuthUser PII audit rows for the deleted user are gone,
+        // and ActorUserId references on unrelated rows are anonymized to null.
+        await using (var auditVerifyScope = factory.Services.CreateAsyncScope())
+        {
+            var auditDb = auditVerifyScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            string deletedKey = secondProfile.Id.ToString();
+
+            var remainingPiiCount = await auditDb.Set<AuditLogEntry>()
+                .AsNoTracking()
+                .CountAsync(
+                    e => (e.EntityType == nameof(User) || e.EntityType == nameof(AuthUser)) && e.EntityKey == deletedKey,
+                    ct);
+            remainingPiiCount.ShouldBe(0);
+
+            var remainingActorCount = await auditDb.Set<AuditLogEntry>()
+                .AsNoTracking()
+                .CountAsync(e => e.ActorUserId == secondProfile.Id, ct);
+            remainingActorCount.ShouldBe(0);
+
+            var unrelatedEntry = await auditDb.Set<AuditLogEntry>()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.Id == unrelatedAuditId, ct);
+            unrelatedEntry.ShouldNotBeNull();
+            unrelatedEntry.ActorUserId.ShouldBeNull();
+        }
+
 
         (await secondMemberClient.GetAsync("/api/v1/users", ct))
             .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);

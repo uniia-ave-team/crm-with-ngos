@@ -1,3 +1,4 @@
+using Crm.Application.Interfaces;
 using Crm.Infrastructure.Auditing;
 using Crm.Infrastructure.BackgroundServices;
 using Crm.Infrastructure.Options;
@@ -15,7 +16,7 @@ public static class AuditingServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the entity change auditing interceptor, non-blocking channel queue, background batch writer,
-    /// storage sink, and retention cleanup worker.
+    /// storage sink, GDPR purge service, and retention cleanup worker.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The application configuration.</param>
@@ -35,7 +36,9 @@ public static class AuditingServiceCollectionExtensions
         services.AddSingleton<EntityAuditSaveChangesInterceptor>();
 
         // Single swap point for migrating to NoSQL (e.g., MongoAuditLogSink, OpenSearchAuditLogSink):
-        services.AddSingleton<IAuditLogSink, PostgresAuditLogSink>();
+        services.AddSingleton<PostgresAuditLogSink>();
+        services.AddSingleton<IAuditLogSink>(sp => sp.GetRequiredService<PostgresAuditLogSink>());
+        services.AddScoped<IAuditLogPurgeService, AuditLogPurgeService>();
 
         services.AddHostedService<AuditLogBackgroundWriter>();
         services.AddHostedService<AuditLogsCleanupService>();
