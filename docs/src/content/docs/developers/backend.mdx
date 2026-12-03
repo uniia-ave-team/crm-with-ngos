@@ -205,15 +205,16 @@ HTTP ─▶ rate limiting ─▶ JWT ─▶ права ─▶ контролер
 | Секція `appsettings.json` | Що налаштовує                                            |
 | ------------------------- | -------------------------------------------------------- |
 | `ConnectionStrings`       | Підключення до PostgreSQL                                |
-| `JwtOptions`              | Ключ підпису, терміни дії токенів                        |
+| `JwtOptions`              | Ключі підпису й шифрування токенів, терміни їхньої дії   |
 | `IdentityOptions`         | Вимоги до паролів і користувачів                         |
 | `CorsSettings`            | Дозволені origin (лише поза режимом розробки)            |
 | `RateLimiting`            | Ліміти політики `Global`                                 |
 | `SerilogOptions`          | Шляхи й ротація файлів логів                             |
 | `FileStorage`             | Тека для завантажених файлів і публічна адреса API для посилань на них |
 
-Секрети (`ConnectionStrings:PostgreSqlConnection`, `JwtOptions:Secret`)
-локально зберігаються в user-secrets, їх записує `just setup`.
+Секрети (`ConnectionStrings:PostgreSqlConnection`, `JwtOptions:Secret`,
+`JwtOptions:ActionTokenSecret`) локально зберігаються в user-secrets, їх
+записує `just setup`.
 
 Будь-який параметр перевизначається змінною середовища: `:` замінюється на
 `__`, елементи масиву нумеруються. Так налаштований API в `compose.yaml`

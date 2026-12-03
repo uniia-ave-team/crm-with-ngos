@@ -1,6 +1,7 @@
 using Crm.Application.Features.Users.Commands;
 using Crm.Application.Interfaces;
 using Crm.Domain.Entities;
+using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
 using Microsoft.Extensions.Logging;
@@ -20,6 +21,7 @@ public class UserProjectManagerProtectionTests
     private readonly IAuthRoleRepository _roleRepository = Substitute.For<IAuthRoleRepository>();
     private readonly IProjectRepository _projectRepository = Substitute.For<IProjectRepository>();
     private readonly IUserRefreshTokenRepository _refreshTokenRepository = Substitute.For<IUserRefreshTokenRepository>();
+    private readonly IUserActionTokenRepository _actionTokenRepository = Substitute.For<IUserActionTokenRepository>();
     private readonly IRevokedUsersTransactionTracker _revokedUsersTracker = Substitute.For<IRevokedUsersTransactionTracker>();
     private readonly IIdentityService _identityService = Substitute.For<IIdentityService>();
     private readonly IFileTransactionTracker _fileTracker = Substitute.For<IFileTransactionTracker>();
@@ -43,6 +45,7 @@ public class UserProjectManagerProtectionTests
             _roleRepository,
             _projectRepository,
             _refreshTokenRepository,
+            _actionTokenRepository,
             _revokedUsersTracker,
             Substitute.For<ILogger<DeactivateUserCommandHandler>>());
 
@@ -54,6 +57,7 @@ public class UserProjectManagerProtectionTests
             Arg.Any<CancellationToken>());
         await _userRepository.Received(1).SetUserActivationStatusAsync(userId, false, Arg.Any<CancellationToken>());
         await _refreshTokenRepository.Received(1).RevokeAllUserTokensAsync(userId, Arg.Any<CancellationToken>());
+        await _actionTokenRepository.Received(1).RevokeAllByTargetUserIdAsync(userId, ActionTokenType.PasswordReset, Arg.Any<CancellationToken>());
         _revokedUsersTracker.Received(1).RegisterUserRevocation(userId);
     }
 
@@ -75,6 +79,7 @@ public class UserProjectManagerProtectionTests
             _roleRepository,
             _projectRepository,
             _refreshTokenRepository,
+            _actionTokenRepository,
             _revokedUsersTracker,
             Substitute.For<ILogger<DeactivateUserCommandHandler>>());
 
@@ -86,6 +91,7 @@ public class UserProjectManagerProtectionTests
             Arg.Any<CancellationToken>());
         await _userRepository.Received(1).SetUserActivationStatusAsync(userId, false, Arg.Any<CancellationToken>());
         await _refreshTokenRepository.Received(1).RevokeAllUserTokensAsync(userId, Arg.Any<CancellationToken>());
+        await _actionTokenRepository.Received(1).RevokeAllByTargetUserIdAsync(userId, ActionTokenType.PasswordReset, Arg.Any<CancellationToken>());
         _revokedUsersTracker.Received(1).RegisterUserRevocation(userId);
     }
 

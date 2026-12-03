@@ -38,7 +38,7 @@ internal static class ActionTokenExtensions
     }
 
     /// <summary>
-    /// Resolves an active password reset token and validates that it targets an existing user
+    /// Resolves an active password reset token and validates that it targets an existing active user
     /// and carries a non-empty underlying ASP.NET Identity reset token.
     /// </summary>
     /// <param name="actionTokenService">The action token service.</param>
@@ -60,6 +60,7 @@ internal static class ActionTokenExtensions
 
         return resolved is not null
             && resolved.Token.TargetUserId.HasValue
+            && resolved.Token.TargetUserIsActive == true
             && !string.IsNullOrWhiteSpace(resolved.Metadata.IdentityResetToken)
                 ? resolved
                 : null;

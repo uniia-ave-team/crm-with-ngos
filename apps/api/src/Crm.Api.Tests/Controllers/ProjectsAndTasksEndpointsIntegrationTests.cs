@@ -977,6 +977,7 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
             {
                 ["ConnectionStrings:PostgreSqlConnection"] = connectionString,
                 ["JwtOptions:Secret"] = "integration-test-jwt-secret-key-0123456789abcdef",
+                ["JwtOptions:ActionTokenSecret"] = "integration-test-action-token-secret-0123456789",
                 ["FileStorage:UploadDirectory"] = uploadDir,
                 ["FileStorage:BaseUrl"] = "http://localhost",
                 ["CorsSettings:AllowedOrigins:0"] = "http://localhost",

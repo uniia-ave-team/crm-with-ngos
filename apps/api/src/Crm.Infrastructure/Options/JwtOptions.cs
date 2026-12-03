@@ -20,6 +20,14 @@ public sealed class JwtOptions
     public string Secret { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the dedicated secret used for encrypting persisted <see cref="Domain.Entities.UserActionToken"/> metadata.
+    /// Keeping this separate from <see cref="Secret"/> allows independent rotation of the JWT signing secret.
+    /// </summary>
+    [Required(ErrorMessage = "ActionTokenSecret is required")]
+    [MinLength(16, ErrorMessage = "ActionTokenSecret must be at least 16 characters long")]
+    public string ActionTokenSecret { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets the expected JWT issuer (<c>iss</c>).
     /// </summary>
     [Required]

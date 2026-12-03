@@ -38,6 +38,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__PostgreSqlConnection: Host=db;Port=5432;Database=crm;Username=crm;Password=crm
       JwtOptions__Secret: local-docker-only-jwt-secret-change-me-in-production-0123456789
+      JwtOptions__ActionTokenSecret: local-docker-only-action-token-secret-change-me-in-production-0123456789
       FileStorage__BaseUrl: http://${CRM_HOST:-localhost}:5065
       CorsSettings__AllowedOrigins__0: http://${CRM_HOST:-localhost}:8080
       CorsSettings__AllowedOrigins__1: http://localhost:4200

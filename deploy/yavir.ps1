@@ -145,6 +145,7 @@ function Initialize-Installation {
     Set-EnvValue 'COMPOSE_PATH_SEPARATOR' ':'
     Set-EnvValue 'POSTGRES_PASSWORD' (New-RandomHex 24)
     Set-EnvValue 'JWT_SECRET' (New-RandomHex 32)
+    Set-EnvValue 'ACTION_TOKEN_SECRET' (New-RandomHex 32)
     New-Item -ItemType Directory -Force -Path 'backups' | Out-Null
     return $true
 }
@@ -350,6 +351,9 @@ function Invoke-Update([string] $Target) {
         }
     }
     Set-EnvValue 'CRM_VERSION' $Target
+    if (-not (Get-EnvValue 'ACTION_TOKEN_SECRET')) {
+        Set-EnvValue 'ACTION_TOKEN_SECRET' (New-RandomHex 32)
+    }
 
     & docker compose pull | Out-Host
     $ok = $LASTEXITCODE -eq 0

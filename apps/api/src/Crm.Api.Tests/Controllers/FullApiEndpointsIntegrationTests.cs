@@ -411,22 +411,52 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
         var memberProfile = (await memberClient.GetFromJsonAsync<UserProfileDto>("/api/v1/users/me", JsonOptions, ct))!;
         var memberId = memberProfile.Id;
 
-        // Password reset token lifecycle: short opaque token, validate (account identity check), paged list + search, revoke, single-use reset
+        // Password reset token lifecycle: short opaque token, revoke, re-issue supersedes prior token, wrong-type/403 checks, validate, single-use reset, access token invalidation
         var revocableResetResp = await adminClient.PostAsync($"/api/v1/users/{memberId}/password-reset-token", null, ct);
         revocableResetResp.StatusCode.ShouldBe(HttpStatusCode.OK);
         var revocableResetToken = (await revocableResetResp.Content.ReadFromJsonAsync<TokenResultDto>(JsonOptions, ct))!;
         revocableResetToken.Token.Length.ShouldBe(24);
+
+        // Non-privileged member lacks ManageUserActionTokens and CanResetPassword -> 403
+        (await memberClient.GetAsync("/api/v1/invitations", ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await memberClient.GetAsync("/api/v1/users/password-reset-tokens", ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await memberClient.PostAsync($"/api/v1/users/{memberId}/password-reset-token", null, ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        // Wrong token type: password reset token must be rejected by invitation validation endpoint
+        (await anonClient.GetAsync($"/api/v1/invitations/validate?Token={Uri.EscapeDataString(revocableResetToken.Token)}", ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        // Manual revocation immediately invalidates the active reset token
+        var revocableResetPage = (await adminClient.GetFromJsonAsync<PagedResult<ActivePasswordResetTokenDto>>(
+            $"/api/v1/users/password-reset-tokens?userId={memberId}&searchTerm=Olena&orderBy=CreatedAt&sortOrder=desc&pageNumber=1&pageSize=10",
+            JsonOptions,
+            ct))!;
+        var revocableResetId = revocableResetPage.Items.ShouldHaveSingleItem().Id;
+        (await adminClient.DeleteAsync($"/api/v1/users/password-reset-tokens/{revocableResetId}", ct))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await adminClient.DeleteAsync($"/api/v1/users/password-reset-tokens/{revocableResetId}", ct))
+            .StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await anonClient.GetAsync($"/api/v1/users/reset-password/validate?Token={Uri.EscapeDataString(revocableResetToken.Token)}", ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        // Re-issuing a password reset token automatically supersedes any previous active token for that user
+        var supersededResetResp = await adminClient.PostAsync($"/api/v1/users/{memberId}/password-reset-token", null, ct);
+        supersededResetResp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var supersededResetToken = (await supersededResetResp.Content.ReadFromJsonAsync<TokenResultDto>(JsonOptions, ct))!;
 
         var activeResetResp = await adminClient.PostAsync($"/api/v1/users/{memberId}/password-reset-token", null, ct);
         activeResetResp.StatusCode.ShouldBe(HttpStatusCode.OK);
         var activeResetToken = (await activeResetResp.Content.ReadFromJsonAsync<TokenResultDto>(JsonOptions, ct))!;
         activeResetToken.Token.Length.ShouldBe(24);
 
+        (await anonClient.GetAsync($"/api/v1/users/reset-password/validate?Token={Uri.EscapeDataString(supersededResetToken.Token)}", ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
         var resetTokensPage = (await adminClient.GetFromJsonAsync<PagedResult<ActivePasswordResetTokenDto>>(
             $"/api/v1/users/password-reset-tokens?userId={memberId}&searchTerm=Olena&orderBy=CreatedAt&sortOrder=desc&pageNumber=1&pageSize=10",
             JsonOptions,
             ct))!;
-        resetTokensPage.TotalCount.ShouldBe(2);
+        resetTokensPage.TotalCount.ShouldBe(1);
         resetTokensPage.Items.All(t => t.Email == "member@ngo.org" && t.FirstName == "Olena" && t.LastName == "Petrenko").ShouldBeTrue();
 
         // Validate endpoint identifies the target user so two users cannot mix up reset links
@@ -440,21 +470,16 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
         (await anonClient.GetAsync("/api/v1/users/reset-password/validate?Token=not-a-valid-token", ct))
             .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
-        // Revoke the older reset token and verify it is immediately invalidated
-        var olderResetId = resetTokensPage.Items.Last().Id;
-        (await adminClient.DeleteAsync($"/api/v1/users/password-reset-tokens/{olderResetId}", ct))
-            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        (await adminClient.DeleteAsync($"/api/v1/users/password-reset-tokens/{olderResetId}", ct))
-            .StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        (await anonClient.GetAsync($"/api/v1/users/reset-password/validate?Token={Uri.EscapeDataString(revocableResetToken.Token)}", ct))
-            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-
-        // Complete password reset using the valid token and confirm single-use + login with new password
+        // Complete password reset using the valid token and confirm single-use + prior access token invalidation + login with new password
         (await anonClient.PostAsJsonAsync(
                 "/api/v1/users/reset-password",
                 new ResetPasswordCommand(activeResetToken.Token, "StrongPass2!"),
                 ct))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // Access token issued prior to password reset must be rejected immediately with 401
+        (await memberClient.GetAsync("/api/v1/users/me", ct))
+            .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await anonClient.PostAsJsonAsync(
                 "/api/v1/users/reset-password",
                 new ResetPasswordCommand(activeResetToken.Token, "AnotherPass2!"),
@@ -473,24 +498,44 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
         memberTokens = (await reLoginResp.Content.ReadFromJsonAsync<AuthTokensDto>(JsonOptions, ct))!;
         memberClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", memberTokens.AccessToken);
 
-        // Admin assigns & removes extra role on user: stale access token must immediately get 401 until refreshed
+        // Admin assigns & removes extra role with ViewUser claim: stale access tokens immediately get 401 and refreshed tokens gain/lose real endpoint access
         var extraRoleResp = await adminClient.PostAsJsonAsync("/api/v1/roles", new CreateRoleCommand("Volunteer", null, null), ct);
         extraRoleResp.StatusCode.ShouldBe(HttpStatusCode.Created);
         var extraRoleId = await extraRoleResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+        (await adminClient.PostAsync($"/api/v1/roles/{extraRoleId}/claims/{viewUserClaim}", null, ct))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // Without ViewUser role, member gets 403 on GET /users
+        (await memberClient.GetAsync("/api/v1/users", ct))
+            .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
         (await adminClient.PostAsync($"/api/v1/users/{memberId}/roles/{extraRoleId}", null, ct))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
-
-        // Old token issued before role assignment is rejected immediately with 401
         (await memberClient.GetAsync("/api/v1/users/me", ct))
             .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
+        // Refreshing restores access with newly assigned ViewUser permission
+        var refreshedAfterAssignResp = await anonClient.PostAsJsonAsync(
+            "/api/v1/auth/refresh-token",
+            new RefreshTokensCommand(memberTokens.AccessToken, memberTokens.RefreshToken),
+            ct);
+        refreshedAfterAssignResp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        memberTokens = (await refreshedAfterAssignResp.Content.ReadFromJsonAsync<AuthTokensDto>(JsonOptions, ct))!;
+        memberClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", memberTokens.AccessToken);
+
+        (await memberClient.GetAsync("/api/v1/users", ct))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // Removing the role immediately invalidates the refreshed access token (401)
         (await adminClient.DeleteAsync($"/api/v1/users/{memberId}/roles/{extraRoleId}", ct))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await memberClient.GetAsync("/api/v1/users", ct))
+            .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
         (await adminClient.DeleteAsync($"/api/v1/roles/{extraRoleId}", ct))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-        // Refreshing restores access with up-to-date role_id claims while old token stays rejected
+        // Refreshing after role removal drops ViewUser again (403 on GET /users, 200 on /users/me)
         var refreshedAfterRoleChangeResp = await anonClient.PostAsJsonAsync(
             "/api/v1/auth/refresh-token",
             new RefreshTokensCommand(memberTokens.AccessToken, memberTokens.RefreshToken),
@@ -501,6 +546,8 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
 
         (await memberClient.GetAsync("/api/v1/users/me", ct))
             .StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await memberClient.GetAsync("/api/v1/users", ct))
+            .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
         // Admin uploads & retrieves user avatar (plus invalid format -> 400)
         using (var badAvatarForm = CreateMultipartFile("file", "bad.png", "image/png", Encoding.UTF8.GetBytes("invalid")))
@@ -519,7 +566,19 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
             .StatusCode.ShouldBe(HttpStatusCode.OK);
 
         // Global user custom fields schema + string JSONB values: server-generated immutable keys,
-        // update self & target values, verify smart sorting & plain SearchTerm filtering, rename label keeping key, and remove columns.
+        // ViewCustomFields enforcement on PUT, update self & target values,
+        // verify smart sorting & plain SearchTerm filtering, rename label keeping key, and remove columns.
+        // User with UpdateUser but WITHOUT ViewCustomFields is denied PUT /users/custom-fields (403 Forbidden)
+        string updateUserClaim = AccessRight.UpdateUser.ToClaimValue();
+        (await adminClient.PostAsync($"/api/v1/roles/{customRoleId}/claims/{updateUserClaim}", null, ct))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await memberClient.PutAsJsonAsync(
+                "/api/v1/users/custom-fields",
+                new SyncUserCustomFieldsCommand([]),
+                ct))
+            .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await adminClient.DeleteAsync($"/api/v1/roles/{customRoleId}/claims/{updateUserClaim}", ct))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await adminClient.PutAsJsonAsync(
                 "/api/v1/users/custom-fields",
                 new SyncUserCustomFieldsCommand(
@@ -604,6 +663,23 @@ public sealed class FullApiEndpointsIntegrationTests(ProjectsAndTasksEndpointsIn
         var adminProfileAfterPartialPatch = (await adminClient.GetFromJsonAsync<UserProfileDto>($"/api/v1/users/{adminId}", JsonOptions, ct))!;
         adminProfileAfterPartialPatch.CustomFields[expKey]?.GetValue<string>().ShouldBe("2");
         adminProfileAfterPartialPatch.CustomFields[cityKey]?.GetValue<string>().ShouldBe("Odesa");
+
+        // Regular user with ViewUser but without ViewCustomFields sees only public columns & public values on another user
+        (await adminClient.PatchAsJsonAsync(
+                $"/api/v1/users/{adminId}/custom-fields",
+                new UpdateUserCustomFieldsCommand(new JsonObject { [internalKey] = "TopSecret42" }),
+                ct))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await adminClient.PostAsync($"/api/v1/roles/{customRoleId}/claims/{viewUserClaim}", null, ct))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var visibleHeadersForRegular = (await memberClient.GetFromJsonAsync<List<UserCustomFieldDto>>("/api/v1/users/custom-fields", JsonOptions, ct))!;
+        visibleHeadersForRegular.Select(f => f.Id).ShouldNotContain(internalField.Id);
+        var adminViewedByMember = (await memberClient.GetFromJsonAsync<UserProfileDto>($"/api/v1/users/{adminId}", JsonOptions, ct))!;
+        adminViewedByMember.CustomFields.ContainsKey(internalKey).ShouldBeFalse();
+        adminViewedByMember.CustomFields[cityKey]?.GetValue<string>().ShouldBe("Odesa");
+        (await adminClient.DeleteAsync($"/api/v1/roles/{customRoleId}/claims/{viewUserClaim}", ct))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         // Admin sorts users by field ID (smart numeric DESC puts "10" ahead of "2") and searches via plain SearchTerm
         var sortedUsers = (await adminClient.GetFromJsonAsync<PagedResult<UserDto>>(

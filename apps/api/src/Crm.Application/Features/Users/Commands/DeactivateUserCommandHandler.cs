@@ -1,5 +1,6 @@
 using Crm.Application.Common.Consts;
 using Crm.Application.Interfaces;
+using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
 using Crm.Domain.Resources;
@@ -10,13 +11,14 @@ namespace Crm.Application.Features.Users.Commands;
 
 /// <summary>
 /// Handles the <see cref="DeactivateUserCommand"/> to soft-delete the business user,
-/// revoke active refresh tokens, and add the user to the revoked users cache.
+/// revoke active refresh and password-reset tokens, and add the user to the revoked users cache.
 /// </summary>
 public sealed partial class DeactivateUserCommandHandler(
     IUserRepository userRepository,
     IAuthRoleRepository roleRepository,
     IProjectRepository projectRepository,
     IUserRefreshTokenRepository userRefreshTokenRepository,
+    IUserActionTokenRepository userActionTokenRepository,
     IRevokedUsersTransactionTracker revokedUsersTracker,
     ILogger<DeactivateUserCommandHandler> logger) : ICommandHandler<DeactivateUserCommand>
 {
@@ -44,6 +46,7 @@ public sealed partial class DeactivateUserCommandHandler(
 
         await userRepository.SetUserActivationStatusAsync(command.UserId, isActive: false, cancellationToken);
         await userRefreshTokenRepository.RevokeAllUserTokensAsync(command.UserId, cancellationToken);
+        await userActionTokenRepository.RevokeAllByTargetUserIdAsync(command.UserId, ActionTokenType.PasswordReset, cancellationToken);
         revokedUsersTracker.RegisterUserRevocation(command.UserId);
 
         LogUserDeactivatedSuccessfully(logger, command.UserId);

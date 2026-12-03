@@ -121,8 +121,9 @@ import { Steps } from '@astrojs/starlight/components';
 потрібен. Тоді CRM налаштовують вручну:
 
 1. Скопіюйте `.env.example` у `.env`, обмежте доступ (`chmod 600 .env`) і
-   заповніть `CRM_VERSION`, `POSTGRES_PASSWORD` і `JWT_SECRET`. Пароль і
-   ключ мають бути випадковими, наприклад `openssl rand -hex 32`.
+   заповніть `CRM_VERSION`, `POSTGRES_PASSWORD`, `JWT_SECRET` і
+   `ACTION_TOKEN_SECRET`. Пароль і обидва ключі мають бути різними випадковими
+   рядками, наприклад `openssl rand -hex 32`.
 2. Поруч створіть `compose.proxy.yaml`: він відкриває вебклієнт і API лише
    для проксі на цьому сервері.
 

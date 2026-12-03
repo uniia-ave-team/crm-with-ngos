@@ -312,6 +312,47 @@ public class UserActionTokenHandlersTests
     }
 
     [Fact]
+    public async Task PasswordResetValidationAndExecutionShouldRejectDeactivatedUserAccount()
+    {
+        var tokenId = Guid.CreateVersion7();
+        var userId = Guid.CreateVersion7();
+        const string rawToken = "DeactivatedUserReset1234";
+
+        _actionTokenService
+            .ResolveActiveAsync<PasswordResetTokenMetadata>(rawToken, ActionTokenType.PasswordReset, Arg.Any<CancellationToken>())
+            .Returns(new ResolvedActionToken<PasswordResetTokenMetadata>(
+                CreateRecord(
+                    tokenId,
+                    ActionTokenType.PasswordReset,
+                    "disabled@ngo.org",
+                    targetUserId: userId,
+                    firstName: "Disabled",
+                    lastName: "User",
+                    targetUserIsActive: false),
+                new PasswordResetTokenMetadata("identity-reset-payload")));
+
+        var validateHandler = new ValidatePasswordResetTokenQueryHandler(
+            _actionTokenService,
+            _fileUrlProvider,
+            Substitute.For<ILogger<ValidatePasswordResetTokenQueryHandler>>());
+
+        await Should.ThrowAsync<DomainValidationException>(async () =>
+            await validateHandler.Handle(new ValidatePasswordResetTokenQuery(rawToken), CancellationToken.None));
+
+        var resetHandler = new ResetPasswordCommandHandler(
+            _actionTokenService,
+            _identityService,
+            _revokedUsersTracker,
+            Substitute.For<ILogger<ResetPasswordCommandHandler>>());
+
+        await Should.ThrowAsync<InvalidCredentialException>(async () =>
+            await resetHandler.Handle(new ResetPasswordCommand(rawToken, "NewStrongPass1!"), CancellationToken.None));
+
+        await _identityService.DidNotReceiveWithAnyArgs()
+            .ResetPasswordAsync(default, default!, default!, CancellationToken.None);
+    }
+
+    [Fact]
     public async Task PagedListAndUnifiedRevokeHandlersShouldReturnPagedResultsWithAvatarsAndDelegateRevocation()
     {
         var inviteId = Guid.CreateVersion7();
@@ -440,7 +481,8 @@ public class UserActionTokenHandlersTests
         string? avatar = null,
         DateTime? createdAt = null,
         DateTime? expiresAt = null,
-        Guid? createdBy = null)
+        Guid? createdBy = null,
+        bool? targetUserIsActive = null)
         => new(
             id,
             type,
@@ -452,5 +494,6 @@ public class UserActionTokenHandlersTests
             EncryptedMetadata: "v1.encrypted",
             createdAt ?? DateTime.UtcNow,
             expiresAt ?? DateTime.UtcNow.AddHours(24),
-            createdBy);
+            createdBy,
+            targetUserIsActive ?? (type == ActionTokenType.PasswordReset ? true : null));
 }

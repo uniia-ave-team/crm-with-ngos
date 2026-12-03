@@ -67,6 +67,7 @@ public class InfrastructureTests
             {
                 ["ConnectionStrings:PostgreSqlConnection"] = DummyConnectionString,
                 ["JwtOptions:Secret"] = "super-secret-signing-key-for-tests-1234",
+                ["JwtOptions:ActionTokenSecret"] = "action-token-secret-key-for-tests-1234",
                 ["JwtOptions:Issuer"] = "CrmTestIssuer",
                 ["JwtOptions:Audience"] = "CrmTestAudience",
                 ["FileStorage:UploadDirectory"] = "uploads",
@@ -454,6 +455,7 @@ public class InfrastructureTests
         var jwtOptions = MsOptions.Create(new JwtOptions
         {
             Secret = "super-secret-signing-key-for-tests-1234",
+            ActionTokenSecret = "action-token-encryption-key-for-tests-1234",
             Issuer = "CrmTestIssuer",
             Audience = "CrmTestAudience",
             AccessTokenExpiryMinutes = 15,
@@ -491,15 +493,24 @@ public class InfrastructureTests
     [Fact]
     public void AesGcmActionTokenProtectorShouldEncryptAuthenticateAndBindToTypeAndEmail()
     {
+        Should.Throw<ArgumentException>(() => new AesGcmActionTokenProtector(MsOptions.Create(new JwtOptions
+        {
+            Secret = "super-secret-signing-key-for-tests-1234",
+            Issuer = "CrmTestIssuer",
+            Audience = "CrmTestAudience",
+        })));
+
         var primaryOptions = MsOptions.Create(new JwtOptions
         {
             Secret = "super-secret-signing-key-for-tests-1234",
+            ActionTokenSecret = "primary-action-token-key-for-tests-12",
             Issuer = "CrmTestIssuer",
             Audience = "CrmTestAudience",
         });
         var otherKeyOptions = MsOptions.Create(new JwtOptions
         {
             Secret = "different-secret-signing-key-for-tests!",
+            ActionTokenSecret = "different-action-token-key-for-tests!",
             Issuer = "CrmTestIssuer",
             Audience = "CrmTestAudience",
         });
@@ -542,7 +553,33 @@ public class InfrastructureTests
         var decryptedReset = protector.Unprotect<PasswordResetTokenMetadata>(resetCiphertext, ActionTokenType.PasswordReset, "member@ngo.org");
         decryptedReset.ShouldNotBeNull();
         decryptedReset.IdentityResetToken.ShouldBe("CfDJ8SensitiveResetToken");
+
+        // Dedicated ActionTokenSecret survives JWT Secret rotation
+        var dedicatedSecretBeforeRotation = MsOptions.Create(new JwtOptions
+        {
+            Secret = "jwt-signing-secret-v1-for-tests-1234",
+            ActionTokenSecret = "dedicated-action-token-secret-123456",
+            Issuer = "CrmTestIssuer",
+            Audience = "CrmTestAudience",
+        });
+        var dedicatedSecretAfterRotation = MsOptions.Create(new JwtOptions
+        {
+            Secret = "jwt-signing-secret-v2-rotated-567890",
+            ActionTokenSecret = "dedicated-action-token-secret-123456",
+            Issuer = "CrmTestIssuer",
+            Audience = "CrmTestAudience",
+        });
+
+        var beforeRotationProtector = new AesGcmActionTokenProtector(dedicatedSecretBeforeRotation);
+        var afterRotationProtector = new AesGcmActionTokenProtector(dedicatedSecretAfterRotation);
+        string dedicatedCiphertext = beforeRotationProtector.Protect(inviteMetadata, ActionTokenType.Invitation, "invitee@ngo.org");
+
+        afterRotationProtector.Unprotect<InvitationTokenMetadata>(dedicatedCiphertext, ActionTokenType.Invitation, "invitee@ngo.org")
+            .ShouldNotBeNull();
+        protector.Unprotect<InvitationTokenMetadata>(dedicatedCiphertext, ActionTokenType.Invitation, "invitee@ngo.org")
+            .ShouldBeNull();
     }
+
 
     [Fact]
     public async Task UserActionTokenServiceShouldIssueResolveAndEnforceNotFoundOnRevoke()
@@ -583,6 +620,7 @@ public class InfrastructureTests
         rawIssued.ShouldBe(issued.Token);
         stored.ShouldNotBeNull();
         stored.TargetEmail.ShouldBe("member@ngo.org");
+        await repository.Received(1).RevokeAllByTargetEmailAsync("member@ngo.org", ActionTokenType.Invitation, ct);
         stored.CreatedBy.ShouldBe(adminId);
 
         repository.GetActiveByRawTokenAsync<ActionTokenRecord>(issued.Token, ActionTokenType.Invitation, ct)
@@ -600,12 +638,53 @@ public class InfrastructureTests
         resolved.Metadata.NgoId.ShouldBe(ngoId);
         resolved.Metadata.RoleIds.ShouldBe([roleId]);
 
+        var targetUserId = Guid.CreateVersion7();
+        await service.IssueAsync(
+            ActionTokenType.PasswordReset,
+            "member@ngo.org",
+            new PasswordResetTokenMetadata("raw-identity-reset"),
+            targetUserId: targetUserId,
+            createdBy: adminId,
+            cancellationToken: ct);
+        await repository.Received(1).RevokeAllByTargetUserIdAsync(targetUserId, ActionTokenType.PasswordReset, ct);
+
         var missingId = Guid.CreateVersion7();
         repository.DeleteByIdAsync(missingId, ActionTokenType.Invitation, ct).Returns(false);
 
         await Should.ThrowAsync<EntityNotFoundException<UserActionToken>>(async () =>
             await service.RevokeByIdAsync(missingId, ActionTokenType.Invitation, ct));
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("too-short")]
+    public void AddJwtAuthenticationShouldRejectMissingOrShortActionTokenSecret(string? actionTokenSecret)
+    {
+        var values = new Dictionary<string, string?>
+        {
+            ["JwtOptions:Secret"] = "super-secret-signing-key-for-tests-1234",
+            ["JwtOptions:Issuer"] = "CrmTestIssuer",
+            ["JwtOptions:Audience"] = "CrmTestAudience",
+        };
+        if (actionTokenSecret is not null)
+        {
+            values["JwtOptions:ActionTokenSecret"] = actionTokenSecret;
+        }
+
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(values)
+            .Build();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddJwtAuthentication(config);
+
+        using var provider = services.BuildServiceProvider();
+        Should.Throw<Microsoft.Extensions.Options.OptionsValidationException>(
+            () => _ = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<JwtOptions>>().Value);
+    }
+
 
     [Fact]
     public async Task PermissionServiceShouldEnforceConsistentOrdinalCaseSensitivityForSingleAndMultipleRoles()
