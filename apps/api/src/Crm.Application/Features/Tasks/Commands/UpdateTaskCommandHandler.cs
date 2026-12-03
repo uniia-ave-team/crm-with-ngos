@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Crm.Application.Common.Consts;
 using Crm.Application.Features.Tasks.Extensions;
 using Crm.Application.Interfaces;
+using Crm.Domain.Enums;
 using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
 using Mediator;
@@ -58,7 +59,15 @@ public sealed partial class UpdateTaskCommandHandler(
 
         task.ApplyFullStatusUpdate(command.Status, command.EndDate, utcNow);
 
-        if (command.AssigneeIds is not null)
+        if (command.AssignAll)
+        {
+            var eligibleAssigneeIds = await taskRepository.GetEligibleAssigneeIdsAsync(
+                command.ProjectId,
+                projectAccess.Visibility == ProjectVisibility.Private,
+                cancellationToken);
+            await taskRepository.SyncTaskUsersAsync(task.Id, eligibleAssigneeIds, cancellationToken);
+        }
+        else if (command.AssigneeIds is not null)
         {
             await assigneeValidator.ValidateAsync(command.AssigneeIds, command.ProjectId, projectAccess, cancellationToken);
             await taskRepository.SyncTaskUsersAsync(task.Id, command.AssigneeIds, cancellationToken);

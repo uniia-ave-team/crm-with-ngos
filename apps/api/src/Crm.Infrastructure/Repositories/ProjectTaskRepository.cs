@@ -117,6 +117,50 @@ public class ProjectTaskRepository(ApplicationDbContext appDbContext)
     }
 
     /// <inheritdoc />
+    public Task<List<Guid>> GetEligibleAssigneeIdsAsync(
+        Guid projectId,
+        bool isPrivateProject,
+        CancellationToken cancellationToken = default)
+    {
+        string viewProjectClaim = AccessRight.ViewProject.ToClaimValue();
+        string viewTaskClaim = AccessRight.ViewTask.ToClaimValue();
+        string manageAllClaim = AccessRight.ManageAllProjects.ToClaimValue();
+
+        IQueryable<User> query = Context.Set<User>()
+            .AsNoTracking()
+            .Where(u => u.IsActive
+                        && Context.Set<AuthUserRole>().Any(ur =>
+                            ur.UserId == u.Id
+                            && Context.Set<AuthRoleClaim>().Any(rc =>
+                                rc.RoleId == ur.RoleId
+                                && rc.ClaimType == CustomClaimTypes.Permission
+                                && rc.ClaimValue == viewProjectClaim))
+                        && Context.Set<AuthUserRole>().Any(ur =>
+                            ur.UserId == u.Id
+                            && Context.Set<AuthRoleClaim>().Any(rc =>
+                                rc.RoleId == ur.RoleId
+                                && rc.ClaimType == CustomClaimTypes.Permission
+                                && rc.ClaimValue == viewTaskClaim)));
+
+        if (isPrivateProject)
+        {
+            query = query.Where(u =>
+                Context.Set<ProjectMember>().Any(m => m.ProjectId == projectId && m.UserId == u.Id)
+                || Context.Set<AuthUserRole>().Any(ur =>
+                    ur.UserId == u.Id
+                    && Context.Set<AuthRoleClaim>().Any(rc =>
+                        rc.RoleId == ur.RoleId
+                        && rc.ClaimType == CustomClaimTypes.Permission
+                        && rc.ClaimValue == manageAllClaim)));
+        }
+
+        return query
+            .OrderBy(u => u.Id)
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task<bool> AssignToTaskAsync(Guid taskId, Guid userId, CancellationToken cancellationToken = default)
         => AddJoinIfNotExistsAsync(
             x => x.TaskId == taskId && x.UserId == userId,

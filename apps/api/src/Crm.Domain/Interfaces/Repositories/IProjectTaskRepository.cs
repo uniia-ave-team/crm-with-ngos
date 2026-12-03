@@ -98,6 +98,20 @@ public interface IProjectTaskRepository : IGenericRepository<ProjectTask>, IRowL
     Task RemoveInaccessibleUserDataAsync(Guid projectId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Asynchronously retrieves all active user identifiers eligible to be assigned to tasks in <paramref name="projectId"/>
+    /// (active users holding global <see cref="Enums.AccessRight.ViewProject"/> and <see cref="Enums.AccessRight.ViewTask"/>,
+    /// restricted to project members and <see cref="Enums.AccessRight.ManageAllProjects"/> holders when <paramref name="isPrivateProject"/> is <see langword="true"/>).
+    /// </summary>
+    /// <param name="projectId">The unique identifier of the target project.</param>
+    /// <param name="isPrivateProject">Whether the target project has private visibility.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns>A deterministically ordered list of eligible user identifiers.</returns>
+    Task<List<Guid>> GetEligibleAssigneeIdsAsync(
+        Guid projectId,
+        bool isPrivateProject,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Asynchronously assigns the specified user to a task if not already assigned.
     /// </summary>
     /// <param name="taskId">The unique identifier of the task.</param>

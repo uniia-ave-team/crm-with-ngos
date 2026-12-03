@@ -22,6 +22,7 @@ namespace Crm.Application.Features.Tasks.Commands;
 /// <param name="EndDate">The updated optional UTC end/completion date/time of the task.</param>
 /// <param name="ExternalLinks">An optional list of external links to replace on the task when provided.</param>
 /// <param name="Metadata">An optional JSON key-value metadata payload to replace on the task when provided.</param>
+/// <param name="AssignAll">When <see langword="true"/>, ignores <paramref name="AssigneeIds"/> and synchronizes task assignees to all active eligible users who can access the project and tasks.</param>
 public record UpdateTaskCommand(
     [property: JsonRequired] Guid TopicId,
     string Title,
@@ -33,7 +34,8 @@ public record UpdateTaskCommand(
     [property: JsonRequired] TaskPriority Priority,
     DateTime? EndDate = null,
     IReadOnlyList<TaskExternalLinkDto>? ExternalLinks = null,
-    JsonObject? Metadata = null) : ICommand, ITransactionalCommand, IProjectScoped, IAssigneeAccessValidated
+    JsonObject? Metadata = null,
+    bool AssignAll = false) : ICommand, ITransactionalCommand, IProjectScoped, IAssigneeAccessValidated
 {
     /// <summary>
     /// Gets the unique identifier of the parent project, populated from the route parameter.
@@ -54,7 +56,7 @@ public record UpdateTaskCommand(
     ProjectClaim IProjectScoped.RequiredProjectClaim => ProjectClaim.Edit;
 
     /// <inheritdoc />
-    IReadOnlyCollection<Guid> IAssigneeAccessValidated.TargetAssigneeIds => AssigneeIds ?? [];
+    IReadOnlyCollection<Guid> IAssigneeAccessValidated.TargetAssigneeIds => AssignAll ? [] : AssigneeIds ?? [];
 
     /// <inheritdoc />
     AssigneeTargetKind IAssigneeAccessValidated.AssigneeTargetKind => AssigneeTargetKind.Task;

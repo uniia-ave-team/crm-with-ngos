@@ -722,6 +722,87 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
             ct);
         directAdminTask!.AssignedUsers.Select(u => u.Id).ShouldBe([adminId]);
 
+        var assignAllPrivateTaskResp = await peerClient.PostAsJsonAsync(
+            $"/api/v1/projects/{handoffOnDeactivateProjId}/tasks",
+            new CreateTaskCommand(
+                privateTopicId,
+                "Assign All In Private Project",
+                AssigneeIds: null,
+                TagIds: [],
+                Description: null,
+                StartDate: new DateTime(2026, 11, 20, 9, 0, 0, DateTimeKind.Utc),
+                AssignAll: true),
+            ct);
+        assignAllPrivateTaskResp.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var assignAllPrivateTaskId = await assignAllPrivateTaskResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+
+        var assignAllPrivateTask = await adminClient.GetFromJsonAsync<TaskDto>(
+            $"/api/v1/projects/{handoffOnDeactivateProjId}/tasks/{assignAllPrivateTaskId}",
+            JsonOptions,
+            ct);
+        assignAllPrivateTask!.AssignedUsers.Select(u => u.Id).ShouldBe([adminId, peerId], ignoreOrder: true);
+
+        // AssignAll=true on a Public project assigns all active eligible users with ViewProject + ViewTask (excluding inactive and restricted users),
+        // and switching Public -> Private preserves non-member ManageAllProjects assignees while removing regular non-members.
+        var openAllProjId = await CreateProjectAsync(peerClient, "Open All Hands", ProjectVisibility.Public, ct);
+        var openTopicResp = await peerClient.PostAsJsonAsync(
+            $"/api/v1/projects/{openAllProjId}/topics",
+            new CreateTopicCommand("Open Backlog", 0),
+            ct);
+        openTopicResp.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var openTopicId = await openTopicResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+
+        var assignAllPublicTaskResp = await peerClient.PostAsJsonAsync(
+            $"/api/v1/projects/{openAllProjId}/tasks",
+            new CreateTaskCommand(
+                openTopicId,
+                "Open Task Initially Only Peer",
+                [peerId],
+                [],
+                null,
+                new DateTime(2026, 11, 20, 9, 0, 0, DateTimeKind.Utc)),
+            ct);
+        assignAllPublicTaskResp.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var assignAllPublicTaskId = await assignAllPublicTaskResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+
+        (await peerClient.PutAsJsonAsync(
+                $"/api/v1/projects/{openAllProjId}/tasks/{assignAllPublicTaskId}",
+                new UpdateTaskCommand(
+                    openTopicId,
+                    "Open Task Updated To Assign All",
+                    AssigneeIds: null,
+                    TagIds: [],
+                    Description: null,
+                    StartDate: new DateTime(2026, 11, 20, 9, 0, 0, DateTimeKind.Utc),
+                    Status: ProjectTaskStatus.InProgress,
+                    Priority: TaskPriority.High,
+                    AssignAll: true),
+                ct))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var assignAllPublicTask = await adminClient.GetFromJsonAsync<TaskDto>(
+            $"/api/v1/projects/{openAllProjId}/tasks/{assignAllPublicTaskId}",
+            JsonOptions,
+            ct);
+        assignAllPublicTask!.AssignedUsers.Select(u => u.Id).ShouldBe([adminId, peerId], ignoreOrder: true);
+
+        // Converting Open All Hands to Private keeps both Peer (explicit member) and Admin (ManageAllProjects holder without explicit membership)
+        (await peerClient.PutAsJsonAsync(
+                $"/api/v1/projects/{openAllProjId}",
+                new UpdateProjectCommand(
+                    "Open All Hands",
+                    "Now private",
+                    ProjectVisibility.Private,
+                    new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc)),
+                ct))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var openTaskAfterPrivate = await adminClient.GetFromJsonAsync<TaskDto>(
+            $"/api/v1/projects/{openAllProjId}/tasks/{assignAllPublicTaskId}",
+            JsonOptions,
+            ct);
+        openTaskAfterPrivate!.AssignedUsers.Select(u => u.Id).ShouldBe([adminId, peerId], ignoreOrder: true);
+
         (await adminClient.PostAsync($"/api/v1/users/{peerId}/deactivate", null, ct))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
 

@@ -50,7 +50,7 @@ public sealed class CreateTaskCommandValidator : AbstractValidator<CreateTaskCom
 
         RuleForEach(x => x.AssigneeIds)
             .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationUserIdRequired)
-            .When(x => x.AssigneeIds is not null);
+            .When(x => !x.AssignAll && x.AssigneeIds is not null);
 
         RuleForEach(x => x.TagIds)
             .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTagIdRequired)
