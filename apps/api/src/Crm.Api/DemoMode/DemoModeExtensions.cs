@@ -106,6 +106,9 @@ public static class DemoModeExtensions
         // changes in the shared database after their sandbox is gone.
         services.PostConfigure<AuditOptions>(options => options.Enabled = false);
 
+        // Record positions are compacted in the background outside any sandbox, which would change the shared database.
+        services.Replace(ServiceDescriptor.Singleton<ICustomRecordRebalanceScheduler, DemoSkippedRebalanceScheduler>());
+
         services.Decorate<IFileStorageService>((sp, inner) =>
             new DemoSandboxFileStorageService(
                 inner,

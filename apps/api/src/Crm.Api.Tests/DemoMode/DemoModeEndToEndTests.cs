@@ -236,6 +236,15 @@ public sealed class DemoModeEndToEndTests(DemoModeEndToEndTests.DemoApiFixture f
     }
 
     [Fact]
+    public void RecordPositionsShouldNotBeCompactedInTheBackground()
+    {
+        SkipWithoutDocker();
+
+        // The background worker runs outside any sandbox: it would compact the shared database, not the visitor's copy.
+        fixture.Services.GetRequiredService<ICustomRecordRebalanceScheduler>().ShouldBeOfType<DemoSkippedRebalanceScheduler>();
+    }
+
+    [Fact]
     public async Task FailedSignInShouldNotCreateASandbox()
     {
         SkipWithoutDocker();
@@ -346,8 +355,13 @@ public sealed class DemoModeEndToEndTests(DemoModeEndToEndTests.DemoApiFixture f
         /// <summary>
         /// Gets the sandbox manager of the running API.
         /// </summary>
-        public DemoSandboxManager SandboxManager =>
-            (_factory ?? throw new InvalidOperationException("The API is not running.")).Services.GetRequiredService<DemoSandboxManager>();
+        public DemoSandboxManager SandboxManager => Services.GetRequiredService<DemoSandboxManager>();
+
+        /// <summary>
+        /// Gets the services of the running API.
+        /// </summary>
+        public IServiceProvider Services =>
+            (_factory ?? throw new InvalidOperationException("The API is not running.")).Services;
 
         /// <inheritdoc />
         public async ValueTask InitializeAsync()

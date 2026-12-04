@@ -1,4 +1,4 @@
-using Crm.Infrastructure.Consts;
+using Crm.Infrastructure.Persistence.Extensions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 
@@ -42,7 +42,8 @@ public sealed partial class PostgresDemoSandboxDatabase : IDemoSandboxDatabase
         _logger = logger;
         _maxPoolSize = options.Value.Sandbox.MaxPoolSize;
 
-        string connectionString = configuration.GetConnectionString(ConfigurationKeys.PostgreSqlConnection)
+        // The same connection string as the shared database, so sandboxes also turn GSS encryption off by default.
+        string connectionString = configuration.GetPostgreSqlConnectionString()
             ?? throw new InvalidOperationException("Demo Mode needs the PostgreSQL connection string.");
 
         _baseBuilder = new NpgsqlConnectionStringBuilder(connectionString);
