@@ -748,6 +748,7 @@ public sealed partial class DemoDataSeederTests(DemoDataSeederTests.DemoDatabase
             {
                 ["ConnectionStrings:PostgreSqlConnection"] = connectionString,
                 ["JwtOptions:Secret"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
+                ["JwtOptions:ActionTokenSecret"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
                 ["JwtOptions:Issuer"] = "CrmApi",
                 ["JwtOptions:Audience"] = "CrmClient",
                 ["IdentityOptions:RequiredLength"] = "8",

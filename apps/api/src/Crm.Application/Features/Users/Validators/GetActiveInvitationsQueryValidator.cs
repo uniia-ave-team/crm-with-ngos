@@ -1,6 +1,7 @@
 using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Queries;
 using Crm.Domain.Extensions;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -19,12 +20,14 @@ public sealed class GetActiveInvitationsQueryValidator : AbstractValidator<GetAc
 
         RuleFor(x => x.OrderBy)
             .Must(UserActionTokenExtensions.IsAllowedInvitationOrderBy)
-            .WithMessage(x => $"OrderBy property '{x.OrderBy}' is invalid. Allowed values are: Email, CreatedAt, ExpiresAt.")
+            .WithLocalizedMessage(
+                ErrorCodes.ValidationOrderByPropertyInvalidAllowed,
+                x => [x.OrderBy, "Email, CreatedAt, ExpiresAt"])
             .When(x => !string.IsNullOrWhiteSpace(x.OrderBy));
 
         RuleFor(x => x.CreatedBy)
             .NotEqual(Guid.Empty)
-            .WithMessage("CreatedBy user ID must not be empty.")
+            .WithLocalizedMessage(ErrorCodes.ValidationCreatedByUserIdNotEmpty)
             .When(x => x.CreatedBy.HasValue);
     }
 }

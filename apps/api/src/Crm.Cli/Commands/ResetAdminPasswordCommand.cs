@@ -19,10 +19,12 @@ namespace Crm.Cli.Commands;
 /// </summary>
 /// <param name="identityService">The identity service used to manage user authentication and authorization.</param>
 /// <param name="authUserRepository">The repository used to access and manage authentication user data.</param>
+/// <param name="cliConsole">The console abstraction used to read piped passwords.</param>
 /// <param name="logger">The logger instance used for structured diagnostic output.</param>
 public partial class ResetAdminPasswordCommand(
     IIdentityService identityService,
     IAuthUserRepository authUserRepository,
+    ICliConsole cliConsole,
     ILogger<ResetAdminPasswordCommand> logger) : ICliCommand
 {
     private const string Email = "email";
@@ -90,11 +92,11 @@ public partial class ResetAdminPasswordCommand(
         return true;
     }
 
-    private static string ReadHiddenPassword(string prompt)
+    private string ReadHiddenPassword(string prompt)
     {
-        if (Console.IsInputRedirected)
+        if (cliConsole.IsInputRedirected)
         {
-            return Console.ReadLine() ?? string.Empty;
+            return cliConsole.In.ReadLine() ?? string.Empty;
         }
 
         Console.Write(prompt);

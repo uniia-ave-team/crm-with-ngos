@@ -2,7 +2,9 @@ using Crm.Domain.Common;
 using Crm.Domain.Constants;
 using Crm.Domain.Entities;
 using Crm.Domain.Enums;
+using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Infrastructure.Entities;
 using Crm.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -61,27 +63,37 @@ public sealed class TaskCommentRepository(ApplicationDbContext appDbContext)
             .Where(m => m.ProjectId == taskInfo.ProjectId && m.UserId != authorUserId && m.User.IsActive)
             .Select(m => m.UserId);
 
+        IQueryable<Guid> assigneeIds = Context.Set<TaskUser>()
+            .AsNoTracking()
+            .Where(tu => tu.TaskId == comment.TaskId && tu.UserId != authorUserId && tu.User.IsActive)
+            .Select(tu => tu.UserId);
+
+        IQueryable<Guid> commenterIds = DbSet
+            .AsNoTracking()
+            .Where(c => c.TaskId == comment.TaskId
+                        && c.UserId.HasValue
+                        && c.UserId.Value != authorUserId
+                        && c.User != null
+                        && c.User.IsActive)
+            .Select(c => c.UserId!.Value);
+
         IQueryable<Guid> recipientQuery;
         if (taskInfo.Visibility == ProjectVisibility.Private)
         {
-            recipientQuery = memberIds.Distinct();
+            string manageAllClaim = AccessRight.ManageAllProjects.ToClaimValue();
+            IQueryable<Guid> participatingGlobalManagers = assigneeIds
+                .Union(commenterIds)
+                .Where(userId => Context.Set<AuthUserRole>().Any(ur =>
+                    ur.UserId == userId
+                    && Context.Set<AuthRoleClaim>().Any(rc =>
+                        rc.RoleId == ur.RoleId
+                        && rc.ClaimType == CustomClaimTypes.Permission
+                        && rc.ClaimValue == manageAllClaim)));
+
+            recipientQuery = memberIds.Union(participatingGlobalManagers);
         }
         else
         {
-            IQueryable<Guid> assigneeIds = Context.Set<TaskUser>()
-                .AsNoTracking()
-                .Where(tu => tu.TaskId == comment.TaskId && tu.UserId != authorUserId && tu.User.IsActive)
-                .Select(tu => tu.UserId);
-
-            IQueryable<Guid> commenterIds = DbSet
-                .AsNoTracking()
-                .Where(c => c.TaskId == comment.TaskId
-                            && c.UserId.HasValue
-                            && c.UserId.Value != authorUserId
-                            && c.User != null
-                            && c.User.IsActive)
-                .Select(c => c.UserId!.Value);
-
             recipientQuery = memberIds
                 .Union(assigneeIds)
                 .Union(commenterIds);

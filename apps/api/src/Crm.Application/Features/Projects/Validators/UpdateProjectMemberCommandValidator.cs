@@ -1,5 +1,6 @@
-using Crm.Application.Common.Consts;
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Projects.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Projects.Validators;
@@ -15,15 +16,15 @@ public sealed class UpdateProjectMemberCommandValidator : AbstractValidator<Upda
     public UpdateProjectMemberCommandValidator()
     {
         RuleFor(x => x.ProjectId)
-            .NotEmpty().WithMessage(ValidationMessages.ProjectIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationProjectIdRequired);
 
         RuleFor(x => x.UserId)
-            .NotEmpty().WithMessage(ValidationMessages.UserIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationUserIdRequired);
 
         RuleFor(x => x.RoleTitle)
             .ValidProjectRoleTitle();
 
         RuleFor(x => x.Claim)
-            .IsInEnum().WithMessage(ValidationMessages.InvalidProjectClaim);
+            .IsInEnum().WithLocalizedMessage(ErrorCodes.ValidationInvalidProjectClaim);
     }
 }

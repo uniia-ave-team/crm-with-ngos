@@ -1,0 +1,48 @@
+<Project>
+  <!--
+    MSBuild's ResolveAssemblyReference discovers satellite assemblies using
+    CultureInfo.GetCultures(CultureTypes.AllCultures), which on Windows omits valid
+    ISO 639-3 cultures such as 'crh' (Crimean Tatar). This target discovers any
+    missing project-reference satellite assemblies and registers them in
+    ReferenceSatellitePaths and ReferenceCopyLocalPaths so build, test, deps.json,
+    and publish include them automatically across platforms without duplicates.
+  -->
+  <Target Name="ResolveCustomCultureSatelliteAssemblies" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <_ProjectReferenceDirs Include="@(ReferencePath->'%(RootDir)%(Directory)')"
+                             Condition="'%(ReferencePath.ReferenceSourceTarget)' == 'ProjectReference'">
+        <AssemblyName>%(ReferencePath.Filename)</AssemblyName>
+        <MSBuildSourceProjectFile>%(ReferencePath.MSBuildSourceProjectFile)</MSBuildSourceProjectFile>
+        <OriginalItemSpec>%(ReferencePath.OriginalItemSpec)</OriginalItemSpec>
+      </_ProjectReferenceDirs>
+
+      <_DiscoveredProjectSatellites Include="%(_ProjectReferenceDirs.Identity)*\%(_ProjectReferenceDirs.AssemblyName).resources.dll"
+                                    Condition="'@(_ProjectReferenceDirs)' != ''">
+        <MSBuildSourceProjectFile>%(_ProjectReferenceDirs.MSBuildSourceProjectFile)</MSBuildSourceProjectFile>
+        <OriginalItemSpec>%(_ProjectReferenceDirs.OriginalItemSpec)</OriginalItemSpec>
+      </_DiscoveredProjectSatellites>
+
+      <_ExistingSatelliteFullPaths Include="@(ReferenceCopyLocalPaths->'%(FullPath)')"
+                                   Condition="'%(ReferenceCopyLocalPaths.Extension)' == '.dll' and $([System.String]::Copy('%(ReferenceCopyLocalPaths.Filename)').EndsWith('.resources'))" />
+
+      <_MissingProjectSatellites Include="@(_DiscoveredProjectSatellites)"
+                                 Exclude="@(_ExistingSatelliteFullPaths)" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'@(_MissingProjectSatellites)' != ''">
+      <_MissingProjectSatellitesWithCulture Include="@(_MissingProjectSatellites)">
+        <Culture>$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('%(FullPath)'))))</Culture>
+        <CopyLocal>true</CopyLocal>
+        <ReferenceSourceTarget>ProjectReference</ReferenceSourceTarget>
+      </_MissingProjectSatellitesWithCulture>
+
+      <_MissingProjectSatellitesFinal Include="@(_MissingProjectSatellitesWithCulture)">
+        <DestinationSubDirectory>%(Culture)$([System.IO.Path]::DirectorySeparatorChar)</DestinationSubDirectory>
+        <DestinationSubPath>%(Culture)$([System.IO.Path]::DirectorySeparatorChar)%(Filename)%(Extension)</DestinationSubPath>
+      </_MissingProjectSatellitesFinal>
+
+      <ReferenceSatellitePaths Include="@(_MissingProjectSatellitesFinal)" />
+      <ReferenceCopyLocalPaths Include="@(_MissingProjectSatellitesFinal)" />
+    </ItemGroup>
+  </Target>
+</Project>

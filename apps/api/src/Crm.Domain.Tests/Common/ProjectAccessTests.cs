@@ -68,4 +68,20 @@ public class ProjectAccessTests
         manager.CanManage.ShouldBeTrue();
         Should.NotThrow(() => manager.EnsureHasClaim(projectId, ProjectClaim.Manage));
     }
+
+    [Fact]
+    public void GlobalProjectAccessShouldGrantViewEditAndManageOnPrivateProjectWithoutMembership()
+    {
+        var projectId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        var access = new ProjectAccess(ProjectVisibility.Private, Claim: null, userId, HasGlobalProjectAccess: true);
+
+        access.CanView.ShouldBeTrue();
+        access.CanEdit.ShouldBeTrue();
+        access.CanManage.ShouldBeTrue();
+
+        Should.NotThrow(() => access.EnsureHasClaim(projectId, ProjectClaim.View));
+        Should.NotThrow(() => access.EnsureHasClaim(projectId, ProjectClaim.Edit));
+        Should.NotThrow(() => access.EnsureHasClaim(projectId, ProjectClaim.Manage));
+    }
 }

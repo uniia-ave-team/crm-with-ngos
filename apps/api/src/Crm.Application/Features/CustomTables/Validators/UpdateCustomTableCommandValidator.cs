@@ -2,6 +2,7 @@ using Crm.Application.Common.Validators;
 using Crm.Application.Dtos.CustomTables;
 using Crm.Application.Features.CustomTables.Commands;
 using Crm.Domain.Constants.Validation;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.CustomTables.Validators;
@@ -17,22 +18,22 @@ public sealed class UpdateCustomTableCommandValidator : AbstractValidator<Update
     public UpdateCustomTableCommandValidator()
     {
         RuleFor(x => x.Id)
-            .NotEmpty().WithMessage("Table ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTableIdRequired);
 
         RuleFor(x => x.Name)
             .ApplyRequiredTextRules(
                 CustomTableValidationConstants.MaxNameLength,
-                "Table name is required.",
-                $"Table name must not exceed {CustomTableValidationConstants.MaxNameLength} characters.");
+                ErrorCodes.ValidationTableNameRequired,
+                ErrorCodes.ValidationTableNameMaxLength);
 
         RuleFor(x => x.Description)
             .ApplyOptionalTextRules(
                 CustomTableValidationConstants.MaxDescriptionLength,
-                $"Description must not exceed {CustomTableValidationConstants.MaxDescriptionLength} characters.")
+                ErrorCodes.ValidationDescriptionMaxLength)
             .When(x => !string.IsNullOrEmpty(x.Description));
 
         RuleFor(x => x.Fields)
-            .NotEmpty().WithMessage("At least one field is required.")
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationAtLeastOneFieldRequired)
             .SetValidator(new IdentifiableFieldListValidator<UpdateCustomFieldDto>());
     }
 }

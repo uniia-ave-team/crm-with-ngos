@@ -18,6 +18,7 @@ namespace Crm.Domain.Common;
 /// <param name="CreatedAt">The UTC+0 creation timestamp.</param>
 /// <param name="ExpiresAt">The UTC+0 expiration timestamp.</param>
 /// <param name="CreatedBy">The optional identifier of the administrator who issued the token.</param>
+/// <param name="TargetUserIsActive">Whether the targeted user account is active, when applicable.</param>
 public sealed record UserActionTokenRecord(
     Guid Id,
     ActionTokenType Type,
@@ -29,4 +30,5 @@ public sealed record UserActionTokenRecord(
     string? EncryptedMetadata,
     DateTime CreatedAt,
     DateTime ExpiresAt,
-    Guid? CreatedBy);
+    Guid? CreatedBy,
+    bool? TargetUserIsActive = null);

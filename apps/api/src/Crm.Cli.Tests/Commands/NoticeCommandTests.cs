@@ -82,6 +82,8 @@ public class NoticeCommandTests
     [InlineData("notice", "set", "--message", "Maintenance", "--starts-at", "invalid", "--ends-at", "2026-11-20T23:00:00Z")]
     [InlineData("notice", "set", "--message", "Maintenance", "--starts-at", "2026-11-20T23:00:00Z", "--ends-at", "2026-11-20T22:00:00Z")]
     [InlineData("notice", "set", "--message", "Maintenance", "--starts-at", "2026-11-20T22:00:00Z", "--ends-at", "2026-11-20T22:00:00Z")]
+    [InlineData("notice", "set", "--message", "Maintenance", "--starts-at", "2026-11-20T22:00:00", "--ends-at", "2026-11-20T23:00:00Z")]
+    [InlineData("notice", "set", "--message", "Maintenance", "--starts-at", "2026-11-20T22:00:00Z", "--ends-at", "2026-11-20T23:00:00")]
     public async Task InvalidArgumentsShouldReturnNonZeroWithoutWritingToDatabase(params string[] rawArgs)
     {
         var ct = TestContext.Current.CancellationToken;

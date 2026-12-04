@@ -376,6 +376,7 @@ public sealed class DemoModeEndToEndTests(DemoModeEndToEndTests.DemoApiFixture f
                 .UseSetting("environment", "Production")
                 .UseSetting("ConnectionStrings:PostgreSqlConnection", connectionString)
                 .UseSetting("JwtOptions:Secret", "demo-e2e-tests-jwt-secret-0123456789-0123456789")
+                .UseSetting("JwtOptions:ActionTokenSecret", "demo-e2e-tests-action-token-secret-0123456789")
                 .UseSetting("DemoMode:Enabled", "true")
                 .UseSetting("DemoMode:Sandbox:NewSandboxesPerAddress", "1000")
                 .UseSetting("FileStorage:UploadDirectory", _uploadDirectory)

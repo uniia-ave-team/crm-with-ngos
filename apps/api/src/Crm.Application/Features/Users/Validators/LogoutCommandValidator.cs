@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -14,9 +16,9 @@ public sealed class LogoutCommandValidator : AbstractValidator<LogoutCommand>
     public LogoutCommandValidator()
     {
         RuleFor(x => x.UserId)
-            .NotEmpty().WithMessage("User ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationUserIdRequired);
 
         RuleFor(x => x.RefreshToken)
-            .NotEmpty().WithMessage("Refresh token is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationRefreshTokenRequired);
     }
 }

@@ -35,6 +35,6 @@ public sealed partial class GetLoginPageImageByIdQueryHandler(
     [LoggerMessage(EventId = LogEventIds.FetchingLoginPageImageById, Level = LogLevel.Information, Message = "Fetching login page image with ID: {Id}")]
     private static partial void LogFetchingImageById(ILogger logger, Guid id);
 
-    [LoggerMessage(EventId = LogEventIds.LoginPageImageByIdFetchedSuccessfully, Level = LogLevel.Information, Message = "Successfully fetched login page image with ID: {Id}")]
+    [LoggerMessage(EventId = LogEventIds.LoginPageImageByIdFetched, Level = LogLevel.Information, Message = "Successfully fetched login page image with ID: {Id}")]
     private static partial void LogFetchedImageByIdSuccessfully(ILogger logger, Guid id);
 }

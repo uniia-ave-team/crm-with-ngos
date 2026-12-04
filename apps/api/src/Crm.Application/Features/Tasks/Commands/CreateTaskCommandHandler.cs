@@ -3,6 +3,7 @@ using Crm.Application.Common.Consts;
 using Crm.Application.Features.Tasks.Extensions;
 using Crm.Application.Interfaces;
 using Crm.Domain.Entities;
+using Crm.Domain.Enums;
 using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
 using Mediator;
@@ -39,8 +40,19 @@ public sealed partial class CreateTaskCommandHandler(
         var projectAccess = await projectAccessService.GetRequiredAsync(command.ProjectId, cancellationToken);
         await topicRepository.EnsureExistsInProjectAsync(command.ProjectId, command.TopicId, cancellationToken);
 
-        var assigneeIds = command.AssigneeIds ?? [];
-        await assigneeValidator.ValidateAsync(assigneeIds, command.ProjectId, projectAccess, cancellationToken);
+        IReadOnlyCollection<Guid> assigneeIds;
+        if (command.AssignAll)
+        {
+            assigneeIds = await taskRepository.GetEligibleAssigneeIdsAsync(
+                command.ProjectId,
+                projectAccess.Visibility == ProjectVisibility.Private,
+                cancellationToken);
+        }
+        else
+        {
+            assigneeIds = command.AssigneeIds ?? [];
+            await assigneeValidator.ValidateAsync(assigneeIds, command.ProjectId, projectAccess, cancellationToken);
+        }
 
         var tagIds = command.TagIds ?? [];
         await tagRepository.EnsureAllExistInProjectAsync(command.ProjectId, tagIds, cancellationToken);

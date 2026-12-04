@@ -1,5 +1,6 @@
-using Crm.Application.Common.Consts;
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Tasks.Queries;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Tasks.Validators;
@@ -15,9 +16,9 @@ public sealed class GetTaskByIdQueryValidator : AbstractValidator<GetTaskByIdQue
     public GetTaskByIdQueryValidator()
     {
         RuleFor(x => x.ProjectId)
-            .NotEmpty().WithMessage(ValidationMessages.ProjectIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationProjectIdRequired);
 
         RuleFor(x => x.TaskId)
-            .NotEmpty().WithMessage(ValidationMessages.TaskIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTaskIdRequired);
     }
 }

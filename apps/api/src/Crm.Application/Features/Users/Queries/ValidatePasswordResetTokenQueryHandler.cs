@@ -4,6 +4,7 @@ using Crm.Application.Extensions;
 using Crm.Application.Features.Users.Extensions;
 using Crm.Application.Interfaces;
 using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -33,7 +34,7 @@ public sealed partial class ValidatePasswordResetTokenQueryHandler(
 
         if (resolved is null || resolved.Token.TargetFirstName is null || resolved.Token.TargetLastName is null)
         {
-            throw new DomainValidationException("Invalid or expired password reset token.");
+            throw new DomainValidationException(ErrorCodes.InvalidOrExpiredPasswordResetToken);
         }
 
         string? avatarUrl = fileUrlProvider.ResolveUserAvatarUrl(

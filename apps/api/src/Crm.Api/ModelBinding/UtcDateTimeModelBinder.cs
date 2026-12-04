@@ -1,4 +1,5 @@
 using Crm.Api.Serialization;
+using Crm.Domain.Resources;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Crm.Api.ModelBinding;
@@ -46,5 +47,5 @@ public sealed class UtcDateTimeModelBinder : IModelBinder
     }
 
     private static string FormatInvalidValueMessage(string raw)
-        => $"The value '{raw}' is not valid.";
+        => ErrorMessageResolver.FormatForCurrentCulture(ErrorCodes.InvalidModelValue, raw);
 }

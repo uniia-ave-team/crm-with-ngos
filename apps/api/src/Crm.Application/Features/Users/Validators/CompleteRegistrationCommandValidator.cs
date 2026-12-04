@@ -1,6 +1,8 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Commands;
 using Crm.Application.Interfaces;
 using Crm.Domain.Constants.Validation;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -20,27 +22,28 @@ public sealed class CompleteRegistrationCommandValidator : AbstractValidator<Com
         var options = optionService.GetIdentityOptions();
 
         RuleFor(x => x.Token)
-            .NotEmpty().WithMessage("Registration token is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationRegistrationTokenRequired);
 
         RuleFor(x => x.FirstName)
-            .NotEmpty().WithMessage("First name is required.")
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationFirstNameRequired)
             .MaximumLength(UserValidationConstants.MaxFirstNameLength)
-                .WithMessage($"First name must not exceed {UserValidationConstants.MaxFirstNameLength} characters.");
+            .WithLocalizedMessage(ErrorCodes.ValidationFirstNameMaxLength, UserValidationConstants.MaxFirstNameLength);
 
         RuleFor(x => x.LastName)
-            .NotEmpty().WithMessage("Last name is required.")
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationLastNameRequired)
             .MaximumLength(UserValidationConstants.MaxLastNameLength)
-                .WithMessage($"Last name must not exceed {UserValidationConstants.MaxLastNameLength} characters.");
+            .WithLocalizedMessage(ErrorCodes.ValidationLastNameMaxLength, UserValidationConstants.MaxLastNameLength);
 
         RuleFor(x => x.Patronymic)
             .MaximumLength(UserValidationConstants.MaxPatronymicLength)
+            .WithLocalizedMessage(ErrorCodes.ValidationPatronymicMaxLength, UserValidationConstants.MaxPatronymicLength)
             .When(x => !string.IsNullOrEmpty(x.Patronymic));
 
         RuleFor(x => x.Password)
             .ApplyPasswordRules(options);
 
         RuleFor(x => x.ConfirmPassword)
-            .NotEmpty().WithMessage("Confirm password is required.")
-            .Equal(x => x.Password).WithMessage("Passwords do not match.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationConfirmPasswordRequired)
+            .Equal(x => x.Password).WithLocalizedMessage(ErrorCodes.ValidationPasswordsDoNotMatch);
     }
 }

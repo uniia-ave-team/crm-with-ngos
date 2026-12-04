@@ -3,17 +3,19 @@ using Crm.Domain.Enums;
 namespace Crm.Application.Interfaces;
 
 /// <summary>
-/// Provides centralized logic for evaluating user access rights based on their claims and cached role permissions.
+/// Provides centralized logic for evaluating user access rights based on their cached role permissions.
 /// </summary>
 public interface IPermissionService
 {
     /// <summary>
-    /// Checks if the user possesses a specific access right across any of their assigned roles.
+    /// Checks whether the user possesses all specified access rights across their assigned roles.
     /// </summary>
-    Task<bool> HasAccessAsync(List<Guid> roleIds, AccessRight requiredRight, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Checks if the user possesses ALL specified access rights.
-    /// </summary>
-    Task<bool> HasAccessAsync(List<Guid> roleIds, IEnumerable<AccessRight> requiredRights, CancellationToken cancellationToken = default);
+    /// <param name="roleIds">The role identifiers assigned to the user.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <param name="requiredRights">The required access rights (all must be satisfied).</param>
+    /// <returns><see langword="true"/> if every required right is granted by at least one role; otherwise, <see langword="false"/>.</returns>
+    Task<bool> HasAccessAsync(
+        List<Guid> roleIds,
+        CancellationToken cancellationToken = default,
+        params AccessRight[] requiredRights);
 }

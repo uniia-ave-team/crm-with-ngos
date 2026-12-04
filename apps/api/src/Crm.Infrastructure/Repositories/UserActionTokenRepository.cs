@@ -51,7 +51,10 @@ public sealed class UserActionTokenRepository(
 
         return DbSet
             .AsNoTracking()
-            .Where(t => t.TokenHash == tokenHash && t.Type == type && t.ExpiresAt > utcNow)
+            .Where(t => t.TokenHash == tokenHash
+                && t.Type == type
+                && t.ExpiresAt > utcNow
+                && (type != ActionTokenType.PasswordReset || (t.TargetUser != null && t.TargetUser.IsActive)))
             .ProjectToType<TResult>()
             .FirstOrDefaultAsync(cancellationToken);
     }
@@ -66,7 +69,9 @@ public sealed class UserActionTokenRepository(
 
         IQueryable<UserActionToken> query = DbSet
             .AsNoTracking()
-            .Where(t => t.Type == type && t.ExpiresAt > utcNow);
+            .Where(t => t.Type == type
+                && t.ExpiresAt > utcNow
+                && (type != ActionTokenType.PasswordReset || (t.TargetUser != null && t.TargetUser.IsActive)));
 
         if (filter.TargetUserId.HasValue)
         {

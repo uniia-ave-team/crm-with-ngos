@@ -1,3 +1,5 @@
+using Crm.Domain.Resources;
+
 namespace Crm.Domain.Exceptions;
 
 /// <summary>
@@ -5,4 +7,4 @@ namespace Crm.Domain.Exceptions;
 /// </summary>
 /// <param name="maxAttachments">The maximum permitted number of attachments per task.</param>
 public sealed class TaskAttachmentLimitExceededException(int maxAttachments)
-    : DomainValidationException($"Task cannot have more than {maxAttachments} attachments.");
+    : DomainValidationException(ErrorCodes.TaskAttachmentLimitExceeded, maxAttachments);

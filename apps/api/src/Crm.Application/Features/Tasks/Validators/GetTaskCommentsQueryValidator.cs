@@ -1,6 +1,7 @@
-using Crm.Application.Common.Consts;
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Tasks.Queries;
 using Crm.Domain.Constants;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Tasks.Validators;
@@ -16,17 +17,17 @@ public sealed class GetTaskCommentsQueryValidator : AbstractValidator<GetTaskCom
     public GetTaskCommentsQueryValidator()
     {
         RuleFor(x => x.ProjectId)
-            .NotEmpty().WithMessage(ValidationMessages.ProjectIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationProjectIdRequired);
 
         RuleFor(x => x.TaskId)
-            .NotEmpty().WithMessage(ValidationMessages.TaskIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTaskIdRequired);
 
         RuleFor(x => x.PageNumber)
             .GreaterThanOrEqualTo(PaginationConstants.MinPageNumber)
-            .WithMessage($"Page number must be greater than or equal to {PaginationConstants.MinPageNumber}.");
+            .WithLocalizedMessage(ErrorCodes.ValidationPageNumberMin, PaginationConstants.MinPageNumber);
 
         RuleFor(x => x.PageSize)
             .InclusiveBetween(PaginationConstants.MinPageSize, PaginationConstants.MaxPageSize)
-            .WithMessage($"Page size must be between {PaginationConstants.MinPageSize} and {PaginationConstants.MaxPageSize}.");
+            .WithLocalizedMessage(ErrorCodes.ValidationPageSizeRange, PaginationConstants.MinPageSize, PaginationConstants.MaxPageSize);
     }
 }

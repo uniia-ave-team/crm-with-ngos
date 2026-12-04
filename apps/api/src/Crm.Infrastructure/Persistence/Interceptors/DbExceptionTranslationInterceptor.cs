@@ -1,5 +1,7 @@
 using System.Data.Common;
+using Crm.Application.Common.Consts;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace Crm.Infrastructure.Persistence.Interceptors;
 
@@ -8,7 +10,10 @@ namespace Crm.Infrastructure.Persistence.Interceptors;
 /// into domain exceptions via <see cref="IDbExceptionTranslator"/>.
 /// </summary>
 /// <param name="translator">The exception translator for the active database provider.</param>
-public sealed class DbExceptionTranslationInterceptor(IDbExceptionTranslator translator)
+/// <param name="logger">The logger used to record database exception translations.</param>
+public sealed partial class DbExceptionTranslationInterceptor(
+    IDbExceptionTranslator translator,
+    ILogger<DbExceptionTranslationInterceptor> logger)
     : SaveChangesInterceptor, IDbCommandInterceptor
 {
     /// <inheritdoc />
@@ -55,7 +60,11 @@ public sealed class DbExceptionTranslationInterceptor(IDbExceptionTranslator tra
         var translated = translator.Translate(exception);
         if (translated is not null && !ReferenceEquals(translated, exception))
         {
+            LogDatabaseExceptionTranslated(logger, exception.GetType().Name, translated.GetType().Name);
             throw translated;
         }
     }
+
+    [LoggerMessage(EventId = LogEventIds.DatabaseExceptionTranslated, Level = LogLevel.Warning, Message = "Translated database exception '{SourceExceptionType}' into domain exception '{TargetExceptionType}'.")]
+    private static partial void LogDatabaseExceptionTranslated(ILogger logger, string sourceExceptionType, string targetExceptionType);
 }

@@ -8,6 +8,7 @@ namespace Crm.Domain.Entities;
 /// Represents an actual, instantiated custom table belonging to a specific Non-Governmental Organization (NGO).
 /// It contains the organization's unique schema (fields) and the actual data rows (records).
 /// </summary>
+// TODO: Introduce an extensible KnowledgeBaseItem model (id, ngoId, extensible type: folder | customtable | page, title, nullable parentId without artificial depth limit, sibling order; rule: folders may contain only customtable/page). Keep CustomTable schema/records for tables and add page/document entity fields (description, content).
 [Auditable]
 public class CustomTable : BaseEntity, IAuditableEntity, IAuthorTrackedEntity, ISoftDeletableEntity
 {

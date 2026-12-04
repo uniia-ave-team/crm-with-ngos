@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Queries;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -14,6 +16,6 @@ public sealed class ValidatePasswordResetTokenQueryValidator : AbstractValidator
     public ValidatePasswordResetTokenQueryValidator()
     {
         RuleFor(x => x.Token)
-            .NotEmpty().WithMessage("Password reset token is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationPasswordResetTokenRequired);
     }
 }

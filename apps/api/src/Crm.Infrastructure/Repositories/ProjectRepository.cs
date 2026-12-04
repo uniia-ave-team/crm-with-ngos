@@ -32,9 +32,10 @@ public class ProjectRepository(ApplicationDbContext appDbContext)
         string? sortOrder = SortOrderConstants.Ascending,
         int pageNumber = PaginationConstants.MinPageNumber,
         int pageSize = PaginationConstants.DefaultPageSize,
+        bool includeAllProjects = false,
         CancellationToken cancellationToken = default)
         => GetPagedAsync<TResult>(
-            predicate: BuildVisibleProjectFilter(userId, searchTerm),
+            predicate: BuildVisibleProjectFilter(userId, searchTerm, includeAllProjects),
             orderBy: orderBy,
             sortOrder: sortOrder,
             pageNumber: pageNumber,
@@ -219,19 +220,30 @@ public class ProjectRepository(ApplicationDbContext appDbContext)
 
     /// <summary>
     /// Builds a SQL-translatable filter predicate for projects visible to <paramref name="userId"/>
-    /// by reusing <see cref="ProjectVisibilityExpressions.IsVisibleTo"/>.
+    /// by reusing <see cref="ProjectVisibilityExpressions.IsVisibleTo"/> unless <paramref name="includeAllProjects"/> is enabled.
     /// </summary>
     /// <param name="userId">The unique identifier of the user requesting projects.</param>
     /// <param name="searchTerm">An optional search term matched against project title and description.</param>
-    /// <returns>An expression filtering visible projects matching the optional search term.</returns>
-    protected static Expression<Func<Project, bool>> BuildVisibleProjectFilter(Guid userId, string? searchTerm)
+    /// <param name="includeAllProjects">When <see langword="true"/>, bypasses private-project visibility filtering.</param>
+    /// <returns>An expression filtering visible projects matching the optional search term, or <see langword="null"/> when unfiltered.</returns>
+    protected static Expression<Func<Project, bool>>? BuildVisibleProjectFilter(
+        Guid userId,
+        string? searchTerm,
+        bool includeAllProjects = false)
     {
+        Expression<Func<Project, bool>>? searchFilter = string.IsNullOrWhiteSpace(searchTerm)
+            ? null
+            : QueryFilterExpressions.ContainsIgnoreCase<Project>(searchTerm, p => p.Title, p => p.Description);
+
+        if (includeAllProjects)
+        {
+            return searchFilter;
+        }
+
         Expression<Func<Project, bool>> visibilityFilter = ProjectVisibilityExpressions.IsVisibleTo(userId);
-        return string.IsNullOrWhiteSpace(searchTerm)
+        return searchFilter is null
             ? visibilityFilter
-            : visibilityFilter.And(
-                QueryFilterExpressions.ContainsIgnoreCase<Project>(searchTerm, p => p.Title, p => p.Description))
-                .Expand();
+            : visibilityFilter.And(searchFilter).Expand();
     }
 
     /// <summary>

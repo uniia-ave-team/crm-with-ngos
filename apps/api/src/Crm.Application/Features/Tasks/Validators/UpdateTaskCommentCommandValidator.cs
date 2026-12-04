@@ -1,5 +1,6 @@
-using Crm.Application.Common.Consts;
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Tasks.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Tasks.Validators;
@@ -15,13 +16,13 @@ public sealed class UpdateTaskCommentCommandValidator : AbstractValidator<Update
     public UpdateTaskCommentCommandValidator()
     {
         RuleFor(x => x.ProjectId)
-            .NotEmpty().WithMessage(ValidationMessages.ProjectIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationProjectIdRequired);
 
         RuleFor(x => x.TaskId)
-            .NotEmpty().WithMessage(ValidationMessages.TaskIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTaskIdRequired);
 
         RuleFor(x => x.CommentId)
-            .NotEmpty().WithMessage(ValidationMessages.CommentIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationCommentIdRequired);
 
         RuleFor(x => x.Content)
             .ValidTaskCommentContent();

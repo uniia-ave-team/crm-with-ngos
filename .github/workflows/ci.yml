@@ -45,6 +45,7 @@ jobs:
             docker:
               - 'compose.yaml'
               - '.dockerignore'
+              - 'deploy/**'
             tooling:
               - '.github/workflows/ci.yml'
               - 'justfile'
@@ -174,9 +175,35 @@ jobs:
             exit 1
           fi
 
+      # The deployment kit (deploy/) with the images built above: install with Caddy, which issues
+      # its own certificate for localhost, sign in as the administrator the script created, then
+      # back up and restore.
+      - name: Smoke test the deployment kit
+        run: |
+          docker compose down
+          docker tag crm-dev-api ghcr.io/uniia-ave-team/crm-api:ci
+          docker tag crm-dev-web ghcr.io/uniia-ave-team/crm-web:ci
+          ./deploy/yavir install --domain localhost --email ci@example.org --admin-email admin@example.org \
+            --first-name Smoke --last-name Test --version ci --no-pull | tee install.log
+          password=$(sed -n 's/^ *Пароль: *//p' install.log)
+          curl -fsSk https://localhost/health
+          curl -fsSk -o /dev/null https://localhost/login
+          curl -fsSk https://localhost:5065/health
+          curl -fsSk https://localhost/api/v1/system/status | jq -e '.hasAdmin and .version == "dev"'
+          body=$(jq -n --arg email admin@example.org --arg password "$password" '{email: $email, password: $password}')
+          curl -fsSk -o /dev/null -X POST https://localhost:5065/api/v1/auth/login \
+            -H 'Content-Type: application/json' -d "$body"
+          ./deploy/yavir backup
+          test -s "deploy/backups/$(ls deploy/backups | tail -n 1)/db.dump"
+          ./deploy/yavir restore latest --yes
+          curl -fsSk https://localhost:5065/health
+          ./deploy/yavir status
+
       - name: Container logs
         if: failure()
-        run: docker compose logs
+        run: |
+          docker compose logs
+          if [ -f deploy/.env ]; then (cd deploy && docker compose logs); fi
 
   trivy:
     runs-on: ubuntu-latest

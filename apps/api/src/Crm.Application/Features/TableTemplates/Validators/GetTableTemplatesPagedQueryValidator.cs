@@ -1,6 +1,7 @@
 using Crm.Application.Common.Validators;
 using Crm.Application.Dtos.TableTemplates;
 using Crm.Application.Features.TableTemplates.Queries;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.TableTemplates.Validators;
@@ -27,7 +28,7 @@ public sealed class GetTableTemplatesPagedQueryValidator : AbstractValidator<Get
 
         RuleFor(x => x.OrderBy)
             .Must(orderBy => AllowedSortFields.Contains((orderBy ?? string.Empty).Trim()))
-            .WithMessage($"OrderBy must be one of the following: {string.Join(", ", AllowedSortFields)}.")
+            .WithLocalizedMessage(ErrorCodes.ValidationOrderByAllowedValues, string.Join(", ", AllowedSortFields))
             .When(x => !string.IsNullOrWhiteSpace(x.OrderBy));
     }
 }

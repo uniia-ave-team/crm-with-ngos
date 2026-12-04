@@ -9,6 +9,7 @@ using Crm.Domain.Entities;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mapster;
 using Mediator;
 using Microsoft.Extensions.Logging;
@@ -52,7 +53,8 @@ public sealed partial class UploadTaskAttachmentCommandHandler(
         if (stats.TotalBytes + command.FileSize > TaskValidationConstants.MaxTotalAttachmentSizePerTask)
         {
             throw new StorageQuotaExceededException(
-                $"Total attachment size for a task cannot exceed {TaskValidationConstants.MaxTotalAttachmentSizePerTask} bytes.");
+                ErrorCodes.TaskTotalAttachmentSizeExceeded,
+                TaskValidationConstants.MaxTotalAttachmentSizePerTask);
         }
 
         string safeOriginalFileName = command.OriginalFileName.ExtractFileName();

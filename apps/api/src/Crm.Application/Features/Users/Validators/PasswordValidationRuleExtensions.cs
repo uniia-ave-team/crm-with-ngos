@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Dtos.Common;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -25,34 +27,34 @@ public static class PasswordValidationRuleExtensions
         IdentityOptionsDto options)
     {
         var builder = ruleBuilder
-            .NotEmpty().WithMessage("Password is required.")
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationPasswordRequired)
             .MinimumLength(options.RequiredLength)
-                .WithMessage($"Password must be at least {options.RequiredLength} characters long.")
+            .WithLocalizedMessage(ErrorCodes.ValidationPasswordMinLength, options.RequiredLength)
             .MaximumLength(MaxPasswordLength)
-                .WithMessage($"Password must not exceed {MaxPasswordLength} characters.");
+            .WithLocalizedMessage(ErrorCodes.ValidationPasswordMaxLength, MaxPasswordLength);
 
         if (options.RequireDigit)
         {
             builder = builder
-                .Matches("[0-9]").WithMessage("Password must contain at least one digit.");
+                .Matches("[0-9]").WithLocalizedMessage(ErrorCodes.ValidationPasswordRequireDigit);
         }
 
         if (options.RequireUppercase)
         {
             builder = builder
-                .Matches("[A-Z]").WithMessage("Password must contain at least one uppercase letter.");
+                .Matches("[A-Z]").WithLocalizedMessage(ErrorCodes.ValidationPasswordRequireUppercase);
         }
 
         if (options.RequireLowercase)
         {
             builder = builder
-                .Matches("[a-z]").WithMessage("Password must contain at least one lowercase letter.");
+                .Matches("[a-z]").WithLocalizedMessage(ErrorCodes.ValidationPasswordRequireLowercase);
         }
 
         if (options.RequireNonAlphanumeric)
         {
             builder = builder
-                .Matches("[^a-zA-Z0-9]").WithMessage("Password must contain at least one non-alphanumeric character.");
+                .Matches("[^a-zA-Z0-9]").WithLocalizedMessage(ErrorCodes.ValidationPasswordRequireNonAlphanumeric);
         }
 
         return builder;

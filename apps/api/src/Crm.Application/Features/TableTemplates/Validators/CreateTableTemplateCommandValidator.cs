@@ -2,6 +2,7 @@ using Crm.Application.Common.Validators;
 using Crm.Application.Dtos.Common;
 using Crm.Application.Features.TableTemplates.Commands;
 using Crm.Domain.Constants.Validation;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.TableTemplates.Validators;
@@ -19,17 +20,17 @@ public sealed class CreateTableTemplateCommandValidator : AbstractValidator<Crea
         RuleFor(x => x.Name)
             .ApplyRequiredTextRules(
                 CustomTableValidationConstants.MaxNameLength,
-                "Template name is required.",
-                $"Template name must not exceed {CustomTableValidationConstants.MaxNameLength} characters.");
+                ErrorCodes.ValidationTemplateNameRequired,
+                ErrorCodes.ValidationTemplateNameMaxLength);
 
         RuleFor(x => x.Description)
             .ApplyOptionalTextRules(
                 CustomTableValidationConstants.MaxDescriptionLength,
-                $"Description must not exceed {CustomTableValidationConstants.MaxDescriptionLength} characters.")
+                ErrorCodes.ValidationDescriptionMaxLength)
             .When(x => !string.IsNullOrEmpty(x.Description));
 
         RuleFor(x => x.Fields)
-            .NotEmpty().WithMessage("At least one field is required.")
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationAtLeastOneFieldRequired)
             .SetValidator(new FieldListValidator<FieldDefinitionDto>());
     }
 }

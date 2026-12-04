@@ -1,6 +1,7 @@
 using Crm.Application.Features.Users.Commands;
 using Crm.Application.Interfaces;
 using Crm.Domain.Entities;
+using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
 using Microsoft.Extensions.Logging;
@@ -20,7 +21,9 @@ public class UserProjectManagerProtectionTests
     private readonly IAuthRoleRepository _roleRepository = Substitute.For<IAuthRoleRepository>();
     private readonly IProjectRepository _projectRepository = Substitute.For<IProjectRepository>();
     private readonly IUserRefreshTokenRepository _refreshTokenRepository = Substitute.For<IUserRefreshTokenRepository>();
-    private readonly IRevokedUsersCache _revokedUsersCache = Substitute.For<IRevokedUsersCache>();
+    private readonly IUserActionTokenRepository _actionTokenRepository = Substitute.For<IUserActionTokenRepository>();
+    private readonly IRevokedUsersTransactionTracker _revokedUsersTracker = Substitute.For<IRevokedUsersTransactionTracker>();
+    private readonly IAuditLogPurgeService _auditLogPurgeService = Substitute.For<IAuditLogPurgeService>();
     private readonly IIdentityService _identityService = Substitute.For<IIdentityService>();
     private readonly IFileTransactionTracker _fileTracker = Substitute.For<IFileTransactionTracker>();
 
@@ -43,7 +46,8 @@ public class UserProjectManagerProtectionTests
             _roleRepository,
             _projectRepository,
             _refreshTokenRepository,
-            _revokedUsersCache,
+            _actionTokenRepository,
+            _revokedUsersTracker,
             Substitute.For<ILogger<DeactivateUserCommandHandler>>());
 
         await handler.Handle(new DeactivateUserCommand(userId) { CurrentUserId = actingAdminId }, CancellationToken.None);
@@ -54,7 +58,8 @@ public class UserProjectManagerProtectionTests
             Arg.Any<CancellationToken>());
         await _userRepository.Received(1).SetUserActivationStatusAsync(userId, false, Arg.Any<CancellationToken>());
         await _refreshTokenRepository.Received(1).RevokeAllUserTokensAsync(userId, Arg.Any<CancellationToken>());
-        await _revokedUsersCache.Received(1).RevokeUserAsync(userId, Arg.Any<CancellationToken>());
+        await _actionTokenRepository.Received(1).RevokeAllByTargetUserIdAsync(userId, ActionTokenType.PasswordReset, Arg.Any<CancellationToken>());
+        _revokedUsersTracker.Received(1).RegisterUserRevocation(userId);
     }
 
     [Fact]
@@ -75,7 +80,8 @@ public class UserProjectManagerProtectionTests
             _roleRepository,
             _projectRepository,
             _refreshTokenRepository,
-            _revokedUsersCache,
+            _actionTokenRepository,
+            _revokedUsersTracker,
             Substitute.For<ILogger<DeactivateUserCommandHandler>>());
 
         await handler.Handle(new DeactivateUserCommand(userId) { CurrentUserId = actingAdminId }, CancellationToken.None);
@@ -86,7 +92,8 @@ public class UserProjectManagerProtectionTests
             Arg.Any<CancellationToken>());
         await _userRepository.Received(1).SetUserActivationStatusAsync(userId, false, Arg.Any<CancellationToken>());
         await _refreshTokenRepository.Received(1).RevokeAllUserTokensAsync(userId, Arg.Any<CancellationToken>());
-        await _revokedUsersCache.Received(1).RevokeUserAsync(userId, Arg.Any<CancellationToken>());
+        await _actionTokenRepository.Received(1).RevokeAllByTargetUserIdAsync(userId, ActionTokenType.PasswordReset, Arg.Any<CancellationToken>());
+        _revokedUsersTracker.Received(1).RegisterUserRevocation(userId);
     }
 
     [Fact]
@@ -100,13 +107,13 @@ public class UserProjectManagerProtectionTests
 
         var handler = new ActivateUserCommandHandler(
             _userRepository,
-            _revokedUsersCache,
+            _revokedUsersTracker,
             Substitute.For<ILogger<ActivateUserCommandHandler>>());
 
         await handler.Handle(new ActivateUserCommand(userId) { CurrentUserId = actingAdminId }, CancellationToken.None);
 
         await _userRepository.Received(1).SetUserActivationStatusAsync(userId, true, Arg.Any<CancellationToken>());
-        await _revokedUsersCache.Received(1).UnrevokeUserAsync(userId, Arg.Any<CancellationToken>());
+        _revokedUsersTracker.Received(1).RegisterUserUnrevocation(userId);
     }
 
     [Fact]
@@ -129,7 +136,8 @@ public class UserProjectManagerProtectionTests
             _userRepository,
             _projectRepository,
             _fileTracker,
-            _revokedUsersCache,
+            _revokedUsersTracker,
+            _auditLogPurgeService,
             Substitute.For<ILogger<DeleteUserCommandHandler>>());
 
         await handler.Handle(new DeleteUserCommand(userId) { CurrentUserId = actingAdminId }, CancellationToken.None);
@@ -139,7 +147,8 @@ public class UserProjectManagerProtectionTests
             actingAdminId,
             Arg.Any<CancellationToken>());
         await _identityService.Received(1).DeleteUserAsync(userId, Arg.Any<CancellationToken>());
-        await _revokedUsersCache.Received(1).RevokeUserAsync(userId, Arg.Any<CancellationToken>());
+        await _auditLogPurgeService.Received(1).PurgeUserAuditDataAsync(userId, Arg.Any<CancellationToken>());
+        _revokedUsersTracker.Received(1).RegisterUserRevocation(userId);
     }
 
     [Fact]
@@ -159,7 +168,8 @@ public class UserProjectManagerProtectionTests
             _userRepository,
             _projectRepository,
             _fileTracker,
-            _revokedUsersCache,
+            _revokedUsersTracker,
+            _auditLogPurgeService,
             Substitute.For<ILogger<DeleteUserCommandHandler>>());
 
         await Should.ThrowAsync<CannotRemoveLastProjectManagerException>(() =>
@@ -170,7 +180,8 @@ public class UserProjectManagerProtectionTests
             Arg.Any<Guid>(),
             Arg.Any<CancellationToken>());
         await _identityService.DidNotReceive().DeleteUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await _revokedUsersCache.DidNotReceive().RevokeUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _auditLogPurgeService.DidNotReceive().PurgeUserAuditDataAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        _revokedUsersTracker.DidNotReceive().RegisterUserRevocation(Arg.Any<Guid>());
     }
 
     [Fact]
@@ -191,7 +202,8 @@ public class UserProjectManagerProtectionTests
             _userRepository,
             _projectRepository,
             _fileTracker,
-            _revokedUsersCache,
+            _revokedUsersTracker,
+            _auditLogPurgeService,
             Substitute.For<ILogger<DeleteUserCommandHandler>>());
 
         await handler.Handle(new DeleteUserCommand(userId), CancellationToken.None);
@@ -201,6 +213,7 @@ public class UserProjectManagerProtectionTests
             Arg.Any<Guid>(),
             Arg.Any<CancellationToken>());
         await _identityService.Received(1).DeleteUserAsync(userId, Arg.Any<CancellationToken>());
-        await _revokedUsersCache.Received(1).RevokeUserAsync(userId, Arg.Any<CancellationToken>());
+        await _auditLogPurgeService.Received(1).PurgeUserAuditDataAsync(userId, Arg.Any<CancellationToken>());
+        _revokedUsersTracker.Received(1).RegisterUserRevocation(userId);
     }
 }

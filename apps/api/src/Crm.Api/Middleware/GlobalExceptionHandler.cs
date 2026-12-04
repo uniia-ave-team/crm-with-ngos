@@ -2,7 +2,10 @@ using Crm.Api.DemoMode;
 using Crm.Api.Extensions;
 using Crm.Application.Common.Consts;
 using Crm.Application.Extensions;
+using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,6 +13,8 @@ namespace Crm.Api.Middleware;
 
 /// <summary>
 /// Handles global exceptions and writes standardized Problem Details responses.
+/// Server logs always record default neutral messages while client responses are localized
+/// according to the active HTTP request's <c>Accept-Language</c> culture.
 /// </summary>
 public sealed partial class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
@@ -17,8 +22,10 @@ public sealed partial class GlobalExceptionHandler(
     IWebHostEnvironment env)
     : IExceptionHandler
 {
-    private const string UnexpectedErrorDetail = "An unexpected error occurred while processing your request. Please try again later.";
     private const string StackTraceExtensionKey = "stackTrace";
+    private const string CodeExtensionKey = "code";
+    private const string CodesExtensionKey = "codes";
+    private const string ValidationFailedCode = "ValidationFailed";
 
     /// <inheritdoc />
     public async ValueTask<bool> TryHandleAsync(
@@ -37,25 +44,13 @@ public sealed partial class GlobalExceptionHandler(
 
         LogException(logger, exception, isClientError);
 
-        ProblemDetails problemDetails = exception switch
-        {
-            ValidationException validationEx => CreateValidationProblemDetails(validationEx, statusCode),
-
-            _ => new ProblemDetails
-            {
-                Status = statusCode,
-                Detail = GetDetailMessage(exception, isClientError, env.IsDevelopment()),
-            },
-        };
+        ProblemDetails problemDetails = CreateProblemDetails(exception, statusCode, isClientError, env.IsDevelopment());
 
         if (demoModeException is not null)
         {
+            // Demo mode errors are not localized: they carry a message written for the client and their own code.
+            problemDetails.Detail = demoModeException.Message;
             problemDetails.Extensions[DemoErrorCodes.ExtensionKey] = demoModeException.ErrorCode;
-        }
-
-        if (env.IsDevelopment() && exception is not ValidationException)
-        {
-            problemDetails.Extensions[StackTraceExtensionKey] = exception.StackTrace;
         }
 
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
@@ -66,9 +61,35 @@ public sealed partial class GlobalExceptionHandler(
         });
     }
 
+    private static ProblemDetails CreateProblemDetails(
+        Exception exception,
+        int statusCode,
+        bool isClientError,
+        bool isDev)
+    {
+        ProblemDetails problemDetails = exception switch
+        {
+            ValidationException validationEx => CreateValidationProblemDetails(validationEx, statusCode),
+            _ => new ProblemDetails
+            {
+                Status = statusCode,
+                Detail = GetDetailMessage(exception, isClientError, isDev),
+            },
+        };
+
+        AttachErrorCodes(problemDetails, exception, isClientError);
+
+        if (isDev && exception is not ValidationException)
+        {
+            problemDetails.Extensions[StackTraceExtensionKey] = exception.StackTrace;
+        }
+
+        return problemDetails;
+    }
+
     /// <summary>
     /// Creates an <see cref="HttpValidationProblemDetails"/> instance without using reflection,
-    /// relying strictly on the strongly-typed properties of FluentValidation.
+    /// localizing each <see cref="ValidationFailure"/> carrying a <see cref="LocalizedMessage"/> in <c>CustomState</c>.
     /// </summary>
     private static HttpValidationProblemDetails CreateValidationProblemDetails(ValidationException ex, int statusCode)
     {
@@ -76,7 +97,7 @@ public sealed partial class GlobalExceptionHandler(
             .GroupBy(e => e.PropertyName)
             .ToDictionary(
                 g => g.Key,
-                g => g.Select(e => e.ErrorMessage).ToArray());
+                g => g.Select(ResolveValidationErrorMessage).ToArray());
 
         return new HttpValidationProblemDetails(errors)
         {
@@ -84,13 +105,56 @@ public sealed partial class GlobalExceptionHandler(
         };
     }
 
+    private static string ResolveValidationErrorMessage(ValidationFailure failure)
+        => failure.CustomState is LocalizedMessage localized
+            ? ErrorMessageResolver.FormatForCurrentCulture(localized)
+            : failure.ErrorMessage;
+
     /// <summary>
-    /// Determines the safest detail message to expose to the client without leaking internal details.
+    /// Attaches stable, culture-independent semantic error codes so clients never need to parse localized prose.
+    /// Never exposes opaque internal <c>str00000</c> resource keys.
+    /// </summary>
+    private static void AttachErrorCodes(ProblemDetails problemDetails, Exception exception, bool isClientError)
+    {
+        switch (exception)
+        {
+            case ValidationException:
+                problemDetails.Extensions[CodeExtensionKey] = ValidationFailedCode;
+                break;
+
+            case ILocalizableError localizable when isClientError:
+                var (code, nestedCodes) = ErrorCodes.ResolveSemanticCodes(localizable.LocalizedMessage);
+                if (code is not null)
+                {
+                    problemDetails.Extensions[CodeExtensionKey] = code;
+                }
+
+                if (nestedCodes.Length > 0)
+                {
+                    problemDetails.Extensions[CodesExtensionKey] = nestedCodes;
+                }
+
+                break;
+
+            default:
+                if (!isClientError)
+                {
+                    problemDetails.Extensions[CodeExtensionKey] = nameof(ErrorCodes.UnexpectedServerError);
+                }
+
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Determines the safest localized detail message to expose to the client without leaking internal details or resource codes.
     /// </summary>
     private static string GetDetailMessage(Exception exception, bool isClientError, bool isDev)
-        => isDev || isClientError
-            ? exception.Message
-            : UnexpectedErrorDetail;
+        => (isClientError || isDev) && exception is ILocalizableError localizable
+            ? ErrorMessageResolver.FormatForCurrentCulture(localizable.LocalizedMessage)
+            : isDev
+                ? exception.Message
+                : ErrorMessageResolver.FormatForCurrentCulture(ErrorCodes.UnexpectedServerError);
 
     /// <summary>
     /// Routes the exception to the appropriate high-performance logger method.

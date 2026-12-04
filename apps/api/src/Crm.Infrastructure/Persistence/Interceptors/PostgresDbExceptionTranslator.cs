@@ -1,5 +1,6 @@
 using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 using Crm.Infrastructure.Entities;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -12,9 +13,9 @@ namespace Crm.Infrastructure.Persistence.Interceptors;
 /// </summary>
 public sealed class PostgresDbExceptionTranslator : IDbExceptionTranslator
 {
-    internal const string UniqueViolationMessage = "A resource with the same unique value already exists.";
-    internal const string ForeignKeyViolationMessage = "The operation could not be completed because a referenced or dependent resource does not exist or is still in use.";
-    internal const string ConcurrencyConflictMessage = "The resource was modified or deleted concurrently.";
+    internal static readonly string UniqueViolationMessage = ErrorMessageResolver.FormatDefault(ErrorCodes.DatabaseUniqueViolation);
+    internal static readonly string ForeignKeyViolationMessage = ErrorMessageResolver.FormatDefault(ErrorCodes.DatabaseForeignKeyViolation);
+    internal static readonly string ConcurrencyConflictMessage = ErrorMessageResolver.FormatDefault(ErrorCodes.DatabaseConcurrencyConflict);
 
     /// <inheritdoc />
     public Exception? Translate(Exception exception)
@@ -42,7 +43,7 @@ public sealed class PostgresDbExceptionTranslator : IDbExceptionTranslator
             {
                 return IsIdentityConcurrencyException(concurrencyException)
                     ? null
-                    : new ConcurrencyConflictException(ConcurrencyConflictMessage, exception);
+                    : new ConcurrencyConflictException(ErrorCodes.DatabaseConcurrencyConflict, exception);
             }
 
             if (current is PostgresException postgresException)
@@ -78,11 +79,11 @@ public sealed class PostgresDbExceptionTranslator : IDbExceptionTranslator
         => postgresException.SqlState switch
         {
             PostgresErrorCodes.UniqueViolation => new ConflictException(
-                UniqueViolationMessage,
+                ErrorCodes.DatabaseUniqueViolation,
                 ConflictKind.UniqueViolation,
                 originalException),
             PostgresErrorCodes.ForeignKeyViolation => new ConflictException(
-                ForeignKeyViolationMessage,
+                ErrorCodes.DatabaseForeignKeyViolation,
                 ConflictKind.ReferenceViolation,
                 originalException),
             _ => null,

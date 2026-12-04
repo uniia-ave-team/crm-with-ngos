@@ -2,8 +2,11 @@ using System.Text.Json;
 using Crm.Domain.Common;
 using Crm.Domain.Constants;
 using Crm.Domain.Entities;
+using Crm.Domain.Exceptions;
 using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
+using Crm.Infrastructure.Auditing;
 using Crm.Infrastructure.Persistence;
 using Crm.Infrastructure.Persistence.Extensions;
 using Crm.Infrastructure.Persistence.Sorting;
@@ -177,16 +180,29 @@ public sealed class CustomRecordRepository(
     }
 
     /// <inheritdoc />
-    public Task<int> SyncRecordSchemaAsync(Guid customTableId, SchemaSyncPlan plan, CancellationToken cancellationToken = default)
-        => !plan.RequiresJsonbSync
-            ? Task.FromResult(0)
-            : DbSet
-                .Where(r => r.CustomTableId == customTableId)
-                .ExecuteUpdateAsync(
-                    s => s.SetProperty(
-                        r => r.Data,
-                        r => JsonbFunctionsExtensions.SyncJsonbKeys(r.Data, plan.KeysToDrop, plan.KeysToBackfill)),
-                    cancellationToken);
+    public async Task<int> SyncRecordSchemaAsync(Guid customTableId, SchemaSyncPlan plan, CancellationToken cancellationToken = default)
+    {
+        if (!plan.RequiresJsonbSync)
+        {
+            return 0;
+        }
+
+        int rowsAffected = await DbSet
+            .Where(r => r.CustomTableId == customTableId)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(
+                    r => r.Data,
+                    r => JsonbFunctionsExtensions.SyncJsonbKeys(r.Data, plan.KeysToDrop, plan.KeysToBackfill)),
+                cancellationToken);
+
+        Context.TryEnqueueSchemaSyncAudit<CustomTable>(
+            customTableId.ToString(),
+            "RecordsSchemaSync",
+            plan,
+            rowsAffected);
+
+        return rowsAffected;
+    }
 
     private async Task<IQueryable<CustomRecord>> ApplyOrderingAsync(
         Guid customTableId,
@@ -214,7 +230,7 @@ public sealed class CustomRecordRepository(
 
         if (!CustomFieldExtensions.TryNormalizeFieldId(trimmedOrderBy, out string normalizedFieldId))
         {
-            return filteredQuery.OrderBy(r => r.Id);
+            throw new DomainValidationException(ErrorCodes.ValidationOrderByPropertyInvalid, trimmedOrderBy);
         }
 
         // Sample deterministically across the entire table in manual position order so inferred sort kind
@@ -226,7 +242,7 @@ public sealed class CustomRecordRepository(
             .ThenBy(r => r.Id);
 
         InferredSortKind sortKind = await tableOrderedQuery.DetectSortKindAsync(
-            r => JsonbFunctionsExtensions.JsonbExtractPathText(r.Data, normalizedFieldId),
+            CustomRecordQueryExtensions.PlainFieldTextSelector(normalizedFieldId),
             cancellationToken);
 
         return filteredQuery.OrderByNormalizedFieldId(normalizedFieldId, sortKind, isDescending);

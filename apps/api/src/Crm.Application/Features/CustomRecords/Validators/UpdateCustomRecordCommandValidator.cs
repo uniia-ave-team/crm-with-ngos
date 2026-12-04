@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.CustomRecords.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.CustomRecords.Validators;
@@ -14,7 +16,7 @@ public sealed class UpdateCustomRecordCommandValidator : AbstractValidator<Updat
     public UpdateCustomRecordCommandValidator()
     {
         RuleFor(x => x.Id)
-            .NotEmpty().WithMessage("Custom record ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationCustomRecordIdRequired);
 
         RuleFor(x => x.Data)
             .ApplyCustomRecordDataRules();

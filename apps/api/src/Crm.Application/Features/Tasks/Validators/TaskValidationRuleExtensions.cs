@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using Crm.Application.Common.Consts;
 using Crm.Application.Common.Validators;
 using Crm.Application.Dtos.Tasks;
 using Crm.Domain.Constants.Validation;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Tasks.Validators;
@@ -20,12 +20,11 @@ internal static class TaskValidationRuleExtensions
     /// <typeparam name="T">The command type being validated.</typeparam>
     /// <param name="ruleBuilder">The rule builder for the task title property.</param>
     /// <returns>The configured rule builder options.</returns>
-    public static IRuleBuilderOptions<T, string> ValidTaskTitle<T>(this IRuleBuilder<T, string> ruleBuilder)
-        => ruleBuilder
-            .NotEmpty().WithMessage(ValidationMessages.TaskTitleRequired)
-            .MaximumLength(TaskValidationConstants.MaxTitleLength)
-            .WithMessage(ValidationMessages.TaskTitleMaxLength)
-            .NotContainNullChars()!;
+    public static IRuleBuilderOptions<T, string> ValidTaskTitle<T>(this IRuleBuilderInitial<T, string> ruleBuilder)
+        => ruleBuilder.ApplyRequiredTextRules(
+            TaskValidationConstants.MaxTitleLength,
+            ErrorCodes.ValidationTaskTitleRequired,
+            ErrorCodes.ValidationTaskTitleMaxLength);
 
     /// <summary>
     /// Applies standard validation rules for an optional task description.
@@ -40,7 +39,7 @@ internal static class TaskValidationRuleExtensions
         => ruleBuilder
             .ApplyOptionalTextRules(
                 TaskValidationConstants.MaxDescriptionLength,
-                ValidationMessages.TaskDescriptionMaxLength)
+                ErrorCodes.ValidationTaskDescriptionMaxLength)
             .When(x => !string.IsNullOrEmpty(selector(x)));
 
     /// <summary>
@@ -49,12 +48,11 @@ internal static class TaskValidationRuleExtensions
     /// <typeparam name="T">The command type being validated.</typeparam>
     /// <param name="ruleBuilder">The rule builder for the comment content property.</param>
     /// <returns>The configured rule builder options.</returns>
-    public static IRuleBuilderOptions<T, string> ValidTaskCommentContent<T>(this IRuleBuilder<T, string> ruleBuilder)
-        => ruleBuilder
-            .NotEmpty().WithMessage(ValidationMessages.CommentContentRequired)
-            .MaximumLength(TaskValidationConstants.MaxCommentContentLength)
-            .WithMessage(ValidationMessages.CommentContentMaxLength)
-            .NotContainNullChars()!;
+    public static IRuleBuilderOptions<T, string> ValidTaskCommentContent<T>(this IRuleBuilderInitial<T, string> ruleBuilder)
+        => ruleBuilder.ApplyRequiredTextRules(
+            TaskValidationConstants.MaxCommentContentLength,
+            ErrorCodes.ValidationCommentContentRequired,
+            ErrorCodes.ValidationCommentContentMaxLength);
 
     /// <summary>
     /// Applies validation rules for an optional collection of external links attached to a task.
@@ -66,9 +64,12 @@ internal static class TaskValidationRuleExtensions
         this IRuleBuilder<T, IReadOnlyList<TaskExternalLinkDto>?> ruleBuilder)
         => ruleBuilder
             .Must(links => links is null || links.Count <= TaskValidationConstants.MaxExternalLinksCount)
-            .WithMessage(ValidationMessages.ExternalLinksMaxCount)
+            .WithLocalizedMessage(ErrorCodes.ValidationExternalLinksMaxCount, TaskValidationConstants.MaxExternalLinksCount)
             .Must(links => links is null || links.All(IsValidExternalLink))
-            .WithMessage(ValidationMessages.ExternalLinkInvalid);
+            .WithLocalizedMessage(
+                ErrorCodes.ValidationExternalLinkInvalid,
+                TaskValidationConstants.MaxExternalLinkUrlLength,
+                TaskValidationConstants.MaxExternalLinkTitleLength);
 
     /// <summary>
     /// Applies validation rules for an optional JSON metadata payload attached to a task.
@@ -80,11 +81,14 @@ internal static class TaskValidationRuleExtensions
         this IRuleBuilder<T, JsonObject?> ruleBuilder)
         => ruleBuilder
             .Must(metadata => metadata is null || metadata.Count <= TaskValidationConstants.MaxMetadataProperties)
-            .WithMessage(ValidationMessages.MetadataMaxProperties)
+            .WithLocalizedMessage(ErrorCodes.ValidationMetadataMaxProperties, TaskValidationConstants.MaxMetadataProperties)
             .Must(metadata => metadata is null || IsValidMetadataStructure(metadata, RootMetadataDepth))
-            .WithMessage(ValidationMessages.MetadataInvalidStructure)
+            .WithLocalizedMessage(
+                ErrorCodes.ValidationMetadataInvalidStructure,
+                TaskValidationConstants.MaxMetadataKeyLength,
+                TaskValidationConstants.MaxMetadataDepth)
             .Must(metadata => metadata is null || metadata.ToJsonString().Length <= TaskValidationConstants.MaxMetadataSerializedChars)
-            .WithMessage(ValidationMessages.MetadataMaxSerializedChars);
+            .WithLocalizedMessage(ErrorCodes.ValidationMetadataMaxSerializedChars, TaskValidationConstants.MaxMetadataSerializedChars);
 
     private static bool IsValidExternalLink(TaskExternalLinkDto? link)
     {

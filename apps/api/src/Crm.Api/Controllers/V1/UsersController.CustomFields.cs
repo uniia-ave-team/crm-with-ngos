@@ -38,7 +38,7 @@ public sealed partial class UsersController
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>A status indicating the outcome of the operation.</returns>
     [HttpPut("custom-fields")]
-    [HasAccessRight(AccessRight.UpdateUser)]
+    [HasAccessRight(AccessRight.UpdateUser, AccessRight.ViewCustomFields)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

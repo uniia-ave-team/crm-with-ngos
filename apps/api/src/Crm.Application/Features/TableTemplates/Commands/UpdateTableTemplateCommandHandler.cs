@@ -1,4 +1,5 @@
 using Crm.Application.Common.Consts;
+using Crm.Application.Interfaces;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
@@ -12,9 +13,11 @@ namespace Crm.Application.Features.TableTemplates.Commands;
 /// Handles the <see cref="UpdateTableTemplateCommand"/> to update an existing non-system table template blueprint.
 /// </summary>
 /// <param name="tableTemplateRepository">The repository used for accessing and persisting table template data.</param>
+/// <param name="htmlSanitizer">The server-side HTML sanitizer defending against stored XSS in template field names.</param>
 /// <param name="logger">The logger instance for tracking command execution.</param>
 public sealed partial class UpdateTableTemplateCommandHandler(
     ITableTemplateRepository tableTemplateRepository,
+    IHtmlSanitizerService htmlSanitizer,
     ILogger<UpdateTableTemplateCommandHandler> logger) : ICommandHandler<UpdateTableTemplateCommand>
 {
     /// <inheritdoc />
@@ -34,7 +37,7 @@ public sealed partial class UpdateTableTemplateCommandHandler(
         template.Name = command.Name;
         template.Description = command.Description;
         template.Fields.Clear();
-        template.Fields.AddRange(command.Fields.Select(f => new TemplateFieldDefinition(f.Name, f.IsRequired, f.Order)));
+        template.Fields.AddRange(command.Fields.Select(f => new TemplateFieldDefinition(htmlSanitizer.SanitizeRichText(f.Name), f.IsRequired, f.Order)));
 
         template.Fields.EnsureValidFieldSchema();
 

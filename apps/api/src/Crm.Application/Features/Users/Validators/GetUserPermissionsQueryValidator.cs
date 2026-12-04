@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Queries;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -14,10 +16,10 @@ public sealed class GetUserPermissionsQueryValidator : AbstractValidator<GetUser
     public GetUserPermissionsQueryValidator()
     {
         RuleFor(x => x.RoleIds)
-            .NotNull().WithMessage("Role IDs collection cannot be null.");
+            .NotNull().WithLocalizedMessage(ErrorCodes.ValidationRoleIdsCollectionNull);
 
         RuleForEach(x => x.RoleIds)
-            .NotEmpty().WithMessage("Role ID cannot be empty.")
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationRoleIdRequired)
             .When(x => x.RoleIds is not null);
     }
 }

@@ -1,5 +1,6 @@
 using Crm.Application.Common.Consts;
 using Crm.Application.Extensions;
+using Crm.Application.Interfaces;
 using Crm.Domain.Entities;
 using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
@@ -10,11 +11,12 @@ namespace Crm.Application.Features.Users.Commands;
 
 /// <summary>
 /// Handles <see cref="SyncUserCustomFieldsCommand"/> to atomically reconcile global <see cref="UserCustomField"/> schema definitions
-/// with immutable server-generated keys and synchronize user JSONB payloads when keys are added or removed.
+/// with immutable server-generated keys and JSONB payload synchronization.
 /// </summary>
 public sealed partial class SyncUserCustomFieldsCommandHandler(
     IUserCustomFieldRepository userCustomFieldRepository,
     IUserRepository userRepository,
+    IHtmlSanitizerService htmlSanitizer,
     ILogger<SyncUserCustomFieldsCommandHandler> logger) : ICommandHandler<SyncUserCustomFieldsCommand>
 {
     /// <inheritdoc />
@@ -24,7 +26,7 @@ public sealed partial class SyncUserCustomFieldsCommandHandler(
 
         var existingFields = await userCustomFieldRepository.GetAllForUpdateAsync(cancellationToken);
 
-        var plan = existingFields.SynchronizeFields(command.Fields);
+        var plan = existingFields.SynchronizeFields(command.Fields, htmlSanitizer.SanitizeRichText);
 
         existingFields.EnsureValidFieldSchema(allowEmpty: true);
 

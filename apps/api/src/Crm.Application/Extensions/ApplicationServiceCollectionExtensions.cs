@@ -24,6 +24,7 @@ public static class ApplicationServiceCollectionExtensions
     /// <item><description><see cref="CurrentUserContextBehavior{TRequest, TResponse}"/> — populates authenticated user ID and role IDs from verified claims first.</description></item>
     /// <item><description><see cref="ProjectAuthorizationBehavior{TRequest, TResponse}"/> — enforces project-level permissions and task scoping.</description></item>
     /// <item><description><see cref="ValidationBehavior{TRequest, TResponse}"/> — validates authorized requests before execution.</description></item>
+    /// <item><description><see cref="AssigneeAccessValidationBehavior{TRequest, TResponse}"/> — verifies target project/task assignees hold required global view rights.</description></item>
     /// <item><description><see cref="TransactionalBehavior{TRequest, TResponse}"/> — handles database transactions for valid, authorized requests.</description></item>
     /// </list>
     /// </remarks>
@@ -43,6 +44,7 @@ public static class ApplicationServiceCollectionExtensions
                 typeof(CurrentUserContextBehavior<,>),
                 typeof(ProjectAuthorizationBehavior<,>),
                 typeof(ValidationBehavior<,>),
+                typeof(AssigneeAccessValidationBehavior<,>),
                 typeof(TransactionalBehavior<,>),
             ];
         });

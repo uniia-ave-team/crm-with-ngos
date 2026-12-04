@@ -1,3 +1,5 @@
+using NpgsqlTypes;
+
 namespace Crm.Infrastructure.Persistence.Extensions;
 
 /// <summary>
@@ -9,6 +11,46 @@ public static class PostgresSearchStringExtensions
     /// The default escape character used in PostgreSQL <c>ILIKE</c> pattern escaping.
     /// </summary>
     public const string DefaultLikeEscapeChar = "\\";
+
+    private const string DbFunctionExceptionMessage = "This method is for EF Core LINQ queries only.";
+
+    /// <summary>
+    /// EF Core database-function stub mapping PostgreSQL's built-in <c>tsvector_to_array(tsvector)</c>.
+    /// </summary>
+    /// <param name="vector">The PostgreSQL <c>tsvector</c> value.</param>
+    /// <returns>The array of lexemes in <paramref name="vector"/> (SQL translation only).</returns>
+    public static string[] TsVectorToArray(NpgsqlTsVector vector)
+        => throw new NotSupportedException(DbFunctionExceptionMessage);
+
+    /// <summary>
+    /// EF Core database-function stub mapping PostgreSQL's built-in <c>array_to_string(text[], text)</c>.
+    /// </summary>
+    /// <param name="values">The text array to join.</param>
+    /// <param name="delimiter">The separator inserted between elements.</param>
+    /// <returns>The concatenated string (SQL translation only).</returns>
+    public static string ArrayToString(string[] values, string delimiter)
+        => throw new NotSupportedException(DbFunctionExceptionMessage);
+
+    /// <summary>
+    /// Normalizes a raw user search term before passing it to PostgreSQL <c>to_tsvector</c>,
+    /// replacing single quotes and backslashes with spaces so extracted lexemes can be safely quoted inside <c>to_tsquery</c>.
+    /// </summary>
+    /// <param name="searchTerm">The raw search string provided by the caller.</param>
+    /// <returns>A trimmed, sanitized string ready for <c>to_tsvector</c>, or <see langword="null"/> if blank.</returns>
+    public static string? SanitizeForTsVector(this string? searchTerm)
+    {
+        if (string.IsNullOrWhiteSpace(searchTerm))
+        {
+            return null;
+        }
+
+        string sanitized = searchTerm
+            .Replace('\'', ' ')
+            .Replace('\\', ' ')
+            .Trim();
+
+        return sanitized.Length == 0 ? null : sanitized;
+    }
 
     /// <summary>
     /// Formats a value into an escaped exact-match SQL <c>ILIKE</c> pattern without surrounding wildcards.
@@ -36,49 +78,5 @@ public static class PostgresSearchStringExtensions
     {
         string escaped = term.ToExactLikePattern(escapeChar);
         return escaped.Length == 0 ? string.Empty : $"%{escaped}%";
-    }
-
-    /// <summary>
-    /// Builds a sanitized PostgreSQL <c>to_tsquery</c> prefix query expression (e.g., <c>"kyi:*"</c> or <c>"kyi:* &amp; don:*"</c>)
-    /// from raw user search input. Non-alphanumeric characters are treated as token delimiters to avoid tsquery syntax errors.
-    /// </summary>
-    /// <param name="searchTerm">The raw search string provided by the caller.</param>
-    /// <returns>A formatted tsquery string with prefix wildcards, or <see langword="null"/> if no searchable tokens exist.</returns>
-    public static string? BuildPrefixTsQuery(this string? searchTerm)
-    {
-        if (string.IsNullOrWhiteSpace(searchTerm))
-        {
-            return null;
-        }
-
-        var span = searchTerm.AsSpan().Trim();
-        var tokens = new List<string>();
-        int start = -1;
-
-        for (int i = 0; i < span.Length; i++)
-        {
-            char c = span[i];
-            bool isTokenChar = char.IsLetterOrDigit(c);
-
-            if (isTokenChar)
-            {
-                if (start < 0)
-                {
-                    start = i;
-                }
-            }
-            else if (start >= 0)
-            {
-                tokens.Add($"{span[start..i].ToString().ToLowerInvariant()}:*");
-                start = -1;
-            }
-        }
-
-        if (start >= 0)
-        {
-            tokens.Add($"{span[start..].ToString().ToLowerInvariant()}:*");
-        }
-
-        return tokens.Count == 0 ? null : string.Join(" & ", tokens);
     }
 }

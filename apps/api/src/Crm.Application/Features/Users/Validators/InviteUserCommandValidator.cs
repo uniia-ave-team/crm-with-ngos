@@ -1,5 +1,7 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Commands;
 using Crm.Domain.Constants.Validation;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -15,16 +17,16 @@ public sealed class InviteUserCommandValidator : AbstractValidator<InviteUserCom
     public InviteUserCommandValidator()
     {
         RuleFor(x => x.Email)
-            .NotEmpty().WithMessage("Email address is required.")
-            .EmailAddress().WithMessage("A valid email address is required.")
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationEmailRequired)
+            .EmailAddress().WithLocalizedMessage(ErrorCodes.ValidationEmailInvalid)
             .MaximumLength(AuthUserValidationConstants.MaxEmailLength)
-            .WithMessage($"Email address must not exceed {AuthUserValidationConstants.MaxEmailLength} characters.");
+            .WithLocalizedMessage(ErrorCodes.ValidationEmailMaxLength, AuthUserValidationConstants.MaxEmailLength);
 
         RuleFor(x => x.RoleIds)
-            .NotEmpty().WithMessage("At least one Role ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationAtLeastOneRoleIdRequired);
 
         RuleForEach(x => x.RoleIds)
-            .NotEmpty().WithMessage("Role ID cannot be empty.")
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationRoleIdRequired)
             .When(x => x.RoleIds is not null);
     }
 }

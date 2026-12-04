@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Crm.Domain.Resources;
 
 namespace Crm.Api.Serialization;
 
@@ -9,14 +10,12 @@ namespace Crm.Api.Serialization;
 /// </summary>
 public sealed class UtcDateTimeJsonConverter : JsonConverter<DateTime>
 {
-    private const string ExpectedStringTokenMessage = "Expected a JSON string token for DateTime.";
-
     /// <inheritdoc />
     public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType != JsonTokenType.String)
         {
-            throw new JsonException(ExpectedStringTokenMessage);
+            throw new JsonException(ErrorMessageResolver.FormatForCurrentCulture(ErrorCodes.ExpectedJsonStringDateTime));
         }
 
         string? raw = reader.GetString();
@@ -33,5 +32,5 @@ public sealed class UtcDateTimeJsonConverter : JsonConverter<DateTime>
     }
 
     private static string FormatInvalidDateTimeMessage(string? raw)
-        => $"The value '{raw}' is not a valid DateTime.";
+        => ErrorMessageResolver.FormatForCurrentCulture(ErrorCodes.InvalidDateTimeValue, raw);
 }

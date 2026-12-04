@@ -17,6 +17,7 @@ namespace Crm.Api.Controllers.V1;
 /// Controller responsible for managing Non-Governmental Organization (NGO) data and settings.
 /// </summary>
 /// <param name="mediator">The mediator instance for handling requests and responses.</param>
+// TODO: Add GET and PUT endpoints (and persistence) for Handbook ("Посібник") welcome text settings so the frontend no longer loads it from static i18n files.
 [ApiController]
 [ApiVersion(ApiVersions.V1)]
 [Route(ApiRouteConstants.DefaultControllerRoute)]

@@ -35,7 +35,7 @@ public static class ExceptionExtensions
     {
         ValidationException or DomainValidationException => ExceptionCategory.Validation,
         InvalidCredentialException => ExceptionCategory.Unauthorized,
-        UnauthorizedAccessException => ExceptionCategory.Forbidden,
+        ForbiddenAccessException => ExceptionCategory.Forbidden,
         NotFoundException => ExceptionCategory.NotFound,
         ConflictException => ExceptionCategory.Conflict,
         StorageQuotaExceededException => ExceptionCategory.PayloadTooLarge,

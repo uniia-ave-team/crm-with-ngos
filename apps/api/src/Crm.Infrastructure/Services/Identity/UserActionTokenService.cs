@@ -30,6 +30,16 @@ public sealed class UserActionTokenService(
         CancellationToken cancellationToken = default)
     {
         string trimmedEmail = targetEmail.Trim();
+
+        if (targetUserId is { } existingTargetUserId)
+        {
+            await repository.RevokeAllByTargetUserIdAsync(existingTargetUserId, type, cancellationToken);
+        }
+        else
+        {
+            await repository.RevokeAllByTargetEmailAsync(trimmedEmail, type, cancellationToken);
+        }
+
         TokenResultDto tokenResult = tokenService.GenerateActionToken(type);
 
         var entity = new UserActionToken

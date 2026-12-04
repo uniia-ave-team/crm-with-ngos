@@ -17,6 +17,7 @@ public sealed partial class UpdateUserCustomFieldsCommandHandler(
     IUserRepository userRepository,
     IUserCustomFieldRepository userCustomFieldRepository,
     IPermissionService permissionService,
+    IHtmlSanitizerService htmlSanitizer,
     ILogger<UpdateUserCustomFieldsCommandHandler> logger) : ICommandHandler<UpdateUserCustomFieldsCommand>
 {
     /// <inheritdoc />
@@ -34,10 +35,11 @@ public sealed partial class UpdateUserCustomFieldsCommandHandler(
             || !hasPrivateFields
             || await permissionService.HasAccessAsync(
                 command.CurrentUserRoleIds,
-                AccessRight.ViewCustomFields,
-                cancellationToken);
+                cancellationToken,
+                AccessRight.ViewCustomFields);
 
-        user.CustomFields = command.Data.ValidateAndMergeCustomFields(
+        var sanitizedData = htmlSanitizer.SanitizeJsonObjectValues(command.Data);
+        user.CustomFields = sanitizedData.ValidateAndMergeCustomFields(
             user.CustomFields,
             schemaFields,
             canEditPrivate);
@@ -47,9 +49,9 @@ public sealed partial class UpdateUserCustomFieldsCommandHandler(
         return Unit.Value;
     }
 
-    [LoggerMessage(EventId = LogEventIds.UpdatingUserCustomField, Level = LogLevel.Information, Message = "Initiating custom fields update for user ID: {UserId}")]
+    [LoggerMessage(EventId = LogEventIds.UpdatingUserCustomFields, Level = LogLevel.Information, Message = "Initiating custom fields update for user ID: {UserId}")]
     private static partial void LogUpdatingUserCustomFields(ILogger logger, Guid userId);
 
-    [LoggerMessage(EventId = LogEventIds.UserCustomFieldUpdatedSuccessfully, Level = LogLevel.Information, Message = "Successfully updated custom fields for user ID: {UserId}")]
+    [LoggerMessage(EventId = LogEventIds.UserCustomFieldsUpdatedSuccessfully, Level = LogLevel.Information, Message = "Successfully updated custom fields for user ID: {UserId}")]
     private static partial void LogUserCustomFieldsUpdatedSuccessfully(ILogger logger, Guid userId);
 }

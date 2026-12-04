@@ -52,13 +52,40 @@ public static class TypedPropertyOrderBuilder
             return false;
         }
 
-        string orderMethod = descending ? nameof(Queryable.OrderByDescending) : nameof(Queryable.OrderBy);
-        Expression orderCall = Expression.Call(
-            typeof(Queryable),
-            orderMethod,
-            [typeof(TEntity), selector.ReturnType],
-            query.Expression,
-            Expression.Quote(selector));
+        Expression orderCall;
+        bool isNullable = !selector.ReturnType.IsValueType
+            || Nullable.GetUnderlyingType(selector.ReturnType) is not null;
+
+        if (descending && isNullable)
+        {
+            LambdaExpression isNullSelector = Expression.Lambda(
+                Expression.Equal(selector.Body, Expression.Constant(null, selector.ReturnType)),
+                selector.Parameters);
+
+            Expression nullsLastCall = Expression.Call(
+                typeof(Queryable),
+                nameof(Queryable.OrderBy),
+                [typeof(TEntity), typeof(bool)],
+                query.Expression,
+                Expression.Quote(isNullSelector));
+
+            orderCall = Expression.Call(
+                typeof(Queryable),
+                nameof(Queryable.ThenByDescending),
+                [typeof(TEntity), selector.ReturnType],
+                nullsLastCall,
+                Expression.Quote(selector));
+        }
+        else
+        {
+            string orderMethod = descending ? nameof(Queryable.OrderByDescending) : nameof(Queryable.OrderBy);
+            orderCall = Expression.Call(
+                typeof(Queryable),
+                orderMethod,
+                [typeof(TEntity), selector.ReturnType],
+                query.Expression,
+                Expression.Quote(selector));
+        }
 
         Expression<Func<TEntity, Guid>> idSelector = static e => e.Id;
         Expression thenByIdCall = Expression.Call(

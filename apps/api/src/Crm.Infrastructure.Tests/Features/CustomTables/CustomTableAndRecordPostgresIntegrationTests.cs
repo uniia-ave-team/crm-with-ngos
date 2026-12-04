@@ -18,12 +18,14 @@ using Crm.Domain.Constants;
 using Crm.Domain.Entities;
 using Crm.Domain.Exceptions;
 using Crm.Domain.ValueObjects;
+using Crm.Infrastructure.BackgroundServices;
 using Crm.Infrastructure.Entities;
 using Crm.Infrastructure.Persistence;
 using Crm.Infrastructure.Persistence.Interceptors;
 using Crm.Infrastructure.Persistence.Seeders;
 using Crm.Infrastructure.Persistence.Seeders.SystemPresets;
 using Crm.Infrastructure.Repositories;
+using Crm.Infrastructure.Services.Security;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -55,9 +57,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task UpdateCustomTableShouldPreserveImmutableKeysDropRemovedKeysAndBackfillRequiredValuesInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -115,7 +116,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
         await using var unitOfWork = new UnitOfWork(actContext);
         var tableRepo = new CustomTableRepository(actContext);
         var recordRepo = new CustomRecordRepository(actContext);
-        var handler = new UpdateCustomTableCommandHandler(tableRepo, recordRepo, NullLogger<UpdateCustomTableCommandHandler>.Instance);
+        var handler = new UpdateCustomTableCommandHandler(tableRepo, recordRepo, new HtmlSanitizerService(), NullLogger<UpdateCustomTableCommandHandler>.Instance);
 
         var command = new UpdateCustomTableCommand(
             "Beneficiaries Updated",
@@ -167,9 +168,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task UpdateTableTemplateShouldPersistOwnedFieldsJsonbInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -195,7 +195,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
         {
             await using var uow = new UnitOfWork(actContext);
             var repo = new TableTemplateRepository(actContext);
-            var handler = new UpdateTableTemplateCommandHandler(repo, NullLogger<UpdateTableTemplateCommandHandler>.Instance);
+            var handler = new UpdateTableTemplateCommandHandler(repo, new HtmlSanitizerService(), NullLogger<UpdateTableTemplateCommandHandler>.Instance);
 
             var command = new UpdateTableTemplateCommand(
                 template.Name,
@@ -230,9 +230,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task TableTemplateSeederShouldCreateAndSynchronizeChangedColumnsInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -283,9 +282,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task GetPagedAsyncSearchShouldMatchStringValuePrefixesAndIgnoreJsonKeyNamesInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -308,6 +306,11 @@ public class CustomTableAndRecordPostgresIntegrationTests(
                 ["f_city"] = "Kyiv",
                 ["f_organization"] = "Charity Foundation",
                 ["f_amount"] = "1500",
+                ["f_email"] = "ivan@example.org",
+                ["f_date"] = "2026-11-27",
+                ["f_score"] = "10.5",
+                ["f_domain"] = "yavir.app",
+                ["f_uk"] = "Іван Київ",
             },
         };
         var lvivRecord = new CustomRecord
@@ -349,14 +352,25 @@ public class CustomTableAndRecordPostgresIntegrationTests(
         var byNumericPrefix = await repository.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: "150", cancellationToken: ct);
         byNumericPrefix.TotalCount.ShouldBe(1);
         byNumericPrefix.Items.Single().Id.ShouldBe(kyivRecord.Id);
+
+        // Full emails, ISO dates, decimals, domains, and Cyrillic terms must match indexed lexemes
+        foreach (string term in new[] { "ivan@example.org", "2026-11-27", "10.5", "yavir.app", "Київ", "Киї", "Іван" })
+        {
+            var matched = await repository.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: term, cancellationToken: ct);
+            matched.TotalCount.ShouldBe(1, $"Expected search term '{term}' to match kyivRecord.");
+            matched.Items.Single().Id.ShouldBe(kyivRecord.Id);
+        }
+
+        // Operator-only punctuation must return 0 rows cleanly without tsquery syntax error
+        var byOperatorsOnly = await repository.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: "&&& !!! ::: ***", cancellationToken: ct);
+        byOperatorsOnly.TotalCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task GetPagedAsyncSmartOrderingShouldInferNumbersMixedDatesAndLanguageAgnosticTextInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -473,9 +487,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task AuthUserRepositorySmartOrderingShouldSortUserCustomFieldsNumericallyAndByTextInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -520,9 +533,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task CustomRecordFractionalPositioningShouldSupportInsertMoveDeletePaginationSearchRebalanceAndPreserveMetadataInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -559,7 +571,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
             await using var uow = new UnitOfWork(ctx);
             var tableRepo = new CustomTableRepository(ctx);
             var recordRepo = new CustomRecordRepository(ctx);
-            var svc = new CustomRecordPositionService(tableRepo, recordRepo);
+            var svc = new CustomRecordPositionService(tableRepo, recordRepo, new CustomRecordRebalanceChannel(), NullLogger<CustomRecordPositionService>.Instance);
 
             await uow.BeginTransactionAsync(ct);
             await tableRepo.LockForUpdateAsync(tableId, ct);
@@ -583,7 +595,11 @@ public class CustomTableAndRecordPostgresIntegrationTests(
         {
             await using var ctx = fixture.CreateDbContext();
             await using var uow = new UnitOfWork(ctx);
-            var svc = new CustomRecordPositionService(new CustomTableRepository(ctx), new CustomRecordRepository(ctx));
+            var svc = new CustomRecordPositionService(
+                new CustomTableRepository(ctx),
+                new CustomRecordRepository(ctx),
+                new CustomRecordRebalanceChannel(),
+                NullLogger<CustomRecordPositionService>.Instance);
 
             await uow.BeginTransactionAsync(ct);
             await svc.MoveAsync(id, prevId, nextId, ct);
@@ -661,13 +677,16 @@ public class CustomTableAndRecordPostgresIntegrationTests(
         await MoveRecordAsync(idC, idH, idA);
         (await ReadAllOrderedAsync()).Select(x => x.Id).ShouldBe([idH, idC, idA, idM, idB]);
 
+        // Move with stale neighbors (H and A are no longer adjacent because C sits between them) -> 409
+        await Should.ThrowAsync<ConcurrencyConflictException>(() => MoveRecordAsync(idB, idH, idA));
+
         // 3. Set-based JSONB rebalance preserves exact order while compacting ranks without touching UpdatedAt
         await using (var rebCtx = fixture.CreateDbContext())
         {
             await using var uow = new UnitOfWork(rebCtx);
             var tableRepo = new CustomTableRepository(rebCtx);
             var recordRepo = new CustomRecordRepository(rebCtx);
-            var svc = new CustomRecordPositionService(tableRepo, recordRepo);
+            var svc = new CustomRecordPositionService(tableRepo, recordRepo, new CustomRecordRebalanceChannel(), NullLogger<CustomRecordPositionService>.Instance);
             await uow.BeginTransactionAsync(ct);
             await tableRepo.LockForUpdateAsync(tableId, ct);
             await svc.RebalanceTableAsync(tableId, ct);
@@ -713,9 +732,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task ConcurrentAppendsAndCascadeHardDeleteShouldMaintainIntegrityInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -741,7 +759,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
             await using var uow = new UnitOfWork(ctx);
             var tableRepo = new CustomTableRepository(ctx);
             var recordRepo = new CustomRecordRepository(ctx);
-            var svc = new CustomRecordPositionService(tableRepo, recordRepo);
+            var svc = new CustomRecordPositionService(tableRepo, recordRepo, new CustomRecordRebalanceChannel(), NullLogger<CustomRecordPositionService>.Instance);
 
             await uow.BeginTransactionAsync(ct);
             await tableRepo.LockForUpdateAsync(tableId, ct);
@@ -818,9 +836,8 @@ public class CustomTableAndRecordPostgresIntegrationTests(
     [Fact]
     public async Task ConcurrentPartialPatchesToDifferentCellsShouldPreserveBothUpdatesInPostgres()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -873,6 +890,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
                 var handler = new UpdateCustomRecordCommandHandler(
                     new CustomRecordRepository(ctx),
                     new CustomTableRepository(ctx),
+                    new HtmlSanitizerService(),
                     NullLogger<UpdateCustomRecordCommandHandler>.Instance);
 
                 await uow.BeginTransactionAsync(ct);
@@ -900,6 +918,7 @@ public class CustomTableAndRecordPostgresIntegrationTests(
                     new UserRepository(ctx),
                     new UserCustomFieldRepository(ctx),
                     Substitute.For<IPermissionService>(),
+                    new HtmlSanitizerService(),
                     NullLogger<UpdateUserCustomFieldsCommandHandler>.Instance);
 
                 await uow.BeginTransactionAsync(ct);
@@ -932,6 +951,210 @@ public class CustomTableAndRecordPostgresIntegrationTests(
                 .Where(f => f.Id == userPhoneField.Id || f.Id == userNoteField.Id)
                 .ExecuteDeleteAsync(ct);
             await cleanupCtx.Set<AuthUser>().Where(u => u.Id == authUser.Id).ExecuteDeleteAsync(ct);
+            await cleanupCtx.Set<Ngo>().Where(n => n.Id == ngo.Id).ExecuteDeleteAsync(ct);
+        }
+    }
+
+    [Fact]
+    public async Task LocaleSafeNumericAndDottedDateSortingShouldOrderAccuratelyInPostgres()
+    {
+        if (!fixture.EnsureDockerOrSkip())
+        {
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        var ngo = new Ngo { Id = Guid.CreateVersion7(), Name = $"NGO-LocaleSort-{Guid.NewGuid():N}", CreatedAt = DateTime.UtcNow };
+        var table = new CustomTable { Id = Guid.CreateVersion7(), NgoId = ngo.Id, Name = "LocaleSafeSort" };
+        var amountField = new CustomField { CustomTableId = table.Id, Name = "Amount", Order = 0 };
+        var dateField = new CustomField { CustomTableId = table.Id, Name = "Date", Order = 1 };
+        string amountKey = amountField.Id.ToString();
+        string dateKey = dateField.Id.ToString();
+
+        var recNeg = new CustomRecord { Id = Guid.CreateVersion7(), CustomTableId = table.Id, Data = new JsonObject { [amountKey] = "-3,14", [dateKey] = "27.11.2025" } };
+        var recSmall = new CustomRecord { Id = Guid.CreateVersion7(), CustomTableId = table.Id, Data = new JsonObject { [amountKey] = "12,5", [dateKey] = "2026-01-15" } };
+        var recThousand = new CustomRecord { Id = Guid.CreateVersion7(), CustomTableId = table.Id, Data = new JsonObject { [amountKey] = "1 000", [dateKey] = "01.03.2026" } };
+        var recLarge = new CustomRecord { Id = Guid.CreateVersion7(), CustomTableId = table.Id, Data = new JsonObject { [amountKey] = "1 234,56", [dateKey] = "29.02.2024" } };
+        var recInvalidDate = new CustomRecord { Id = Guid.CreateVersion7(), CustomTableId = table.Id, Data = new JsonObject { [amountKey] = "100", [dateKey] = "31.02.2026" } };
+        AssignPositions(recNeg, recSmall, recThousand, recLarge, recInvalidDate);
+
+        await using (var setupCtx = fixture.CreateDbContext())
+        {
+            setupCtx.AddRange(ngo, table, amountField, dateField, recNeg, recSmall, recThousand, recLarge, recInvalidDate);
+            await setupCtx.SaveChangesAsync(ct);
+        }
+
+        try
+        {
+            await using var readCtx = fixture.CreateDbContext();
+            var repo = new CustomRecordRepository(readCtx);
+
+            var amountAsc = await repo.GetPagedAsync<CustomRecordDto>(table.Id, orderBy: amountKey, sortOrder: SortOrderConstants.Ascending, cancellationToken: ct);
+            amountAsc.Items.Select(r => r.Id).ShouldBe([recNeg.Id, recSmall.Id, recInvalidDate.Id, recThousand.Id, recLarge.Id]);
+
+            var dateAsc = await repo.GetPagedAsync<CustomRecordDto>(table.Id, orderBy: dateKey, sortOrder: SortOrderConstants.Ascending, cancellationToken: ct);
+            dateAsc.Items.Select(r => r.Id).ShouldBe([recLarge.Id, recNeg.Id, recSmall.Id, recThousand.Id, recInvalidDate.Id]);
+        }
+        finally
+        {
+            await using var cleanupCtx = fixture.CreateDbContext();
+            await cleanupCtx.Set<Ngo>().Where(n => n.Id == ngo.Id).ExecuteDeleteAsync(ct);
+        }
+    }
+
+    [Fact]
+    public async Task GetPagedAsyncOrderingShouldSortFormattedCellsByTheirPlainTextInPostgres()
+    {
+        if (!fixture.EnsureDockerOrSkip())
+        {
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        var ngo = new Ngo { Id = Guid.CreateVersion7(), Name = $"NGO-FormattedSort-{Guid.NewGuid():N}", CreatedAt = DateTime.UtcNow };
+        var table = new CustomTable { Id = Guid.CreateVersion7(), NgoId = ngo.Id, Name = "FormattedSort" };
+        var nameField = new CustomField { CustomTableId = table.Id, Name = "Name", Order = 0 };
+        var amountField = new CustomField { CustomTableId = table.Id, Name = "Amount", Order = 1 };
+        string nameKey = nameField.Id.ToString();
+        string amountKey = amountField.Id.ToString();
+
+        CustomRecord Row(string name, string amount) => new()
+        {
+            Id = Guid.CreateVersion7(),
+            CustomTableId = table.Id,
+            Data = new JsonObject { [nameKey] = name, [amountKey] = amount },
+        };
+
+        // Plain, bold, background colour, both, nested inline tags, an escaped ampersand, the old colour marker,
+        // and a coloured cell with no text (blank: last in both directions).
+        var ostap = Row("<b>Остап Гончар</b>", "10");
+        var hanna = Row("Ганна Вишиванка", "<b>2</b>");
+        var lesia = Row("<div style=\"background-color: #fde2e4\">Леся Медяник</div>", "<div style=\"background-color: #fde2e4\">100</div>");
+        var marko = Row("Марко Свічкар", "-5");
+        var bohdan = Row("<div style=\"background-color: #cdeaf5\"><b>Богдан</b> Коваль</div>", "<div style=\"background-color: #cdeaf5\"><i>1 000</i></div>");
+        var daryna = Row("<i><u>Дарина</u></i> <s>Лисенко</s>", "<u>12,5</u>");
+        var andrii = Row("<b>Андрій &amp; Ко</b>", "<s>3</s>");
+        var yana = Row("<!--bg:#fde2e4-->Яна Мельник", "7");
+        var blank = Row("<div style=\"background-color: #fde2e4\"></div>", "<div style=\"background-color: #fde2e4\"></div>");
+        AssignPositions(ostap, hanna, blank, lesia, marko, bohdan, daryna, andrii, yana);
+
+        await using (var setupCtx = fixture.CreateDbContext())
+        {
+            setupCtx.AddRange(ngo, table, nameField, amountField, ostap, hanna, blank, lesia, marko, bohdan, daryna, andrii, yana);
+            await setupCtx.SaveChangesAsync(ct);
+        }
+
+        try
+        {
+            await using var readCtx = fixture.CreateDbContext();
+            var repo = new CustomRecordRepository(readCtx);
+
+            Guid[] byName = [andrii.Id, bohdan.Id, hanna.Id, daryna.Id, lesia.Id, marko.Id, ostap.Id, yana.Id];
+            Guid[] byAmount = [marko.Id, hanna.Id, andrii.Id, yana.Id, ostap.Id, daryna.Id, lesia.Id, bohdan.Id];
+
+            var nameAsc = await repo.GetPagedAsync<CustomRecordDto>(table.Id, orderBy: nameKey, sortOrder: SortOrderConstants.Ascending, cancellationToken: ct);
+            nameAsc.Items.Select(r => r.Id).ShouldBe([.. byName, blank.Id]);
+
+            var nameDesc = await repo.GetPagedAsync<CustomRecordDto>(table.Id, orderBy: nameKey, sortOrder: SortOrderConstants.Descending, cancellationToken: ct);
+            nameDesc.Items.Select(r => r.Id).ShouldBe([.. byName.Reverse(), blank.Id]);
+
+            // Formatted numbers still count as numbers: the column sorts numerically, not as text.
+            var amountAsc = await repo.GetPagedAsync<CustomRecordDto>(table.Id, orderBy: amountKey, sortOrder: SortOrderConstants.Ascending, cancellationToken: ct);
+            amountAsc.Items.Select(r => r.Id).ShouldBe([.. byAmount, blank.Id]);
+
+            var amountDesc = await repo.GetPagedAsync<CustomRecordDto>(table.Id, orderBy: amountKey, sortOrder: SortOrderConstants.Descending, cancellationToken: ct);
+            amountDesc.Items.Select(r => r.Id).ShouldBe([.. byAmount.Reverse(), blank.Id]);
+
+            // Ordering never changes what is stored or returned.
+            nameAsc.Items.Single(r => r.Id == lesia.Id).Data[nameKey]!.GetValue<string>()
+                .ShouldBe("<div style=\"background-color: #fde2e4\">Леся Медяник</div>");
+            nameAsc.Items.Single(r => r.Id == ostap.Id).Data[nameKey]!.GetValue<string>()
+                .ShouldBe("<b>Остап Гончар</b>");
+        }
+        finally
+        {
+            await using var cleanupCtx = fixture.CreateDbContext();
+            await cleanupCtx.Set<Ngo>().Where(n => n.Id == ngo.Id).ExecuteDeleteAsync(ct);
+        }
+    }
+
+    [Fact]
+    public async Task GetPagedAsyncSearchShouldFindFormattedCellsByTheirWordsAndIgnoreMarkupInPostgres()
+    {
+        if (!fixture.EnsureDockerOrSkip())
+        {
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        var ngo = new Ngo { Id = Guid.CreateVersion7(), Name = $"NGO-FormattedSearch-{Guid.NewGuid():N}", CreatedAt = DateTime.UtcNow };
+        var table = new CustomTable { Id = Guid.CreateVersion7(), NgoId = ngo.Id, Name = "FormattedSearch" };
+        var nameField = new CustomField { CustomTableId = table.Id, Name = "Name", Order = 0 };
+        string nameKey = nameField.Id.ToString();
+
+        CustomRecord Row(string name) => new()
+        {
+            Id = Guid.CreateVersion7(),
+            CustomTableId = table.Id,
+            Data = new JsonObject { [nameKey] = name },
+        };
+
+        var ostap = Row("<b>Остап Гончар</b>");
+        var hanna = Row("Ганна Вишиванка");
+        var lesia = Row("<div style=\"background-color: #fde2e4\"><i>Леся</i> Медяник</div>");
+
+        // Words formatted only in part, a line break between words, block markup, and an escaped ampersand.
+        var marko = Row("<b>Ма</b>рко Свіч<u>кар</u>");
+        var daryna = Row("<div style=\"background-color: #cdeaf5\">Дарина<br><s>Лис</s>енко</div>");
+        var bohdan = Row("<p>Богдан</p><p>Коваль</p>");
+        var andrii = Row("<b>Андрій &amp; Ко</b>");
+        AssignPositions(ostap, hanna, lesia, marko, daryna, bohdan, andrii);
+
+        await using (var setupCtx = fixture.CreateDbContext())
+        {
+            setupCtx.AddRange(ngo, table, nameField, ostap, hanna, lesia, marko, daryna, bohdan, andrii);
+            await setupCtx.SaveChangesAsync(ct);
+        }
+
+        try
+        {
+            await using var readCtx = fixture.CreateDbContext();
+            var repo = new CustomRecordRepository(readCtx);
+
+            var expectations = new[]
+            {
+                ("Остап", ostap), ("Гонч", ostap), ("Леся", lesia), ("Медяник", lesia), ("Леся Мед", lesia), ("Ганна", hanna),
+
+                // A word is found whole even when only part of it is formatted.
+                ("Марко", marko), ("Мар", marko), ("Свічкар", marko), ("Марко Свічкар", marko),
+                ("Лисенко", daryna), ("Дарина Лис", daryna),
+
+                // A line break and block markup keep the words apart.
+                ("Дарина", daryna), ("Богдан", bohdan), ("Коваль", bohdan),
+                ("Андрій Ко", andrii),
+            };
+
+            foreach (var (term, expected) in expectations)
+            {
+                var matched = await repo.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: term, cancellationToken: ct);
+                matched.Items.Select(r => r.Id).ShouldBe([expected.Id], $"Expected search term '{term}' to match one record.");
+            }
+
+            // The markup itself is not indexed (tag names, attributes, colours, entity names), and neither are
+            // the pieces of a word that formatting used to split off or words glued across a line break.
+            foreach (string term in new[] { "div", "style", "background", "fde2e4", "cdeaf5", "amp", "рко", "кар", "енко", "ДаринаЛисенко", "БогданКоваль" })
+            {
+                var matched = await repo.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: term, cancellationToken: ct);
+                matched.TotalCount.ShouldBe(0, $"Expected term '{term}' to match nothing.");
+            }
+
+            // Indexing plain text never changes what is stored or returned.
+            var found = await repo.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: "Марко", cancellationToken: ct);
+            found.Items.Single().Data[nameKey]!.GetValue<string>().ShouldBe("<b>Ма</b>рко Свіч<u>кар</u>");
+        }
+        finally
+        {
+            await using var cleanupCtx = fixture.CreateDbContext();
             await cleanupCtx.Set<Ngo>().Where(n => n.Id == ngo.Id).ExecuteDeleteAsync(ct);
         }
     }
@@ -973,7 +1196,11 @@ public class CustomTableAndRecordPostgresIntegrationTests(
 
         public bool IsDockerAvailable { get; private set; }
 
+        public string? UnavailableReason { get; private set; }
+
         public DbContextOptions<ApplicationDbContext>? DbContextOptions { get; private set; }
+
+        public bool EnsureDockerOrSkip() => PostgresTestGuard.EnsureDockerOrSkip(IsDockerAvailable, UnavailableReason);
 
         public ApplicationDbContext CreateDbContext() => new(DbContextOptions!);
 
@@ -993,9 +1220,10 @@ public class CustomTableAndRecordPostgresIntegrationTests(
                 await context.Database.MigrateAsync();
                 IsDockerAvailable = true;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 IsDockerAvailable = false;
+                UnavailableReason = ex.Message;
             }
         }
 

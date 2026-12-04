@@ -2,8 +2,10 @@ using Crm.Application.Dtos.Users;
 using Crm.Application.Features.Users.Queries;
 using Crm.Application.Interfaces;
 using Crm.Domain.Enums;
+using Crm.Domain.Exceptions;
 using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 
 namespace Crm.Application.Features.Users.Extensions;
 
@@ -35,8 +37,8 @@ public static class UserQueryExtensions
         bool? precheckedEmergencyContactAccess = isOrderingByEmergencyContact
             ? await permissionService.HasAccessAsync(
                 query.CurrentUserRoleIds,
-                AccessRight.ViewEmergencyContact,
-                cancellationToken)
+                cancellationToken,
+                AccessRight.ViewEmergencyContact)
             : null;
 
         string? effectiveOrderBy = isOrderingByEmergencyContact && precheckedEmergencyContactAccess == false
@@ -56,26 +58,29 @@ public static class UserQueryExtensions
         bool? precheckedCustomFieldsAccess = needsCustomFieldsAccessEarly
             ? await permissionService.HasAccessAsync(
                 query.CurrentUserRoleIds,
-                AccessRight.ViewCustomFields,
-                cancellationToken)
+                cancellationToken,
+                AccessRight.ViewCustomFields)
             : null;
 
         string? customFieldSortKey = null;
         if (isOrderingByCustomField)
         {
-            if (schemaFields.Count > 0)
-            {
-                var visibleFields = precheckedCustomFieldsAccess == true
-                    ? schemaFields
-                    : schemaFields.Where(f => f.IsPublic);
+            var visibleFields = precheckedCustomFieldsAccess == true
+                ? schemaFields
+                : schemaFields.Where(f => f.IsPublic);
 
-                customFieldSortKey = visibleFields.ResolveOrdering(effectiveOrderBy);
-            }
+            customFieldSortKey = visibleFields.FindFieldById(effectiveOrderBy)?.Id.ToString()
+                ?? throw new DomainValidationException(ErrorCodes.ValidationUsersOrderByInvalid, effectiveOrderBy!.Trim());
 
             effectiveOrderBy = null;
         }
         else if (!isBuiltInSort)
         {
+            if (!string.IsNullOrWhiteSpace(effectiveOrderBy))
+            {
+                throw new DomainValidationException(ErrorCodes.ValidationUsersOrderByInvalid, effectiveOrderBy.Trim());
+            }
+
             effectiveOrderBy = null;
         }
 
@@ -120,11 +125,11 @@ public static class UserQueryExtensions
         CancellationToken cancellationToken = default)
     {
         bool hasEmergencyContactAccess = context.PrecheckedEmergencyContactAccess
-            ?? await permissionService.HasAccessAsync(roleIds, AccessRight.ViewEmergencyContact, cancellationToken);
+            ?? await permissionService.HasAccessAsync(roleIds, cancellationToken, AccessRight.ViewEmergencyContact);
 
         bool hasCustomFieldsAccess = context.PrecheckedCustomFieldsAccess
             ?? (context.AllOrderedCustomFieldKeys.Length > context.PublicOrderedCustomFieldKeys.Length
-                && await permissionService.HasAccessAsync(roleIds, AccessRight.ViewCustomFields, cancellationToken));
+                && await permissionService.HasAccessAsync(roleIds, cancellationToken, AccessRight.ViewCustomFields));
 
         return (hasEmergencyContactAccess, hasCustomFieldsAccess);
     }

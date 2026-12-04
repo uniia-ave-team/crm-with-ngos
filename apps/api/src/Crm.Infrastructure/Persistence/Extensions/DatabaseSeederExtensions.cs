@@ -1,13 +1,16 @@
+using Crm.Application.Common.Consts;
 using Crm.Application.Interfaces;
 using Crm.Infrastructure.Persistence.Seeders;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Crm.Infrastructure.Persistence.Extensions;
 
 /// <summary>
 /// Provides extension methods for application initialization and database seeding.
 /// </summary>
-public static class DatabaseSeederExtensions
+public static partial class DatabaseSeederExtensions
 {
     /// <summary>
     /// Creates an isolated service scope from the specified service provider to safely resolve
@@ -21,6 +24,10 @@ public static class DatabaseSeederExtensions
     {
         await using var scope = serviceProvider.CreateAsyncScope();
         var services = scope.ServiceProvider;
+        var logger = services.GetService<ILoggerFactory>()
+            ?.CreateLogger(typeof(DatabaseSeederExtensions)) ?? NullLogger.Instance;
+
+        LogSeedingDatabase(logger);
 
         var seeders = services.GetServices<IDatabaseSeeder>();
 
@@ -31,5 +38,13 @@ public static class DatabaseSeederExtensions
 
         var permissionsCache = services.GetRequiredService<IRolePermissionsCache>();
         await permissionsCache.SeedAllRolesCacheAsync(cancellationToken);
+
+        LogDatabaseSeeded(logger);
     }
+
+    [LoggerMessage(EventId = LogEventIds.SeedingDatabase, Level = LogLevel.Information, Message = "Starting database seeding and permission cache initialization.")]
+    private static partial void LogSeedingDatabase(ILogger logger);
+
+    [LoggerMessage(EventId = LogEventIds.DatabaseSeeded, Level = LogLevel.Information, Message = "Database seeding and permission cache initialization completed.")]
+    private static partial void LogDatabaseSeeded(ILogger logger);
 }

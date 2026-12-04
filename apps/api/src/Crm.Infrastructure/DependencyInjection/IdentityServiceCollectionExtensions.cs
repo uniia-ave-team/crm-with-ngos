@@ -32,6 +32,7 @@ public static class IdentityServiceCollectionExtensions
 
         services.AddIdentity<AuthUser, AuthRole>()
             .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddErrorDescriber<LocalizedIdentityErrorDescriber>()
             .AddDefaultTokenProviders();
 
         services.AddOptions<DataProtectionTokenProviderOptions>()

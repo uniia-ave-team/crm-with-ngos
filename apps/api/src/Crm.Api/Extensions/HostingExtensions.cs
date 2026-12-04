@@ -4,12 +4,14 @@ using Crm.Api.Logging;
 using Crm.Api.Middleware;
 using Crm.Api.ModelBinding;
 using Crm.Api.Options;
+using Crm.Api.Security;
 using Crm.Api.Serialization;
 using Crm.Api.Services;
 using Crm.Application.Extensions;
 using Crm.Application.Interfaces;
 using Crm.Infrastructure.DependencyInjection;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Scalar.AspNetCore;
 using Serilog;
 
@@ -43,9 +45,11 @@ public static class HostingExtensions
         .AddJsonOptions(options =>
         {
             options.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
+            options.JsonSerializerOptions.Converters.Add(new StrictJsonObjectConverter());
         });
 
         builder.Services.AddCustomApiVersioning();
+        builder.Services.AddCustomLocalization();
 
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
         builder.Services.AddProblemDetails(options =>
@@ -57,11 +61,14 @@ public static class HostingExtensions
             };
         });
 
+        builder.Services.Configure<BootstrapOptions>(builder.Configuration.GetSection(BootstrapOptions.Position));
+
         builder.Services.AddCustomSerilogOptions(builder.Configuration);
         builder.Services.AddCustomCors(builder.Configuration, builder.Environment);
         builder.Services.AddCustomRateLimiting(builder.Configuration);
         builder.Services.AddCustomForwardedHeaders(builder.Configuration);
-        builder.Services.AddCustomAuthorization();
+        builder.Services.AddAuthorization();
+        builder.Services.AddScoped<IAuthorizationHandler, AccessRightAuthorizationHandler>();
 
         builder.Services.AddSingleton<IAppVersionProvider, AssemblyAppVersionProvider>();
 
@@ -82,6 +89,7 @@ public static class HostingExtensions
     {
         app.UseForwardedHeaders();
         app.UseSecurityHeaders();
+        app.UseRequestLocalization();
 
         app.UseSerilogRequestLogging(options =>
         {

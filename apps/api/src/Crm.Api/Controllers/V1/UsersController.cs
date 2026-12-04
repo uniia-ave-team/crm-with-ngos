@@ -87,8 +87,6 @@ public sealed partial class UsersController(IMediator mediator) : ControllerBase
         return Ok(result);
     }
 
-    // TODO: Add a middleware or filter that disables this endpoint entirely after the first user exists (or maybe add that to SystemController and disable it entirely).
-
     /// <summary>
     /// Creates a new user (typically used only for the first system admin initialization).
     /// </summary>
@@ -98,6 +96,7 @@ public sealed partial class UsersController(IMediator mediator) : ControllerBase
     [HttpPost]
     [AllowAnonymous]
     [DemoBlocked]
+    [RequireAnonymousFirstAdminEnabled]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

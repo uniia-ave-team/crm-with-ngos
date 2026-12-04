@@ -1,6 +1,7 @@
 using Crm.Application.Common.Validators;
 using Crm.Application.Features.CustomTables.Commands;
 using Crm.Domain.Constants.Validation;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.CustomTables.Validators;
@@ -16,18 +17,18 @@ public sealed class CreateCustomTableFromTemplateCommandValidator : AbstractVali
     public CreateCustomTableFromTemplateCommandValidator()
     {
         RuleFor(x => x.SourceTemplateId)
-            .NotEmpty().WithMessage("Source template ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationSourceTemplateIdRequired);
 
         RuleFor(x => x.Name)
             .ApplyRequiredTextRules(
                 CustomTableValidationConstants.MaxNameLength,
-                "Table name is required.",
-                $"Table name must not exceed {CustomTableValidationConstants.MaxNameLength} characters.");
+                ErrorCodes.ValidationTableNameRequired,
+                ErrorCodes.ValidationTableNameMaxLength);
 
         RuleFor(x => x.Description)
             .ApplyOptionalTextRules(
                 CustomTableValidationConstants.MaxDescriptionLength,
-                $"Description must not exceed {CustomTableValidationConstants.MaxDescriptionLength} characters.")
+                ErrorCodes.ValidationDescriptionMaxLength)
             .When(x => !string.IsNullOrEmpty(x.Description));
     }
 }
