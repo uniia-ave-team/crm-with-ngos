@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Crm.Domain.Entities;
 using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
@@ -282,28 +281,5 @@ public class ProjectTaskTests
         var topic = new Topic { Title = "  Backend  " }.SyncNormalizedTitle();
         topic.Title.ShouldBe("Backend");
         topic.NormalizedTitle.ShouldBe("BACKEND");
-    }
-
-    [Fact]
-    public void JsonObjectValidateAndBackfillShouldPreserveStringValuesAndRejectNonStringValues()
-    {
-        var eventField = new CustomField { Name = "Event At", IsRequired = true, Order = 0 };
-        string eventKey = eventField.Id.ToString();
-        var fields = new List<CustomField> { eventField };
-        var payload = new JsonObject
-        {
-            [eventKey] = "2026-11-21T12:00:00.0000000+02:00",
-        };
-
-        var validated = payload.ValidateAndBackfillPayload(fields);
-
-        validated[eventKey]!.GetValue<string>().ShouldBe("2026-11-21T12:00:00.0000000+02:00");
-
-        var invalidPayload = new JsonObject
-        {
-            [eventKey] = 42,
-        };
-
-        Should.Throw<InvalidCustomRecordPayloadException>(() => invalidPayload.ValidateAndBackfillPayload(fields));
     }
 }

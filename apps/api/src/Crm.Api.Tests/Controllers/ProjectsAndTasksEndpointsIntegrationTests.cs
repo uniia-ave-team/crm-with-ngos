@@ -17,6 +17,7 @@ using Crm.Application.Features.Users.Commands;
 using Crm.Domain.Common;
 using Crm.Domain.Constants.Validation;
 using Crm.Domain.Enums;
+using Crm.Domain.Extensions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -42,18 +43,18 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
     [Fact]
     public async Task FullTaskTrackerWorkflowShouldEnforcePermissionsStatusesMetadataUnreadReadStateAndAttachments()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
         var ct = TestContext.Current.CancellationToken;
         var databaseName = $"crm_workflow_{Guid.NewGuid():N}";
         using var factory = fixture.CreateFactory(databaseName);
-        var (client1, user1Id, adminRoleId) = await SeedAdminAndNgoAsync(factory, "ivan@ngo.org", "Ivan", "Franko", ct);
+        var (client1, user1Id, _) = await SeedAdminAndNgoAsync(factory, "ivan@ngo.org", "Ivan", "Franko", ct);
         using var client1Scope = client1;
-        var (client2, user2Id) = await InviteAndRegisterUserAsync(factory, client1, "olena@ngo.org", "Olena", "Kobylianska", adminRoleId, ct);
+        var projectMemberRoleId = await CreateProjectMemberRoleAsync(client1, "ProjectMember", ct);
+        var (client2, user2Id) = await InviteAndRegisterUserAsync(factory, client1, "olena@ngo.org", "Olena", "Kobylianska", projectMemberRoleId, ct);
         using var client2Scope = client2;
 
         // 1. Validate invalid project visibility enum value -> 400
@@ -451,9 +452,8 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
     [Fact]
     public async Task PublicPermissionsGlobalTasksUtcDatesConcurrencyAccessRightsAndCleanupShouldWorkEndToEnd()
     {
-        if (!fixture.IsDockerAvailable)
+        if (!fixture.EnsureDockerOrSkip())
         {
-            Assert.Skip("Docker is not running on host machine.");
             return;
         }
 
@@ -462,9 +462,10 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
         using var factory = fixture.CreateFactory(databaseName);
         var (adminClient, adminId, adminRoleId) = await SeedAdminAndNgoAsync(factory, "admin@ngo.org", "Admin", "One", ct);
         using var adminClientScope = adminClient;
-        var (peerClient, peerId) = await InviteAndRegisterUserAsync(factory, adminClient, "peer@ngo.org", "Peer", "Two", adminRoleId, ct);
+        var peerRoleId = await CreateProjectMemberRoleAsync(adminClient, "ProjectMember", ct);
+        var (peerClient, peerId) = await InviteAndRegisterUserAsync(factory, adminClient, "peer@ngo.org", "Peer", "Two", peerRoleId, ct);
         using var peerClientScope = peerClient;
-        var (inactiveClient, inactiveId) = await InviteAndRegisterUserAsync(factory, adminClient, "inactive@ngo.org", "Inactive", "Three", adminRoleId, ct);
+        var (inactiveClient, inactiveId) = await InviteAndRegisterUserAsync(factory, adminClient, "inactive@ngo.org", "Inactive", "Three", peerRoleId, ct);
         using var inactiveClientScope = inactiveClient;
 
         var restrictedRoleResp = await adminClient.PostAsJsonAsync(
@@ -473,7 +474,7 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
             ct);
         restrictedRoleResp.StatusCode.ShouldBe(HttpStatusCode.Created);
         var restrictedRoleId = await restrictedRoleResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
-        var (restrictedClient, _) = await InviteAndRegisterUserAsync(factory, adminClient, "limited@ngo.org", "Limited", "Four", restrictedRoleId, ct);
+        var (restrictedClient, restrictedUserId) = await InviteAndRegisterUserAsync(factory, adminClient, "limited@ngo.org", "Limited", "Four", restrictedRoleId, ct);
         using var restrictedClientScope = restrictedClient;
 
         (await restrictedClient.GetAsync("/api/v1/projects", ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -507,6 +508,13 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
             new AssignProjectMemberCommand(inactiveId, "Deactivated", ProjectClaim.View),
             ct);
         assignInactiveResp.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        // Assigning an active user who lacks global ViewProject access -> 400 Bad Request
+        var assignNoProjectAccessResp = await adminClient.PostAsJsonAsync(
+            $"/api/v1/projects/{publicProjectId}/members",
+            new AssignProjectMemberCommand(restrictedUserId, "NoProjectAccess", ProjectClaim.View),
+            ct);
+        assignNoProjectAccessResp.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
         var peerTopicResp = await peerClient.PostAsJsonAsync($"/api/v1/projects/{publicProjectId}/topics", new CreateTopicCommand("Open Topic", 0), ct);
         peerTopicResp.StatusCode.ShouldBe(HttpStatusCode.Created);
@@ -546,6 +554,13 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
         var publicTaskResp = await peerClient.PostAsync($"/api/v1/projects/{publicProjectId}/tasks", publicTaskJson, ct);
         publicTaskResp.StatusCode.ShouldBe(HttpStatusCode.Created);
         var publicTaskId = await publicTaskResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+
+        // Assigning an active user without ViewProject/ViewTask to a task -> 400 Bad Request
+        var assignTaskNoAccessResp = await adminClient.PostAsync(
+            $"/api/v1/projects/{publicProjectId}/tasks/{publicTaskId}/assignees/{restrictedUserId}",
+            null,
+            ct);
+        assignTaskNoAccessResp.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
         var parallelAssignTasks = Enumerable.Range(0, 5)
             .Select(_ => peerClient.PostAsync($"/api/v1/projects/{publicProjectId}/tasks/{publicTaskId}/assignees/{adminId}", null, ct));
@@ -665,9 +680,128 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
         raceResponses.Count(r => r.StatusCode == HttpStatusCode.NoContent).ShouldBe(1);
         raceResponses.Count(r => r.StatusCode == HttpStatusCode.BadRequest).ShouldBe(1);
 
+        // Admin holds AccessRight.ManageAllProjects -> can view/list Peer's private project without explicit membership,
+        // and deactivating/deleting Peer still hands off explicit ProjectClaim.Manage membership to the acting admin.
         var handoffOnDeactivateProjId = await CreateProjectAsync(peerClient, "Peer Deactivate Handoff", ProjectVisibility.Private, ct);
-        (await adminClient.GetAsync($"/api/v1/projects/{handoffOnDeactivateProjId}", ct))
-            .StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var visibleToAdminBeforeDeactivate = await adminClient.GetFromJsonAsync<ProjectDto>(
+            $"/api/v1/projects/{handoffOnDeactivateProjId}",
+            JsonOptions,
+            ct);
+        visibleToAdminBeforeDeactivate.ShouldNotBeNull();
+        visibleToAdminBeforeDeactivate.Members.ShouldNotContain(m => m.UserId == adminId);
+
+        var adminAllProjects = await adminClient.GetFromJsonAsync<PagedResult<ProjectSummaryDto>>("/api/v1/projects?PageSize=50", JsonOptions, ct);
+        adminAllProjects.ShouldNotBeNull();
+        adminAllProjects.Items.ShouldContain(p => p.Id == handoffOnDeactivateProjId);
+
+        // Admin with AccessRight.ManageAllProjects can be assigned directly to a task in Peer's private project without ProjectMember membership,
+        // and AssignAll=true on a private project assigns only eligible project members + ManageAllProjects holders (excluding inactive/restricted users).
+        var privateTopicResp = await peerClient.PostAsJsonAsync(
+            $"/api/v1/projects/{handoffOnDeactivateProjId}/topics",
+            new CreateTopicCommand("Private Tasks", 0),
+            ct);
+        privateTopicResp.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var privateTopicId = await privateTopicResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+
+        var directAdminTaskResp = await peerClient.PostAsJsonAsync(
+            $"/api/v1/projects/{handoffOnDeactivateProjId}/tasks",
+            new CreateTaskCommand(
+                privateTopicId,
+                "Assign Global Admin Directly",
+                [adminId],
+                [],
+                null,
+                new DateTime(2026, 11, 20, 9, 0, 0, DateTimeKind.Utc)),
+            ct);
+        directAdminTaskResp.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var directAdminTaskId = await directAdminTaskResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+
+        var directAdminTask = await adminClient.GetFromJsonAsync<TaskDto>(
+            $"/api/v1/projects/{handoffOnDeactivateProjId}/tasks/{directAdminTaskId}",
+            JsonOptions,
+            ct);
+        directAdminTask!.AssignedUsers.Select(u => u.Id).ShouldBe([adminId]);
+
+        var assignAllPrivateTaskResp = await peerClient.PostAsJsonAsync(
+            $"/api/v1/projects/{handoffOnDeactivateProjId}/tasks",
+            new CreateTaskCommand(
+                privateTopicId,
+                "Assign All In Private Project",
+                AssigneeIds: null,
+                TagIds: [],
+                Description: null,
+                StartDate: new DateTime(2026, 11, 20, 9, 0, 0, DateTimeKind.Utc),
+                AssignAll: true),
+            ct);
+        assignAllPrivateTaskResp.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var assignAllPrivateTaskId = await assignAllPrivateTaskResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+
+        var assignAllPrivateTask = await adminClient.GetFromJsonAsync<TaskDto>(
+            $"/api/v1/projects/{handoffOnDeactivateProjId}/tasks/{assignAllPrivateTaskId}",
+            JsonOptions,
+            ct);
+        assignAllPrivateTask!.AssignedUsers.Select(u => u.Id).ShouldBe([adminId, peerId], ignoreOrder: true);
+
+        // AssignAll=true on a Public project assigns all active eligible users with ViewProject + ViewTask (excluding inactive and restricted users),
+        // and switching Public -> Private preserves non-member ManageAllProjects assignees while removing regular non-members.
+        var openAllProjId = await CreateProjectAsync(peerClient, "Open All Hands", ProjectVisibility.Public, ct);
+        var openTopicResp = await peerClient.PostAsJsonAsync(
+            $"/api/v1/projects/{openAllProjId}/topics",
+            new CreateTopicCommand("Open Backlog", 0),
+            ct);
+        openTopicResp.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var openTopicId = await openTopicResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+
+        var assignAllPublicTaskResp = await peerClient.PostAsJsonAsync(
+            $"/api/v1/projects/{openAllProjId}/tasks",
+            new CreateTaskCommand(
+                openTopicId,
+                "Open Task Initially Only Peer",
+                [peerId],
+                [],
+                null,
+                new DateTime(2026, 11, 20, 9, 0, 0, DateTimeKind.Utc)),
+            ct);
+        assignAllPublicTaskResp.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var assignAllPublicTaskId = await assignAllPublicTaskResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+
+        (await peerClient.PutAsJsonAsync(
+                $"/api/v1/projects/{openAllProjId}/tasks/{assignAllPublicTaskId}",
+                new UpdateTaskCommand(
+                    openTopicId,
+                    "Open Task Updated To Assign All",
+                    AssigneeIds: null,
+                    TagIds: [],
+                    Description: null,
+                    StartDate: new DateTime(2026, 11, 20, 9, 0, 0, DateTimeKind.Utc),
+                    Status: ProjectTaskStatus.InProgress,
+                    Priority: TaskPriority.High,
+                    AssignAll: true),
+                ct))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var assignAllPublicTask = await adminClient.GetFromJsonAsync<TaskDto>(
+            $"/api/v1/projects/{openAllProjId}/tasks/{assignAllPublicTaskId}",
+            JsonOptions,
+            ct);
+        assignAllPublicTask!.AssignedUsers.Select(u => u.Id).ShouldBe([adminId, peerId], ignoreOrder: true);
+
+        // Converting Open All Hands to Private keeps both Peer (explicit member) and Admin (ManageAllProjects holder without explicit membership)
+        (await peerClient.PutAsJsonAsync(
+                $"/api/v1/projects/{openAllProjId}",
+                new UpdateProjectCommand(
+                    "Open All Hands",
+                    "Now private",
+                    ProjectVisibility.Private,
+                    new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc)),
+                ct))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var openTaskAfterPrivate = await adminClient.GetFromJsonAsync<TaskDto>(
+            $"/api/v1/projects/{openAllProjId}/tasks/{assignAllPublicTaskId}",
+            JsonOptions,
+            ct);
+        openTaskAfterPrivate!.AssignedUsers.Select(u => u.Id).ShouldBe([adminId, peerId], ignoreOrder: true);
 
         (await adminClient.PostAsync($"/api/v1/users/{peerId}/deactivate", null, ct))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -680,8 +814,12 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         var handoffOnDeleteProjId = await CreateProjectAsync(peerClient, "Peer Delete Handoff", ProjectVisibility.Private, ct);
-        (await adminClient.GetAsync($"/api/v1/projects/{handoffOnDeleteProjId}", ct))
-            .StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var visibleToAdminBeforeDelete = await adminClient.GetFromJsonAsync<ProjectDto>(
+            $"/api/v1/projects/{handoffOnDeleteProjId}",
+            JsonOptions,
+            ct);
+        visibleToAdminBeforeDelete.ShouldNotBeNull();
+        visibleToAdminBeforeDelete.Members.ShouldNotContain(m => m.UserId == adminId);
 
         (await adminClient.DeleteAsync($"/api/v1/users/{peerId}", ct))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -689,6 +827,39 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
         var handedOffOnDelete = await adminClient.GetFromJsonAsync<ProjectDto>($"/api/v1/projects/{handoffOnDeleteProjId}", JsonOptions, ct);
         handedOffOnDelete.ShouldNotBeNull();
         handedOffOnDelete.Members.ShouldContain(m => m.UserId == adminId && m.Claim == ProjectClaim.Manage);
+    }
+
+    private static async Task<Guid> CreateProjectMemberRoleAsync(
+        HttpClient adminClient,
+        string roleName,
+        CancellationToken ct)
+    {
+        var roleResp = await adminClient.PostAsJsonAsync(
+            "/api/v1/roles",
+            new CreateRoleCommand(roleName, null, null),
+            ct);
+        roleResp.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var roleId = await roleResp.Content.ReadFromJsonAsync<Guid>(JsonOptions, ct);
+
+        AccessRight[] rights =
+        [
+            AccessRight.ViewProject,
+            AccessRight.CreateProject,
+            AccessRight.UpdateProject,
+            AccessRight.DeleteProject,
+            AccessRight.ViewTask,
+            AccessRight.CreateTask,
+            AccessRight.UpdateTask,
+            AccessRight.DeleteTask,
+        ];
+
+        foreach (AccessRight right in rights)
+        {
+            (await adminClient.PostAsync($"/api/v1/roles/{roleId}/claims/{right.ToClaimValue()}", null, ct))
+                .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        return roleId;
     }
 
     private static async Task<(HttpClient Client, Guid UserId, Guid AdminRoleId)> SeedAdminAndNgoAsync(
@@ -785,11 +956,34 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
 
     public sealed class ApiPostgresFixture : IAsyncLifetime
     {
+        private const string AllowSkipEnvVar = "ALLOW_SKIP_DOCKER_TESTS";
         private readonly List<WebApplicationFactory<Program>> _factories = [];
         private PostgreSqlContainer? _container;
         private string _tempUploadDir = string.Empty;
 
         public bool IsDockerAvailable { get; private set; }
+
+        public string? UnavailableReason { get; private set; }
+
+        public bool EnsureDockerOrSkip()
+        {
+            if (IsDockerAvailable)
+            {
+                return true;
+            }
+
+            string? allowSkip = Environment.GetEnvironmentVariable(AllowSkipEnvVar);
+            if (string.Equals(allowSkip, "true", StringComparison.OrdinalIgnoreCase) || allowSkip == "1")
+            {
+                Assert.Skip($"Docker is unavailable ({UnavailableReason ?? "unknown reason"}) and {AllowSkipEnvVar} is enabled.");
+                return false;
+            }
+
+            Assert.Fail(
+                $"Docker is required to run PostgreSQL integration tests ({UnavailableReason ?? "unknown reason"}). " +
+                $"Start Docker or set {AllowSkipEnvVar}=true to skip explicitly.");
+            return false;
+        }
 
         public WebApplicationFactory<Program> CreateFactory(
             string databaseName,
@@ -805,7 +999,9 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
             var settings = new Dictionary<string, string?>
             {
                 ["ConnectionStrings:PostgreSqlConnection"] = connectionString,
+                ["Bootstrap:AllowAnonymousFirstAdmin"] = "true",
                 ["JwtOptions:Secret"] = "integration-test-jwt-secret-key-0123456789abcdef",
+                ["JwtOptions:ActionTokenSecret"] = "integration-test-action-token-secret-0123456789",
                 ["FileStorage:UploadDirectory"] = uploadDir,
                 ["FileStorage:BaseUrl"] = "http://localhost",
                 ["CorsSettings:AllowedOrigins:0"] = "http://localhost",
@@ -845,9 +1041,10 @@ public class ProjectsAndTasksEndpointsIntegrationTests(
                 await _container.StartAsync();
                 IsDockerAvailable = true;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 IsDockerAvailable = false;
+                UnavailableReason = ex.Message;
             }
         }
 

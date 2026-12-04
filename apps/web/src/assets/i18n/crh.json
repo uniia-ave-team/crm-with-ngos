@@ -1,3 +1,1052 @@
 {
-  "name": "Qırımtatarca"
+  "name": "Qırımtatarca",
+  "common": {
+    "appName": "Yavir",
+    "pageTitle": "{{ngo}} — {{app}}",
+    "emptyState": "Şimdilik bir şey yoq",
+    "mainNav": "Esas navigasiya",
+    "collapsePanel": "Panelni almaq",
+    "expandPanel": "Panelni qaytarmaq",
+    "back": "Keri",
+    "empty": "—",
+    "close": "Qapatmaq",
+    "yes": "Ebet",
+    "no": "Yoq",
+    "cancel": "Lâğu etmek",
+    "storageFull": "Brauzer mahzeni tolıp taştı: saifeni yañıdan yüklegen soñ esap yazılarınıñ deñişmeleri saqlanmaz. Brauzerniñ sazlamalarında saytlar malümatında yer boşatıñız.",
+    "maintenance": {
+      "scheduled": "Tehnikiy işler planlaştırılğan. İşlerniñ başı: {{start}}, soñu: {{end}}",
+      "ongoing": "Tehnikiy işler keçeler. İşlerniñ soñu: {{end}}"
+    },
+    "pleaseWait": "Lütfen, bekleñiz...",
+    "passwordRequirements": {
+      "length": "Azğariy uzunlıq {{count}}",
+      "lowercase": "Eñ az bir kiçik arif kerek",
+      "uppercase": "Eñ az bir büyük arif kerek",
+      "digit": "Eñ az bir raqam kerek",
+      "special": "Eñ az bir mahsus işaret (arif-raqamdan ğayrı) kerek",
+      "match": "Paroller aynı"
+    },
+    "required": "Mecburiy satır",
+    "list": {
+      "separator": ", ",
+      "and": " ve ",
+      "or": " ya da "
+    },
+    "home": "Baş saife",
+    "sort": {
+      "open": "Sıralama",
+      "by": "Nege köre sıralamaq",
+      "asc": "Artuv tarzına köre (A–Z)",
+      "desc": "Eksilüv tarzına köre(Z–A)"
+    },
+    "search": "Qıdıruv",
+    "searchClose": "Qıdıruvnı qapatmaq"
+  },
+  "nav": {
+    "calendar": "Taqvim",
+    "planner": "Planner",
+    "knowledgeBase": "Bilgi bazası",
+    "colleagues": "İşdeşler",
+    "adminPanel": "Admin",
+    "profile": "Profil ve sazlamalar",
+    "zorya": "Zorâ",
+    "logo": "Yavir — Planner",
+    "account": {
+      "menu": "Esap yazıları menüsi",
+      "accounts": "Esap yazıları",
+      "account": "Esap yazısı",
+      "add": "Esap yazısını qoşmaq",
+      "signIn": "Esap yazısına kirmek",
+      "remove": "Esap yazısını yoq etmek",
+      "settings": "Profilniñ sazlamaları",
+      "signOut": "Çıqmaq",
+      "outdated": "Sessiya bitti",
+      "unavailable": "Server ile bağ yoq"
+    }
+  },
+  "page": {
+    "calendar": "Taqvim",
+    "planner": "Planner",
+    "knowledgeBase": "Bilgi bazası",
+    "colleagues": "İşdeşler",
+    "settings": "Sazlamalar"
+  },
+  "admin": {
+    "title": "Admin",
+    "name": "Ad",
+    "logo": "Logotip",
+    "chooseFile": "Fayl saylamaq...",
+    "noFile": "Fayl saylanmağan.",
+    "logoHint": "{{types}}, {{size}} MB-qa qadar.",
+    "logoSaveHint": "Logotipiñizni yañartmaq içün aşağıdaki \"Saqlamaq\" dögmesine basıñız",
+    "save": "Saqlamaq",
+    "saving": "Saqlaymız…",
+    "result": {
+      "name": "Teşkilâtıñıznıñ adı deñiştirilgen.",
+      "logo": "Teşkilâtıñıznıñ logoti deñiştirilgen.",
+      "images": "Kirüv saifesiniñ resimi deñiştirilgen.",
+      "ngoFailed": {
+        "invalid": "Teşkilâtıñıznıñ adı ve logotipi deñiştirilmegen: server malümatnı qabul etmedi. Yazğanlarıñıznı teşkerip tekrar tırışıñız.",
+        "unauthorized": "Teşkilâtıñıznıñ adı ve logotipi deñiştirilmegen: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Teşkilâtıñıznıñ adı ve logotipi deñiştirilmegen: aqlarıñız yetmey.",
+        "unreachable": "Teşkilâtıñıznıñ adı ve logotipi deñiştirilmegen: server cevap bermey. Tekrar tırışıñız.",
+        "error": "Teşkilatıñıznıñ adı ve logotipi deñiştirilmegen. Tekrar tırışıñız."
+      },
+      "logoFailed": {
+        "invalid": "Teşkilâtıñıznıñ logotipi deñiştirilmegen: server faylnı qabul etmedi. Diger faylnı saylap tekrar tırışıñız.",
+        "unauthorized": "Teşkilâtıñıznıñ logotipi deñiştirilmegen: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Teşkilâtıñıznıñ logotipi deñiştirilmegen: aqlarıñız yetmey.",
+        "unreachable": "Teşkilâtıñıznıñ logotipi deñiştirilmegen: server cevap bermey. Tekrar tırışıñız.",
+        "error": "Teşkilâtıñıznıñ logotipi deñiştirilmegen. Tekrar tırışıñız.",
+        "quotaExceeded": "Teşkilâtıñıznıñ logotipi deñiştirilmegen: serverde fayllar içün yer bitti. Serverniñ administratorına muracaat etiñiz."
+      },
+      "imagesFailed": {
+        "invalid": "Kirüv saifesiniñ resimi tamamınen deñiştirilmegen: server malümatnı qabul etmedi. Fayllarıñıznı teşkerip tekrar tırışıñız.",
+        "unauthorized": "Kirüv saifesiniñ resimi tamamınen deñiştirilmegen: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Kirüv saifesiniñ resimi tamamınen deñiştirilmegen: aqlarıñız yetmey.",
+        "unreachable": "Kirüv saifesiniñ resimi tamamınen deñiştirilmegen: server cevap bermey. Tekrar tırışıñız.",
+        "error": "Kirüv saifesiniñ resimi tamamınen deñiştirilmegen. Tekrar tırışıñız.",
+        "quotaExceeded": "Kirüv saifesiniñ resimi tamamınen deñiştirilmegen: serverde fayllar içün yer bitti. Serverniñ administratorına muracaat etiñiz."
+      }
+    },
+    "images": {
+      "title": "Kirüv saifesiniñ resimi",
+      "empty": "Şimdi kirüv saifesiniñ resimi yoq",
+      "loading": "Resimni yükleymiz…",
+      "saving": "Resimni saqlaymız…",
+      "alt": "Kirüv saifesiniñ resimi {{number}}",
+      "add": "Resimni qoşmaq",
+      "remove": "Resimni yoq etmek",
+      "error": {
+        "type": "Yalıñız {{types}} qabul etile.",
+        "size": "Büyük kölemli fayl: eñ çoq {{size}} MB olmalı.",
+        "load": "Kirüv saifesiniñ resimi qabul etilmedi. Tekrar tırışıñız."
+      }
+    },
+    "error": {
+      "nameRequired": "Adnı yazıñız.",
+      "logoType": "Yalıñız {{types}} qabul etile.",
+      "logoSize": "Büyük kölemli fayl: eñ çoq {{size}} MB olmalı."
+    }
+  },
+  "colleagues": {
+    "roles": "Roller",
+    "add": "Qoşmaq",
+    "searchPlaceholder": "Qıdırmaq: ad, email ya da telefon",
+    "disabled": "Esap yazısı toqtatılğan",
+    "columns": {
+      "name": "Ad",
+      "position": "Vazife",
+      "email": "Email",
+      "phone": "Telefon",
+      "emergencyContact": "Acele kontakt"
+    },
+    "colleagueForm": {
+      "title": "İşdeşni qoşmaq",
+      "email": "Email",
+      "roles": "Roller",
+      "submit": "Qoşmaq",
+      "error": {
+        "emailRequired": "Emailni yazıñız.",
+        "emailInvalid": "Keçerli emailni yazıñız.",
+        "rolesRequired": "Eñ az bir rolni saylañız."
+      },
+      "saveError": {
+        "invalid": "Davet yaratılmadı: server malümatnı qabul etmedi.",
+        "exists": "Davet yaratılmadı: bu emailge saip olğan işdeş endi bar.",
+        "unauthorized": "Davet yaratılmadı: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Davet yaratılmadı: aqlarıñız yetmey.",
+        "unreachable": "Davet yaratılmadı: server cevap bermey. Tekrar tırışıñız.",
+        "error": "Davet yaratılmadı. Tekrar tırışıñız."
+      }
+    },
+    "passwordReset": {
+      "title": "Parol sıfırlavı içün bağlantı azır",
+      "hint": "İşdeşiñiznen bağlantını paylaşıñız: bağlantığa keçip o, yañı parol tayin etip olur.",
+      "link": "Parol sıfırlavı içün bağlantı",
+      "shareTitle": "Yavir sistemasında parol sıfırlavı",
+      "shareIntro": "{{ngo}} qullanğan Yavir sistemasında yañı parolni tayinleñiz.",
+      "shareIntroNoNgo": "Yavir sistemasında yañı parolni tayinleñiz.",
+      "shareOutro": "Aşağıdaki bağlantınıñ işlev soñu: {{date}}.",
+      "shareOutroNoDate": "Aşağıdaki bağlantını qullanıñız."
+    },
+    "invitation": {
+      "title": "Davet azır",
+      "hint": "İşdeşiñiznen bağlantını paylaşıñız: bağlantığa keçip o, qaydiyetni bitirecek.",
+      "link": "İşdeş içün bağlantı",
+      "forEmail": "Email içün",
+      "expires": "İşlev soñu",
+      "copy": "Bağlantını kopiyalamaq",
+      "share": "Paylaşmaq",
+      "shareTitle": "Yavir sistemasına davet",
+      "shareIntro": "Siz {{ngo}} qullanğan Yavir sistemasına qoşulmağa davetlisiñiz.",
+      "shareIntroNoNgo": "Siz Yavir sistemasına qoşulmağa davetlisiñiz.",
+      "shareOutro": "Siz aşağıdaki bağlantı vastasınen qayd oluna bileñiz. İşlevniñ soñu: {{date}}.",
+      "shareOutroNoDate": "Siz aşağıdaki bağlantı vastasınen qaydiyet ete bileñiz.",
+      "shareFailed": "Paylaşıluv muvafaqiyetsiz: bağlantını kopiyalap özbaşına yollañız.",
+      "copied": "Bağlantı kopiyalandı",
+      "copyFailed": "Bağlantı kopiyalanmadı: bağlantını özbaşına belgileñiz ve kopiyalañız.",
+      "close": "Qapatmaq"
+    },
+    "profileForm": {
+      "title": "İşdeşniñ malümatı",
+      "loading": "İşdeşniñ malümatını yükleymiz…",
+      "pronounOtherInput": "İşdeşniñ cınsı",
+      "loadError": {
+        "invalid": "İşdeşniñ malümatı alınmadı: server talabıñıznı qabul etmedi.",
+        "unauthorized": "İşdeşniñ malümatı alınmadı: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "İşdeşniñ malümatı alınmadı: aqlarıñız yetmey.",
+        "unreachable": "İşdeşniñ malümatı alınmadı: server cevap bermey. Tekrar tırışıñız.",
+        "error": "İşdeşniñ malümatı alınmadı. Tekrar tırışıñız."
+      },
+      "saveError": {
+        "invalid": "İşdeşniñ malümatı saqlanamadı: server malümatnı qabul etmedi. Yazğanlarıñıznı teşkeriñiz.",
+        "unauthorized": "İşdeşniñ malümatı saqlanamadı: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "İşdeşniñ malümatı saqlanamadı: aqlarıñız yetmey.",
+        "unreachable": "İşdeşniñ malümatı saqlanamadı: server cevap bermey. Tekrar tırışıñız.",
+        "error": "İşdeşniñ malümatı saqlanamadı. Tekrar tırışıñız."
+      },
+      "avatarError": {
+        "invalid": "Malümat saqlanğan, lâkin avatar deñiştirilmegen: server faylnı qabul etmedi. Diger faylnı saylap tekrar tırışıñız.",
+        "unauthorized": "Malümat saqlanğan, lâkin avatar deñiştirilmegen: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Malümat saqlanğan, lâkin avatar deñiştirilmegen: aqlarıñız yetmey.",
+        "unreachable": "Malümat saqlanğan, lâkin avatar deñiştirilmegen: server cevap bermey. Tekrar tırışıñız.",
+        "error": "Malümat saqlanğan, lâkin avatar deñiştirilmegen. Tekrar tırışıñız.",
+        "quotaExceeded": "Malümat saqlanğan, lâkin avatar deñiştirilmegen: serverde fayllar içün yer bitti. Serverniñ administratorına muracaat etiñiz."
+      },
+      "rolesError": {
+        "invalid": "Malümat saqlanğan, lâkin rollerniñ bütün deñişmeleri qullanılamadı: server talapnı qabul etmedi.",
+        "unauthorized": "Malümat saqlanğan, lâkin brollerniñ bütün deñişmeleri qullanılamadı: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Malümat saqlanğan, lâkin rollerniñ bütün deñişmeleri qullanılamadı: aqlarıñız yetmey.",
+        "unreachable": "Malümat saqlanğan, lâkin rollerniñ bütün deñişmeleri qullanılamadı: server cevap bermey. Tekrar tırışıñız.",
+        "error": "Malümat saqlanğan, lâkin rollerniñ bütün deñişmeleri qullanılamadı. Tekrar tırışıñız."
+      }
+    },
+    "roleForm": {
+      "title": "Yañı rol",
+      "editTitle": "Rol türlendirilüvi",
+      "loading": "Rolni yükleymiz…",
+      "loadError": {
+        "invalid": "Rol alınmadı: server talabıñıznı qabul etmedi.",
+        "unauthorized": "Rol alınmadı: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Rol alınmadı: aqlarıñız yetmey.",
+        "unreachable": "Rol alınmadı: server cevap bermey. Tekrar tırışıñız.",
+        "error": "Rol alınmadı. Tekrar tırışıñız."
+      },
+      "name": "Ad",
+      "feminitive": "Qadın şekli",
+      "plural": "Çoqluq",
+      "saveError": {
+        "invalid": "Rol yaratılamadı: server malümatnı qabul etmedi. Adnı teşkeriñiz.",
+        "unauthorized": "Rol yaratılamadı: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Rol yaratılamadı: aqlarıñız yetmey.",
+        "unreachable": "Rol yaratılamadı: server cevap bermey. Tekrar tırışıñız.",
+        "error": "Rol yaratılamadı. Tekrar tırışıñız."
+      },
+      "updateError": {
+        "invalid": "Rol saqlanamadı: server malümatnı qabul etmedi. Adnı teşkeriñiz.",
+        "unauthorized": "Rol saqlanamadı: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Rolni saqlap olamadı: aqlarıñız yetmey.",
+        "unreachable": "Rol saqlanamadı: server cevap bermey. Tekrar tırışıñız.",
+        "error": "Rol saqlanamadı. Tekrar tırışıñız."
+      },
+      "permissionsTitle": "Aqlar",
+      "partialTitle": "Bu rol problemalıdır: o, bu noqtanıñ aqlarınıñ tek bir qısmına saiptir.",
+      "partialNote": "Rol yañartılğanda problema avtomatik olaraq çezilecek.",
+      "permissionLocked": "Aqlarıñız yetmey: tek siz de saip olğan aqlarnı deñiştirmek mümkün.",
+      "permissionNeedsParent": "Tek «{{parent}}» faal olğanda irişili.",
+      "permissions": {
+        "viewUsers": "İşdeşlerni baqmaq",
+        "editUsers": "İşdeşlerni yaratmaq ve türlendirmek",
+        "disableUsers": "İşdeşlerni toqtatmaq ve yoq etmek",
+        "resetPasswords": "İşdeşlerniñ parollerini sıfırlamaq",
+        "manageRoles": "Rollerni idare etmek",
+        "viewCustomFields": "İşdeşlerniñ qoşma satırlarını baqmaq",
+        "viewEmergencyContacts": "Acele kontaktlarnı baqmaq",
+        "editNgo": "Teşkilâtnı türlendirmek",
+        "viewTables": "Cedvellerni baqmaq",
+        "manageTables": "Cedvellerni idare etmek",
+        "accessPlanner": "Plannerni baqmaq",
+        "manageProjects": "İrişilir leyhalarnı idare etmek",
+        "manageTasks": "Vazifelerni idare etmek"
+      },
+      "submit": "Qoşmaq",
+      "save": "Saqlamaq",
+      "error": {
+        "nameRequired": "Adnı yazıñız."
+      }
+    },
+    "rolesPanel": {
+      "title": "Roller",
+      "noticePartial": "Rol yaratıldı, lâkin bütün aqlar qoşulamadı.",
+      "noticePartialUpdate": "Rol saqlandı, lâkin bütün aqlar deñişmeleri qullanılamadı.",
+      "add": "Rol qoşmaq",
+      "edit": "Rol türlendirmek",
+      "delete": "Rol yoq etmek",
+      "deleteConfirm": "{{role}} yoq etilecek.",
+      "deleteError": {
+        "invalid": "Rol yoq etilemedi: oña işdeşleriñizden biri saiptir, ya da bu sistema rolüdir.",
+        "unauthorized": "Rol yoq etilemedi: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Rol yoq etilemedi: aqlarıñız yetmey.",
+        "unreachable": "Rol yoq etilemedi: server cevap bermey. Tekrar tırışıñız.",
+        "error": "Rol yoq etilemedi. Tekrar tırışıñız."
+      },
+      "loading": "Rollerni yükleymiz…",
+      "empty": "Roller daa yoq.",
+      "error": {
+        "invalid": "Roller alınamadı: server talapnı qabul etmedi.",
+        "unauthorized": "Roller alınamadı: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Roller alınamadı: aqlarıñız yetmey.",
+        "unreachable": "Roller alınamadı: server cevap bermey. Tekrar tırışıñız.",
+        "error": "Roller alınamadı. Tekrar tırışıñız."
+      }
+    },
+    "actions": {
+      "edit": "Türlendirmek",
+      "resetPassword": "Parolni sıfırlamaq",
+      "disable": "Esap yazısını toqtatmaq",
+      "enable": "Esap yazısını açmaq",
+      "delete": "Yoq etmek"
+    },
+    "confirm": {
+      "resetPassword": "Siz paylaşqan bağlantı vastasınen {{name}} yañı parolni tayinley bilecek. Şimdiki parol deñişmegence faal qalacaq. Bağlantını yaratmaqmı?",
+      "disable": "{{name}} platformağa irişimni coyacaq. Kerek olsa, siz esap yazısını tekrar açıp olursıñız.",
+      "delete": "{{name}} platformağa irişimni coyacaq. İşdeşniñ malümatı tamamınen coyulacaq."
+    },
+    "actionError": {
+      "resetPassword": {
+        "invalid": "Bağlantı yaratılamadı: server talapnı qabul etmedi.",
+        "unauthorized": "Bağlantı yaratılamadı: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Bağlantı yaratılamadı: aqlarıñız yetmey.",
+        "unreachable": "Bağlantı yaratılamadı: server cevap bermey. Tekrar tırışıñız.",
+        "error": "Bağlantı yaratılamadı: Tekrar tırışıñız."
+      },
+      "disable": {
+        "invalid": "Esap yazısı toqtatılamadı: bu, soñki administrator ya da siziñ esap yazıñız.",
+        "unauthorized": "Esap yazısı toqtatılamadı: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Esap yazısı toqtatılamadı: aqlarıñız yetmey.",
+        "unreachable": "Esap yazısı toqtatılamadı: server cevap bermey. Tekrar tırışıñız.",
+        "error": "Esap yazısı toqtatılamadı. Tekrar tırışıñız."
+      },
+      "enable": {
+        "invalid": "Esap yazısı çalıştırılamadı: server talapnı qabul etmedi.",
+        "unauthorized": "Esap yazısı çalıştırılamadı: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Esap yazısı çalıştırılamadı: aqlarıñız yetmey.",
+        "unreachable": "Esap yazısı çalıştırılamadı: server cevap bermey. Tekrar tırışıñız.",
+        "error": "Esap yazısı çalıştırılamadı. Tekrar tırışıñız."
+      },
+      "delete": {
+        "invalid": "İşdeş yoq etilemedi: bu, soñki administrator.",
+        "unauthorized": "İşdeş yoq etilemedi: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "İşdeş yoq etilemedi: aqlarıñız yetmey.",
+        "unreachable": "İşdeş yoq etilemedi: server cevap bermey. Tekrar tırışıñız.",
+        "error": "İşdeş yoq etilemedi: Tekrar tırışıñız."
+      }
+    },
+    "sample": {
+      "line": "Leyha — rol"
+    },
+    "list": {
+      "loading": "İşdeşlerni yükleymiz…",
+      "empty": "İşdeşler daa yoq.",
+      "notFound": "Bu talapqa köre işdeşler tapılmağan.",
+      "retry": "Tekrar tırışmaq",
+      "error": {
+        "invalid": "İşdeşler alınamadı: server talapnı qabul etmedi.",
+        "unauthorized": "İşdeşler alınamadı: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "İşdeşler alınamadı: aqlarıñız yetmey.",
+        "unreachable": "İşdeşler alınamadı: server cevap bermey.",
+        "error": "İşdeşler alınamadı."
+      }
+    }
+  },
+  "colorPicker": {
+    "label": "Zeminniñ renki",
+    "none": "Renksiz",
+    "hex": "HEX formatında renk",
+    "apply": "Qullanmaq",
+    "invalid": "#RRGGBB formatında renkni yazıñız.",
+    "colors": {
+      "pink": "Pempe",
+      "rose": "Gülgüli",
+      "peach": "Şeftali",
+      "yellow": "Sarı",
+      "lime": "Salata",
+      "mint": "Nane",
+      "sky": "Kök",
+      "periwinkle": "Kök totay",
+      "lavender": "Qarabaş ot",
+      "sand": "Qum",
+      "red": "Qırmızı"
+    }
+  },
+  "table": {
+    "rowMenu": "Satırnıñ menüsi",
+    "addColumn": "Sutun qoşmaq",
+    "sortBy": "«{{name}}» parametrge köre sıralamaq"
+  },
+  "settings": {
+    "menu": {
+      "title": "Sazlamalarım",
+      "personal": "Şahsiy malümatım",
+      "password": "Parolni deñiştirmek",
+      "notifications": "Haberler"
+    },
+    "personal": {
+      "title": "Profilniñ malümatı",
+      "lastName": "Soyadı",
+      "firstName": "Ad",
+      "patronymic": "Baba adı",
+      "newAvatar": "Yañı avatar yüklemek",
+      "chooseFile": "Fayl saylamaq...",
+      "noFile": "Fayl saylanmağan.",
+      "avatarHint": "{{types}}, {{size}} MB-qa qadar.",
+      "avatarSaveHint": "Resimiñizni yañartmaq içün aşağıdaki \"Saqlamaq\" dögmesine basıñız",
+      "pronouns": "Cınıs",
+      "pronounShe": "Qadın cınsı",
+      "pronounHe": "Erkek cınsı",
+      "pronounThey": "Çoqluq",
+      "pronounOther": "Diger",
+      "pronounOtherInput": "Cınısıñız",
+      "phone": "Telefon nomerası",
+      "emergencyContact": "Acele kontakt",
+      "country": "Bulunğan memleket",
+      "preferredLanguage": "İnterfeysniñ tili",
+      "languageNone": "Saylanmağan",
+      "save": "Saqlamaq",
+      "saving": "Saqlaymız…",
+      "error": {
+        "required": "Bu satırnı toldurıñız.",
+        "pronounsRequired": "Cınıs saylañız.",
+        "pronounOtherRequired": "Cınsıñıznı belgileñiz.",
+        "phoneInvalid": "Keçerli telefon nomerasını yazıñız, meselâ +380501112233.",
+        "avatarType": "Tek {{types}} qabul etile.",
+        "avatarSize": "Büyük kölemli fayl: eñ çoq {{size}} MB olmalı."
+      },
+      "result": {
+        "success": "Deñişmeler saqlağan.",
+        "invalid": "Server malümatnı qabul etmedi. Yazğanıñıznı teşkerip tekrar tırışıñız.",
+        "forbidden": "Profilni deñiştirmek içün aqlarıñız yetmey.",
+        "unreachable": "Server cevap bermey. Tekrar tırışıñız.",
+        "error": "Deñişmeler saqlanmadı. Tekrar tırışıñız.",
+        "avatar": {
+          "invalid": "Malümat saqlanğan, lâkin avatar deñiştirilmegen: server faylnı qabul etmedi. Diger faylnı saylap tekrar tırışıñız.",
+          "unauthorized": "Malümat saqlanğan, lâkin avatar deñiştirilmegen: sessiya bitti. Tekrar kiriñiz.",
+          "forbidden": "Malümat saqlanğan, lâkin avatar deñiştirilmegen: aqlarıñız yetmey.",
+          "unreachable": "Malümat saqlağan, lâkin avatar deñiştirmegen: server cevap bermey. Tekrar tırışıñız.",
+          "error": "Malümat saqlanğan, lâkin avatar deñiştirilmegen. Tekrar tırışıñız.",
+          "quotaExceeded": "Malümat saqlağan, lâkin avatar deñiştirmegen: serverde fayllar içün yer bitti. Serverniñ administratorına muracaat etiñiz."
+        }
+      }
+    },
+    "password": {
+      "title": "Parol deñiştirilüvi",
+      "current": "Şimdiki paroliñizni yazıñız",
+      "new": "Yañı parolni yazıñız",
+      "repeat": "Tekrar yañı parolni yazıñız",
+      "submit": "Deñiştirmek",
+      "saving": "Deñiştiremiz…",
+      "error": {
+        "currentRequired": "Şimdiki paroliñizni yazıñız.",
+        "passwordRequired": "Yañı parolni yazıñız.",
+        "passwordWeak": "Zayıf parol: o, bütün aşağıdaki şartlarğa uyğun olmalı.",
+        "passwordTooLong": "Uzun parol: eñ çoq 128 işaret olmalı.",
+        "sameAsCurrent": "Yañı parol şimdiki parolnen aynı.",
+        "passwordRepeatRequired": "Tekrar yañı paroliñizni yazıñız.",
+        "passwordMismatch": "Parolleriñiz aynı degil."
+      },
+      "result": {
+        "success": "Parol muvafaqiyet ile deñiştirilgen.",
+        "failed": "Muvafaqiyetsiz ıntıluv, şimdiki paroliñizni teşkeriñiz.",
+        "unreachable": "Server cevap bermey. Tekrar tırışıñız.",
+        "error": "Parol deñiştirilmegen. Tekrar tırışıñız."
+      }
+    },
+    "notifications": {
+      "title": "Haberler",
+      "organization": "Teşkilâtnıñ adiseleri aqqında haber bermek",
+      "tasksStart": "Vazifelerniñ eda etilüviniñ başlanuvı aqqında haber bermek",
+      "deadlines": "Dedlaynlar aqqında haber bermek",
+      "calendar": "Şahsiy taqvimimdeki vaqialar aqqında haber bermek",
+      "submit": "Deñiştirmek",
+      "when": {
+        "none": "Haber bermemek",
+        "dayBefore": "Bir kün evel",
+        "fiveDays": "5 kün evel",
+        "week": "Bir afta evel",
+        "month": "Bir ay evel"
+      }
+    }
+  },
+  "login": {
+    "loading": "Bağnı teşkeremiz…",
+    "setupError": "Sistema sazlanğanda bir hata oldı.",
+    "admin": {
+      "title": "Administratornı sazlañız",
+      "description": "Sistemanıñ birinci administratorınıñ malümatını yazıñız.",
+      "email": "Email",
+      "lastName": "Soyadı",
+      "firstName": "Ad",
+      "patronymic": "Baba adı",
+      "password": "Parol",
+      "passwordRepeat": "Tekrar paroliñizni yazıñız",
+      "submit": "Devam etmek",
+      "error": {
+        "emailRequired": "Emailni yazıñız.",
+        "emailInvalid": "Bu, emailge oşamay.",
+        "lastNameRequired": "Soyadını yazıñız.",
+        "firstNameRequired": "Adnı yazıñız.",
+        "passwordRequired": "Parolni yazıñız.",
+        "passwordWeak": "Zayıf parol: o, bütün aşağıdaki şartlarğa uyğun olmalı.",
+        "passwordTooLong": "Uzun parol: eñ çoq 128 işaret olmalı.",
+        "passwordRepeatRequired": "Tekrar paroliñizni yazıñız.",
+        "passwordMismatch": "Parolleriñiz aynı degil."
+      },
+      "saving": "Yaratamız…",
+      "saveError": {
+        "createInvalid": "Server administratornıñ malümatını qabul etmedi. Yazılğan malümatnı teşkeriñiz.",
+        "createUnreachable": "Server cevap bermey. Tekrar tırışıñız.",
+        "createError": "Administratornı yaratuv muvafaqiyetsiz. Tekrar tırışıñız.",
+        "loginInvalid": "Administrator yaratılğan, lâkin server kirüv içün malümatnı qabul etmedi. Tekrar tırışıñız.",
+        "loginUnauthorized": "Administrator yaratılğan, lâkin kirüv ıntıluvı muvafaqiyetsiz: yañlış email ya da parol.",
+        "loginUnreachable": "Administrator yaratılğan, lâkin kirüv vaqtında server cevap bermedi. Tekrar tırışıñız.",
+        "loginError": "Administrator yaratılğan, lâkin kirüv muvafaqiyetsiz. Tekrar tırışıñız.",
+      "loginStorageFull": "Administrator yaratılğan, lâkin brauzer mahzeni tolıp taştı: esap yazısı saqlanmaz. Brauzerde yer boşatıp tekrar tırışıñız."
+      }
+    },
+    "ngo": {
+      "title": "Teşkilâtıñıznı yaratıñız",
+      "description": "Sistemada cemaat teşkilâtı daa yoq. Onıñ adını yazıñız ve istegiñiz olğan taqdirde logotipini yükleñiz.",
+      "namePlaceholder": "Teşkilâtnıñ adı",
+      "nameLabel": "Teşkilâtnıñ adı",
+      "nameRequired": "Teşkilâtnıñ adını yazıñız.",
+      "nameTooLong": "Ad 200 işaretten uzun olmaz.",
+      "logoAlt": "Teşkilâtnıñ logotipi",
+      "logoLabel": "Teşkilâtnıñ logotipi",
+      "logoUploadLabel": "Teşkilâtnıñ logotipini yüklemek",
+      "logoReplaceLabel": "Teşkilâtnıñ logotipini deñiştirmek",
+      "dropText": "Logotipni mında çekiñiz",
+      "dropHint": "ya da faylnı saylamaq içün basıñız",
+      "dropReplaceHint": "Deñiştirmek içün basıñız ya da başqa faylnı çekiñiz",
+      "remove": "Logotipni yoq etmek",
+      "formatHint": "{{types}}, {{size}} MB-qa qadar.",
+      "logoTypeError": "Tek {{types}} qabul etile.",
+      "logoSizeError": "Büyük kölemli fayl: eñ çoq {{size}} MB olmalı.",
+      "submit": "Devam etmek",
+      "saving": "Yaratamız…",
+      "logoUploadError": {
+        "invalid": "Teşkilât yaratılğan, lâkin server logotipni qabul etmegen. Başqa faylnı saylañız ya da yoq etiñiz ve logotipsiz devam etiñiz.",
+        "unauthorized": "Teşkilât yaratılğan, lâkin logotip yüklenmegen: sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Teşkilât yaratılğan, lâkin logotip yüklenmegen: aqlarıñız yetmey.",
+        "unreachable": "Teşkilât yaratılğan, lâkin logotip yüklengende server cevap bermedi. Tekrar tırışıñız.",
+        "error": "Teşkilât yaratılğan, lâkin logotip yüklenmegen. Tekrar tırışıñız ya da logotipsiz devam etiñiz.",
+        "quotaExceeded": "Teşkilât yaratılğan, lâkin logotip yüklenmegen: serverde fayllar içün yer bitti. Logotipsiz devam etiñiz ve serverniñ administratorına muracaat etiñiz."
+      },
+      "saveError": {
+        "invalid": "Server malümatnı qabul etmedi. Teşkilâtnıñ adını teşkeriñiz.",
+        "unauthorized": "Teşkilât yaratmaq içün kirmek kerek.",
+        "forbidden": "Teşkilât yaratmaq içün aqlarıñız yetmey.",
+        "unreachable": "Server cevap bermey. Tekrar tırışıñız.",
+        "error": "Teşkilât yaratılmağan. Tekrar tırışıñız."
+      }
+    },
+    "step1": {
+      "title": "Server adresini yazıñız",
+      "description": "Lütfen, teşkilâtıñıznıñ sistemasınıñ kopiyası yerleşken server adresini yazıñız. Adresni teşkilâtıñıznıñ sıñırlarında olğan mesül şahıstan bilmek mümkün.",
+      "placeholder": "Meselâ, crm.organization.org ya da 192.168.0.1",
+      "label": "Server adresi",
+      "submit": "Devam etmek",
+      "checking": "Teşkeremiz…",
+      "error": {
+        "invalid": "Bu, server adresine oşamay. Domen ya da IP adresini yazıñız, meselâ, crm.organization.org ya da 192.168.0.1.",
+        "unreachable": "{{url}} adresinde yerlerştirilgen API tapılmadı: server cevap bermey. Adresni teşkeriñiz ve tekrar tırışıñız.",
+        "unhealthy": "{{url}} adresinde bizim için tanış olmağan sistema buluna. Adresni teşkeriñiz ve tekrar tırışıñız."
+      }
+    },
+    "form": {
+      "title": "Sistemağa kirüv",
+      "email": "Email",
+      "password": "Parol",
+      "submit": "Kirmek",
+      "forgot": "Paroliñizni unuttıñızmı?",
+      "codeveloped": "Yaratıcılar",
+      "supported": "Destekçiler",
+      "logoAlt": "Yavir",
+      "partners": {
+        "uniia": "Унія",
+        "aveTeam": "Ave Team",
+        "ned": "National Endowment for Democracy",
+        "pd": "ГО «Український професійний розвиток»",
+        "letsNgo": "Let's NGO"
+      },
+      "saving": "Kiremiz…",
+      "error": {
+        "emailRequired": "Emailni yazıñız.",
+        "passwordRequired": "Parolni yazıñız.",
+        "invalid": "Server kirüv içün malümatnı qabul etmedi. Email ve paroliñizni teşkeriñiz.",
+        "unauthorized": "Yañlış email ya da parol.",
+        "unreachable": "Server cevap bermey. Tekrar tırışıñız.",
+        "error": "Kirüv ıntıluvı muvafaqiyetsiz. Tekrar tırışıñız.",
+        "statusFailed": "Sistemanıñ vaziyeti aqqında malümat aluv muvafaqiyetsiz. Tekrar tırışıñız.",
+      "storageFull": "Brauzer esap yazısını saqlamağa izin bermey: mahzeni tolıp taştı. Yer boşatıñız (meselâ, endi kereksiz esap yazılarından çıqıñız) ve tekrar tırışıñız."
+      }
+    },
+    "changeServer": "Server adresini deñiştirmek"
+  },
+  "relogin": {
+    "title": "Kirmek içün esap yazısını saylañız",
+    "form": {
+      "title": "Esap yazısına kirüv"
+    }
+  },
+  "planner": {
+    "addProject": "Leyha qoşmaq",
+    "tabs": {
+      "label": "Planner çeşiti",
+      "my": "Vazifelerim",
+      "board": "Tahta",
+      "about": "Leyha aqqında"
+    },
+    "topicActions": {
+      "label": "Sutunnıñ menüsi",
+      "edit": "Türlendirmek",
+      "delete": "Yoq etmek"
+    },
+    "claims": {
+      "0": "Baqıcı",
+      "1": "Türlendirci",
+      "2": "Reber"
+    },
+    "access": {
+      "loading": "İştirakçilerni yükleymiz…",
+      "searchPlaceholder": "İşdeşlerni qıdırmaq",
+      "suggestions": {
+        "label": "İşdeşler",
+        "loading": "İşdeşlerni qıdıramız…",
+        "empty": "Bir kimse tapılmadı.",
+        "error": "İşdeşler tapılamadı.",
+        "deselect": "«{{name}}» saylavını lâğu etmek"
+      },
+      "rolePlaceholder": "Leyhadaki rolniñ adı",
+      "roleLabel": "Leyhadaki rolniñ adı: {{name}}",
+      "resetChoice": "Saylavnı lâğu etmek",
+      "adding": "İştirakçilerni qoşamız…",
+      "added": "Leyhağa qoşulğan: {{names}}.",
+      "addFailed": "Leyhağa qoşulanmağan {{name}}: {{reason}}",
+      "addFailure": {
+        "invalid": "server qabul etmedi (esap yazısı toqtağan ola bile)",
+        "exists": "işdeş artıq leyhada bar",
+        "gone": "işdeşni ya da leyhanı artıq yoq ettiler",
+        "unauthorized": "sessiya bitti, tekrar kiriñiz",
+        "forbidden": "aqlarıñız yetmey — tek leyhanıñ reberi qoşa bile",
+        "unreachable": "server cevap bermey",
+        "error": "hata oldı"
+      },
+      "whoHasAccess": "Leyha kimge irişilir",
+      "changeVisibility": "Qullana bilme: {{visibility}}. Deñiştirmek",
+      "searchLabel": "Leyhağa qoşmaq içün işdeşni tapmaq",
+      "newClaim": "Yañı iştirakçiniñ irişimi",
+      "add": "Qoşmaq",
+      "empty": "Leyhada iştirakçiler şimdilik yoq.",
+      "claimOf": "İrişim: {{name}}",
+      "remove": "Leyhadan almaq: {{name}}",
+      "disabled": "Esap yazısı toqtatılğan",
+      "failure": {
+        "invalid": "Server deñişmeni qabul etmedi: leyhada eñ az bir faal reber qalmaq kerek.",
+        "unauthorized": "Sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Aqlarıñız yetmey: yalıñız leyhanıñ reberi irişimlerni deñiştire bile.",
+        "unreachable": "Server cevap bermey. Tekrar tırışıñız.",
+        "error": "Hata oldı. Tekrar tırışıñız.",
+        "gone": "Artıq yoq: bu iştirakçi ya da leyha yoq etilgen."
+      }
+    },
+    "members": {
+      "label": "Leyhanıñ iştirakçileri",
+      "more": "Daa {{count}} iştirakçi",
+      "moreMark": "..."
+    },
+    "createTask": "Yaratmaq",
+    "board": {
+      "label": "Leyha tahtası",
+      "addTask": "Vazifeni «{{title}}» sutunına qoşmaq",
+      "topicActions": "«{{title}}» sutunnıñ menüsi",
+      "loading": "Tahtanı yükleymiz…",
+      "error": "Tahta yüklemedi.",
+      "retry": "Tekrar tırışmaq"
+    },
+    "searchPlaceholder": "Vazife qıdırmaq",
+    "projectActions": "«{{title}}» leyhasınıñ menüsi",
+    "actions": {
+      "label": "Leyhanıñ menüsi",
+      "edit": "Türlendirmek",
+      "access": "İrişimlerni türlendirmek",
+      "viewAccess": "İrişimlerni baqmaq",
+      "topic": "Yañı sutun",
+      "delete": "Yoq etmek"
+    },
+    "visibility": {
+      "0": "Şahsiy",
+      "1": "Açıq baquv",
+      "2": "Açıq"
+    },
+    "visibilityHint": {
+      "0": "Yalıñız leyhanıñ iştirakçileri köre ve türlendire bileler.",
+      "1": "Teşkilâttakiler köreler, leyhanıñ iştirskçileri türlendire bileler.",
+      "2": "Teşkilâttakiler köre ve türlendire bileler."
+    },
+    "dialogs": {
+      "edit": {
+        "loading": "Yükleymiz…",
+        "save": "Saqlamaq"
+      },
+      "delete": "«{{title}}» yoq etilecek. Leyhanıñ bütün vazifeleri, mevzuları, tegleri ve iştirakçileri coyulacaq.",
+      "deleteTopic": "«{{title}}» sutunı yoq etilecek.",
+      "failure": {
+        "invalid": "Server malümatnı qabul etmedi. Yazğanıñıznı teşkerip tekrar tırışıñız.",
+        "unauthorized": "Sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Aqlarıñız yetmey: leyhadaki rol ve uyğun irişim kerek.",
+        "unreachable": "Server cevap bermey. Tekrar tırışıñız.",
+        "error": "Hata oldı. Tekrar tırışıñız.",
+        "gone": "Leyha coyulğan: o, yoq etilgen.",
+        "exists": "Böyle adlı sutun endi bar. Diger ad saylañız.",
+        "topicGone": "Sutun artıq yoq: o, yoq etilgen.",
+        "hasTasks": "«{{title}}» sutunı yoq etilemez: onıñ içinde vazifeler bar. Başta olarnı avuştırıñız ya da yoq etiñiz."
+      },
+      "topic": {
+        "name": "Sutun adı",
+        "submit": "Yaratmaq"
+      },
+      "add": {
+        "title": "Yañı leyha",
+        "name": "Ad",
+        "description": "Tarif",
+        "visibility": "Qullana bilme",
+        "startDate": "Başlanuv tarihı",
+        "endDate": "Soñ tarihı",
+        "endBeforeStart": "Soñ tarihı başlanuv tarihından soñ olmaz.",
+        "clearEndDate": "Soñ tarihını sıfırlamaq",
+        "submit": "Yaratmaq",
+        "failure": {
+          "invalid": "Server malümatnı qabul etmedi. Yazğanıñıznı teşkerip tekrar tırışıñız.",
+          "unauthorized": "Sessiya bitti. Tekrar kiriñiz.",
+          "forbidden": "Aqlarıñız yetmey.",
+          "unreachable": "Server cevap bermey. Tekrar tırışıñız.",
+          "error": "Leyhanı yaratılamadı. Tekrar tırışıñız."
+        }
+      },
+      "deleteTask": "«{{title}}» vazifesini yoq etmekmi?",
+      "checkingTopic": "Sutunda vazife olıp-olğanını teşkeremiz…"
+    },
+    "projects": {
+      "label": "Leyhalar",
+      "empty": "Leyhalar daa yoq.",
+      "error": "Leyhalar yüklenemedi.",
+      "retry": "Tekrar tırışmaq"
+    },
+    "tasks": {
+      "add": {
+        "title": "«{{title}}» sutunında yañı vazife",
+        "name": "Ad",
+        "description": "Tarif",
+        "status": "Status",
+        "priority": "Prioritet",
+        "assignees": "İcracılar",
+        "assigneesPlaceholder": "İşdeşni tapmaq",
+        "removeAssignee": "«{{name}}» almaq",
+        "submit": "Yaratmaq"
+      },
+      "edit": {
+        "title": "Vazifeni türlendirmek"
+      },
+      "failure": {
+        "invalid": "Server vazifeni qabul etmedi. Yazğanıñıznı teşkeriñiz: şahsiy leyhanıñ icracısı yalıñız açıq esap yazısıne şu leyhanıñ iştirakçisi ola bile.",
+        "unauthorized": "Sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Vazifede bu areket içün aqlarıñız yetmey (yañı tegler yapmaq içün leyhanı türlendirme aqqı  daa kerek).",
+        "unreachable": "Server cevap bermey. Tekrar tırışıñız.",
+        "error": "Hata oldı. Tekrar tırışıñız.",
+        "gone": "Bu vazife, leyha, sutun ya da işdeş artıq yoq."
+      },
+      "tags": {
+        "label": "Tegler",
+        "placeholder": "Teg, virgülden soñ daa bir teg",
+        "suggestions": "Mevcut tegler",
+        "remove": "«{{title}}» tegini yoq etmek",
+        "onlyExisting": "Yalıñız leyhanı türlendirmek aqqı olğan rol yañı tegler yarata bile — mında yalıñız mevcut tegler."
+      }
+    },
+    "taskStatus": {
+      "0": "İcra etmek içün",
+      "1": "Ceryanda",
+      "2": "Blok etilgen",
+      "3": "Azır",
+      "4": "Bitirilgen"
+    },
+    "taskStatusPromote": "«{{from}}» alında: «{{to}}» alına yükseltmek",
+    "taskPriority": {
+      "0": "Alçaq",
+      "1": "Orta",
+      "2": "Yüksek",
+      "3": "Kritik"
+    },
+    "taskPriorityLabel": {
+      "0": "Alçaq prioritet",
+      "1": "Orta prioritet",
+      "2": "Yüksek prioritet",
+      "3": "Kritik prioritet"
+    },
+    "task": {
+      "dates": "{{start}} - {{end}}",
+      "from": "Başlanuv: {{start}}",
+      "comments": "Tefsirler",
+      "unreadComments": "{{count}} yañı tefsir",
+      "assignees": "İcracılar",
+      "actions": "«{{title}}» vazifesiniñ menüsi",
+      "noAssignees": "İcracısız"
+    },
+    "taskActions": {
+      "label": "Vazifeniñ menüsi",
+      "details": "Tafsilâtlar",
+      "edit": "Türlendirmek",
+      "delete": "Yoq etmek"
+    },
+    "myTasks": {
+      "columns": {
+        "title": "Vazifeniñ adı",
+        "status": "Status",
+        "assignees": "Mesüller",
+        "dates": "Vaqıt çerçivesi",
+        "priority": "Prioritet",
+        "tags": "Tegler"
+      },
+      "loading": "Vazifeni yükleymiz…",
+      "error": "Vazifeni yüklenemedi.",
+      "notFound": "Bir şey tapılmadı."
+    },
+    "details": {
+      "period": "Müddet",
+      "priority": "Prioritet",
+      "description": "Tarif",
+      "assignees": "Celp etilgen işdeşler",
+      "tags": "Tegler",
+      "comments": "Tefsirler",
+      "noComments": "Tefsirler daa yoq.",
+      "loadingComments": "Tefsirlerni yükleymiz…",
+      "commentsError": "Tefsirlerni yüklenemedi.",
+      "commentPlaceholder": "Tefsir yazmaq…",
+      "send": "Tefsir yollamaq",
+      "justNow": "yañçıq",
+      "unknownAuthor": "İşdeş",
+      "sendFailure": {
+        "invalid": "Server tefsiriñizni qabul etmedi. Metinni teşkerip tekrar tırışıñız.",
+        "unauthorized": "Sessiya bitti. Tekrar kiriñiz.",
+        "forbidden": "Bu vazifege tefsirler qaldırmaq içün aqlarıñız yetmey.",
+        "unreachable": "Server cevap bermey. Tekrar tırışıñız.",
+        "error": "Tefsiriñizni yollanamadı. Tekrar tırışıñız.",
+        "gone": "Bu vazife artıq yoq."
+      },
+      "commentActions": {
+        "label": "Tefsirniñ menüsi",
+        "edit": "Tarir etmek",
+        "delete": "Yoq etmek"
+      }
+    }
+  },
+  "knowledgeBase": {
+    "guide": "Qullanma",
+    "intro": "Merabañız! Bu saifede siz iş başlanuvı içün bütün kerekli malümatnı tapacaqsıñız.",
+    "loading": "Mündericeni yükleymiz…",
+    "error": "Bilgi bazasınıñ mündericesi yüklenemedi.",
+    "retry": "Tekrar tırışmaq",
+    "pageActions": "«{{title}}» saifesiniñ menüsi",
+    "groupActions": "«{{title}}» qısmınıñ menüsi",
+    "addToFolder": "«{{title}}» cüzdanına qoşmaq",
+    "addHere": "Bilgi bazasına qoşmaq",
+    "actions": {
+      "label": "Areketler",
+      "add": "Cüzdanğa qoşmaq",
+      "edit": "Türlendirmek",
+      "move": "Avuştırmaq",
+      "delete": "Yoq etmek"
+    },
+    "dialogs": {
+      "form": {
+        "type": "Çeşit",
+        "template": "Şablon",
+        "noTemplate": "Şablonsız",
+        "title": "Ad",
+        "description": "Tarif"
+      },
+      "add": {
+        "title": "Qoşmaq",
+        "titleInFolder": "«{{title}}» cüzdanına qoşmaq",
+        "submit": "Yaratmaq",
+        "emptyTableField": "Ad"
+      },
+      "edit": {
+        "loading": "Yükleymiz…",
+        "save": "Saqlamaq"
+      },
+      "delete": {
+        "page": "«{{title}}» cüzdanı yoq etilecek.",
+        "folder": "«{{title}}» cüzdanı yoq etilecek. Bütün münderice coyulacaq."
+      },
+      "move": {
+        "from": "Cüzdandan",
+        "to": "Cüzdanğa",
+        "noFolder": "Cüzdansız",
+        "same": "Malümat endi bu cüzdandadır. Diger cüzdannı saylañız.",
+        "submit": "Avuştırmaq"
+      }
+    },
+    "openTemplates": "Şablonlar idarecisi",
+    "table": {
+      "loading": "Cedvelni yükleymiz…",
+      "error": "Cedvel yüklenemedi.",
+      "recordsError": "Yazılarnı yüklenemedi.",
+      "saved": "Deñişmeler saqlandı",
+      "createTemplate": "Şablon yaratmaq",
+      "export": "İhrac etmek",
+      "searchPlaceholder": "Cedvelde qıdırmaq",
+      "saving": "Deñişmelerni saqlaymız",
+      "syncing": "Malümatlar yañartıla",
+      "columnName": "Sutunnıñ adı",
+      "saveFailed": "Deñişmeler saqlanmadı",
+      "saveNow": "Deñişmelerni saqlamaq",
+      "saveFailedRetry": "Deñişmeler saqlanmadı. Tekrar tırışmaq içün basıñız",
+      "addDescription": "Tarif qoşmaq",
+      "cellActions": {
+        "label": "Santıraçnıñ menüsi",
+        "background": "Santıraçnıñ zemininiñ renki",
+        "bold": "Qalın",
+        "italic": "Kursiv",
+        "underline": "Tübü sızılğan",
+        "strikethrough": "Sızılğan",
+        "addRowBelow": "Aşağıda satır qoşmaq",
+        "deleteRow": "Satırnı yoq etmek",
+        "addColumnRight": "Sağda sutun qoşmaq",
+        "addColumnLeft": "Solda sutun qoşmaq",
+        "deleteColumn": "Sutunnı yoq etmek",
+        "insertCheckbox": "Bayraçıq qoşmaq",
+        "removeCheckbox": "Bayraçıq almaq",
+        "clear": "Santıraçnı boşatmaq",
+        "copy": "Santıraçtaki metinni kopiyalamaq"
+      },
+      "newColumn": "Yañı sutun",
+      "deleteDialog": {
+        "title": "Yoq etmek",
+        "row": "Satırnen onıñ bütün mündericesi yoq etilecek.",
+        "column": "«{{name}}» sutunınen onıñ bütün mündericesi yoq etilecek."
+      },
+      "exportError": "Cedvelni ihrac etilemedi.",
+      "exportFileName": "Cedvel",
+      "leaveDialog": {
+        "title": "Deñişmeler saqlanmadı",
+        "message": "Server bütün deñişmelerni qullanalamadı. Saifeden ketseñiz, olar coyulırlar.",
+        "stay": "Qalmaq",
+        "leave": "Ketmek"
+      },
+      "templateDialog": {
+        "submit": "Yaratmaq",
+        "done": "Şablon yaratıldı. O, şablonlar idarecisinde ve yañı cedvelniñ şablonı saylavında körüne."
+      },
+      "checkboxDialog": {
+        "title": "Bayraçıq qoşmaq",
+        "message": "Santıraçtaki metin bayraçıqqa deñiştirilecek."
+      }
+    },
+    "page": {
+      "planned": "Saifeler şimdilik açılmay."
+    },
+    "templates": {
+      "title": "Şablonlar idarecisi",
+      "loading": "Şablonlarnı yükleymiz…",
+      "error": "Şablonlar yüklenemedi.",
+      "empty": "Şablonlar şimdilik yoq.",
+      "system": "Sistema şablonı",
+      "editTitle": "Şablonnı türlendirmek",
+      "columns": "Sutunlar",
+      "columnActions": "Sutunnıñ menüsi",
+      "deleteTitle": "Şablonnı yoq etmek",
+      "deleteMessage": "«{{name}}» şablonı yoq etilecek. Ondan yapılğan cedveller qalacaqlar."
+    },
+    "types": {
+      "customtable": "Cedvel",
+      "page": "Saife",
+      "folder": "Cüzdan"
+    },
+    "failure": {
+      "invalid": "Server malümatnı qabul etmedi. Yazğanıñıznı teşkerip tekrar tırışıñız.",
+      "unauthorized": "Sessiya bitti. Tekrar kiriñiz.",
+      "forbidden": "Aqlarıñız yetmey.",
+      "unreachable": "Server cevap bermey. Tekrar tırışıñız.",
+      "error": "Hata oldı. Tekrar tırışıñız.",
+      "unsupported": "Bu çeşit daa qabul etilmey.",
+      "gone": "artıq yoq: yoq etilgen."
+    }
+  },
+  "resetPassword": {
+    "title": "Parol sıfırlavı",
+    "loading": "Bağlantını teşkeremiz…",
+    "inactive": "Bağlantı faalsiz: onıñ vaqtı keçti, o endi qullanğan ya da bozuqtır. Administratordan yañı bağlantını rica etiñiz.",
+    "checkFailed": "Bağlantını teşkerip olamadı: server cevap bermedi ya da hata oldı.",
+    "retry": "Tekrar tırışmaq",
+    "email": "Email",
+    "password": "Parol",
+    "passwordRepeat": "Tekrar paroliñizni yazıñız",
+    "submit": "Yollamaq",
+    "sending": "Yollaymız…",
+    "done": "Parol deñiştirildi. Yañı parol vastasınen kiriñiz.",
+    "error": {
+      "passwordRequired": "Parolni yazıñız.",
+      "passwordTooLong": "Uzun parol: eñ çoq 128 işaret olmalı.",
+      "passwordWeak": "Zayıf parol: o, bütün aşağıdaki şartlarğa uyğun olmalı.",
+      "passwordRepeatRequired": "Tekrar paroliñizni yazıñız.",
+      "passwordMismatch": "Parolleriñiz aynı degil.",
+      "passwordRejected": "Server bu parolni qabul etmedi. Aşağıdaki bütün şartlarğa uyğun diger parolni saylañız."
+    },
+    "failure": {
+      "invalid": "Bağlantını endi qullandılar. Administratordan yañı bağlantını rica etiñiz.",
+      "unauthorized": "Bağlantı faalsiz: onıñ vaqtı keçti ya da o bozuqtır. Administratordan yañı bağlantını rica etiñiz.",
+      "forbidden": "Parolni deñiştirilemedi: server irişim bermekten red etti.",
+      "unreachable": "Parol deñiştirilemedi: server cevap bermey. CTıñıznıñ yerli bağından tekrar tırışıñız ya da birazdan qaytıñız.",
+      "error": "Parol deñiştirilemedi. Birazdan qaytıñız ya da administratordan yañı bağlantını rica etiñiz."
+    }
+  },
+  "join": {
+    "loading": "Davetni teşkeremiz…",
+    "noServer": "Server tapılmadı. CT-ıñıznıñ yerli ağından bağlamağa tırışıñız ya da administratorğa muracaat etiñiz.",
+    "invalid": "Berilgen bağlantı faalsiz. Administratorğa muracaat etiñiz.",
+    "exists": "Bu davette tayinlengen emailnen bağlanğan esap yazısı artıq bar. Oña kiriñiz.",
+    "signIn": "Kirmek",
+    "checkFailed": "Davet teşkerilemedi: server cevap bermedi ya da hata oldı.",
+    "retry": "Tekrar tırışmaq",
+    "home": "Baş saifege",
+    "title": "Qaydiyetni bitiriñiz",
+    "description": "Siz sistemağa davetlisiñiz. Esap yazısını yaratmaq içün malümatıñıznı qayd etiñiz.",
+    "email": "Email",
+    "lastName": "Soyadı",
+    "firstName": "Ad",
+    "patronymic": "Baba adı",
+    "password": "Parol",
+    "passwordRepeat": "Tekrar paroliñizni yazıñız",
+    "submit": "Qayd olmaq",
+    "saving": "Qayd etemiz…",
+    "error": {
+      "lastNameRequired": "Soyadını yazıñız.",
+      "firstNameRequired": "Adnı yazıñız.",
+      "passwordRequired": "Parolni yazıñız.",
+      "passwordWeak": "Zayıf parol: o, aşağıdaki bütün şartlarğa uyğun olmalı.",
+      "passwordTooLong": "Uzun parol: eñ çoq 128 işaret olmalı.",
+      "passwordRepeatRequired": "Tekrar paroliñizni yazıñız.",
+      "passwordMismatch": "Parolleriñiz aynı degil."
+    },
+    "saveError": {
+      "invalid": "Server qaydiyet malümatını qabul etmedi. Yazğanıñıznı teşkerip tekrar tırışıñız.",
+      "exists": "Bu emailnen bağlanğan esap yazısı artıq bar. Kirüv saifesinden oña kiriñiz.",
+      "unreachable": "Server cevap bermey. Tekrar tırışıñız.",
+      "error": "Qaydiyet bitirilmedi. Tekrar tırışıñız.",
+      "storageFull": "Qaydiyet bitirildi, lâkin brauzer esap yazısını saqlamağa izin bermey: mahzeni tolıp taştı. Brauzerde yer boşatıp emailiñiz ve paroliñiz ile kirüv saifesinden kiriñiz."
+    }
+  }
 }

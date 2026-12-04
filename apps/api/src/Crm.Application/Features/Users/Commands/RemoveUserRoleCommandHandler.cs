@@ -4,6 +4,7 @@ using Crm.Application.Interfaces;
 using Crm.Domain.Constants;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -15,12 +16,12 @@ namespace Crm.Application.Features.Users.Commands;
 /// </summary>
 /// <param name="identityService">The identity service used for user and role management.</param>
 /// <param name="authRoleRepository">The repository for managing authentication roles.</param>
-/// <param name="revokedUsersCache">The cache used to invalidate stale access tokens issued before this role change.</param>
+/// <param name="revokedUsersTracker">The tracker deferring stale access token invalidation until after transaction commit.</param>
 /// <param name="logger">The logger used to record the lifecycle and outcome of the role removal process.</param>
 public sealed partial class RemoveUserRoleCommandHandler(
     IIdentityService identityService,
     IAuthRoleRepository authRoleRepository,
-    IRevokedUsersCache revokedUsersCache,
+    IRevokedUsersTransactionTracker revokedUsersTracker,
     ILogger<RemoveUserRoleCommandHandler> logger) : ICommandHandler<RemoveUserRoleCommand>
 {
     /// <inheritdoc />
@@ -33,11 +34,11 @@ public sealed partial class RemoveUserRoleCommandHandler(
         if (string.Equals(role.Name, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase) &&
             await authRoleRepository.IsUserLastAdminAsync(command.UserId, cancellationToken))
         {
-            throw new DomainValidationException("Cannot remove the Administrator role from the last active administrator.");
+            throw new DomainValidationException(ErrorCodes.CannotRemoveLastAdminRole);
         }
 
         await identityService.RemoveFromRoleAsync(command.UserId, role.Name, cancellationToken);
-        await revokedUsersCache.RevokeTokensIssuedBeforeAsync(command.UserId, cancellationToken);
+        revokedUsersTracker.RegisterTokensRevokedBefore(command.UserId);
 
         LogRoleRemovedSuccessfully(logger, command.RoleId, command.UserId);
 

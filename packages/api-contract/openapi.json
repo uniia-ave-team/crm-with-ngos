@@ -4080,7 +4080,7 @@
         "tags": [
           "ProjectTasks"
         ],
-        "summary": "Creates a new task within a project. Automatically populates `EndDate` if created with `Completed` status and null `EndDate`.",
+        "summary": "Creates a new task within a project. Automatically populates `EndDate` if created with `Completed` status and null `EndDate`.\nSet `assignAll` to `true` to assign all active eligible users who can access the project and tasks.",
         "description": "> 🔒 **Required Permissions:** `Permissions.CreateTask`",
         "operationId": "ProjectTasksCreateTask",
         "parameters": [
@@ -4247,7 +4247,7 @@
         "tags": [
           "ProjectTasks"
         ],
-        "summary": "Updates an existing task within a project. Automatically populates `EndDate` when transitioning to `Completed` status if `EndDate` is null.",
+        "summary": "Updates an existing task within a project. Automatically populates `EndDate` when transitioning to `Completed` status if `EndDate` is null.\nSet `assignAll` to `true` to assign all active eligible users who can access the project and tasks.",
         "description": "> 🔒 **Required Permissions:** `Permissions.UpdateTask`",
         "operationId": "ProjectTasksUpdateTask",
         "parameters": [
@@ -7881,7 +7881,7 @@
           "Users"
         ],
         "summary": "Atomically synchronizes the global user custom field schema (creating, updating, reordering, renaming, or removing columns)\nand updates all users' JSONB custom field payloads in a single transaction.",
-        "description": "> 🔒 **Required Permissions:** `Permissions.UpdateUser`",
+        "description": "> 🔒 **Required Permissions:** `Permissions.UpdateUser`, `Permissions.ViewCustomFields`",
         "operationId": "UsersSyncUserCustomFields",
         "requestBody": {
           "content": {
@@ -9308,6 +9308,10 @@
                 "$ref": "#/components/schemas/JsonObject"
               }
             ]
+          },
+          "assignAll": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -11641,6 +11645,10 @@
                 "$ref": "#/components/schemas/JsonObject"
               }
             ]
+          },
+          "assignAll": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

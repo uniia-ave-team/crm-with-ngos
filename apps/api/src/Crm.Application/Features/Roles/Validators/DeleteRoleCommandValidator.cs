@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Roles.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Roles.Validators;
@@ -14,6 +16,6 @@ public sealed class DeleteRoleCommandValidator : AbstractValidator<DeleteRoleCom
     public DeleteRoleCommandValidator()
     {
         RuleFor(x => x.Id)
-            .NotEmpty().WithMessage("Role ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationRoleIdRequired);
     }
 }

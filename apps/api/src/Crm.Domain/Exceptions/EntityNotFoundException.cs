@@ -1,3 +1,5 @@
+using Crm.Domain.Resources;
+
 namespace Crm.Domain.Exceptions;
 
 /// <summary>
@@ -8,5 +10,5 @@ namespace Crm.Domain.Exceptions;
 public sealed class EntityNotFoundException<T>(object? key = null)
     : NotFoundException(
         key is null
-            ? $"Entity '{typeof(T).Name}' was not found."
-            : $"Entity '{typeof(T).Name}' with key '{key}' was not found.");
+            ? LocalizedMessage.Create(ErrorCodes.EntityNotFound, typeof(T).Name)
+            : LocalizedMessage.Create(ErrorCodes.EntityNotFoundByKey, typeof(T).Name, key));

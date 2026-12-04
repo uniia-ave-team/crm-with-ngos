@@ -31,8 +31,8 @@ public sealed partial class GetUserCustomFieldsQueryHandler(
         bool canViewPrivate = query.IncludePrivate
             || await permissionService.HasAccessAsync(
                 query.CurrentUserRoleIds,
-                AccessRight.ViewCustomFields,
-                cancellationToken);
+                cancellationToken,
+                AccessRight.ViewCustomFields);
 
         IReadOnlyList<Domain.Entities.UserCustomField> visibleFields = canViewPrivate
             ? fields

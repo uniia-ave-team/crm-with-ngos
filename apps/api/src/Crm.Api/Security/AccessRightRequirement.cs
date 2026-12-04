@@ -4,13 +4,20 @@ using Microsoft.AspNetCore.Authorization;
 namespace Crm.Api.Security;
 
 /// <summary>
-/// Authorization requirement representing a specific <see cref="AccessRight"/> needed to access an endpoint.
+/// Authorization requirement representing one or more <see cref="AccessRight"/> permissions needed to access an endpoint.
 /// </summary>
-/// <param name="requiredRight">The access right required by the policy.</param>
-public sealed class AccessRightRequirement(AccessRight requiredRight) : IAuthorizationRequirement
+/// <param name="requiredRights">The required access rights.</param>
+public sealed class AccessRightRequirement(params AccessRight[] requiredRights) : IAuthorizationRequirement
 {
     /// <summary>
-    /// Gets the required <see cref="AccessRight"/>.
+    /// Gets the deduplicated <see cref="AccessRight"/> permissions required by this requirement.
     /// </summary>
-    public AccessRight RequiredRight { get; } = requiredRight;
+    public IReadOnlyList<AccessRight> RequiredRights => RequiredRightsArray;
+
+    internal AccessRight[] RequiredRightsArray { get; } = requiredRights switch
+    {
+        null or [] => throw new ArgumentException("At least one access right must be specified.", nameof(requiredRights)),
+        [var single] => [single],
+        _ => [.. requiredRights.Distinct()],
+    };
 }

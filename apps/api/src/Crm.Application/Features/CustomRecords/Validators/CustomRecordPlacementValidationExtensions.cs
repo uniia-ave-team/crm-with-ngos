@@ -1,4 +1,6 @@
 using System.Linq.Expressions;
+using Crm.Application.Common.Validators;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.CustomRecords.Validators;
@@ -29,21 +31,21 @@ internal static class CustomRecordPlacementValidationExtensions
 
         var previousRule = validator.RuleFor(previousSelector)
             .Must(id => !id.HasValue || id.Value != Guid.Empty)
-            .WithMessage("Previous record ID cannot be an empty GUID.");
+            .WithLocalizedMessage(ErrorCodes.PreviousRecordIdEmptyGuid);
 
         var nextRule = validator.RuleFor(nextSelector)
             .Must(id => !id.HasValue || id.Value != Guid.Empty)
-            .WithMessage("Next record ID cannot be an empty GUID.");
+            .WithLocalizedMessage(ErrorCodes.NextRecordIdEmptyGuid);
 
         if (selfIdAccessor is not null)
         {
             previousRule
                 .Must((cmd, prevId) => !prevId.HasValue || prevId.Value != selfIdAccessor(cmd))
-                .WithMessage("Previous record ID cannot reference the record itself.");
+                .WithLocalizedMessage(ErrorCodes.ValidationPreviousRecordSelfReference);
 
             nextRule
                 .Must((cmd, nextId) => !nextId.HasValue || nextId.Value != selfIdAccessor(cmd))
-                .WithMessage("Next record ID cannot reference the record itself.");
+                .WithLocalizedMessage(ErrorCodes.ValidationNextRecordSelfReference);
         }
 
         validator.RuleFor(x => x)
@@ -53,6 +55,6 @@ internal static class CustomRecordPlacementValidationExtensions
                 Guid? next = getNext(cmd);
                 return !prev.HasValue || !next.HasValue || prev != next;
             })
-            .WithMessage("Previous and next record IDs cannot be the same.");
+            .WithLocalizedMessage(ErrorCodes.PreviousAndNextRecordIdsSame);
     }
 }

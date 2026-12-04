@@ -81,7 +81,7 @@ public class GetUsersQueryHandlerTests
         await _authRoleRepository.DidNotReceive()
             .GetRolesByUserIdsAsync<RoleDto>(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>());
         await _permissionService.DidNotReceive()
-            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<AccessRight>(), Arg.Any<CancellationToken>());
+            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<CancellationToken>(), Arg.Any<AccessRight[]>());
     }
 
     [Fact]
@@ -99,9 +99,9 @@ public class GetUsersQueryHandlerTests
                 new UserCustomField { Id = SalaryFieldId, Name = "Salary", IsPublic = false, Order = 1 },
             ]);
 
-        _permissionService.HasAccessAsync(currentUserRoleIds, AccessRight.ViewEmergencyContact, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewEmergencyContact)
             .Returns(false);
-        _permissionService.HasAccessAsync(currentUserRoleIds, AccessRight.ViewCustomFields, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewCustomFields)
             .Returns(false);
 
         var userSelf = new UserDto(
@@ -198,9 +198,9 @@ public class GetUsersQueryHandlerTests
         enrichedOther.CustomFields.Select(kvp => kvp.Key).ShouldBe([CityKey]);
 
         await _permissionService.Received(1)
-            .HasAccessAsync(currentUserRoleIds, AccessRight.ViewEmergencyContact, Arg.Any<CancellationToken>());
+            .HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewEmergencyContact);
         await _permissionService.Received(1)
-            .HasAccessAsync(currentUserRoleIds, AccessRight.ViewCustomFields, Arg.Any<CancellationToken>());
+            .HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewCustomFields);
     }
 
     [Fact]
@@ -217,9 +217,9 @@ public class GetUsersQueryHandlerTests
                 new UserCustomField { Id = SalaryFieldId, Name = "Salary", IsPublic = false, Order = 0 },
             ]);
 
-        _permissionService.HasAccessAsync(currentUserRoleIds, AccessRight.ViewEmergencyContact, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewEmergencyContact)
             .Returns(true);
-        _permissionService.HasAccessAsync(currentUserRoleIds, AccessRight.ViewCustomFields, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewCustomFields)
             .Returns(true);
 
         var userOther = new UserDto(
@@ -283,7 +283,7 @@ public class GetUsersQueryHandlerTests
         var currentUserId = Guid.NewGuid();
         var currentUserRoleIds = new List<Guid> { Guid.NewGuid() };
 
-        _permissionService.HasAccessAsync(currentUserRoleIds, AccessRight.ViewEmergencyContact, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewEmergencyContact)
             .Returns(false);
 
         var activeUser = new UserDto(
@@ -360,7 +360,7 @@ public class GetUsersQueryHandlerTests
         var currentUserId = Guid.NewGuid();
         var currentUserRoleIds = new List<Guid> { Guid.NewGuid() };
 
-        _permissionService.HasAccessAsync(currentUserRoleIds, AccessRight.ViewEmergencyContact, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewEmergencyContact)
             .Returns(false);
 
         var emptyPagedResult = new PagedResult<UserDto>([], 0, 1, 10);
@@ -411,7 +411,7 @@ public class GetUsersQueryHandlerTests
         var currentUserId = Guid.NewGuid();
         var currentUserRoleIds = new List<Guid> { Guid.NewGuid() };
 
-        _permissionService.HasAccessAsync(currentUserRoleIds, AccessRight.ViewEmergencyContact, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewEmergencyContact)
             .Returns(true);
 
         var emptyPagedResult = new PagedResult<UserDto>([], 0, 1, 10);
@@ -464,7 +464,7 @@ public class GetUsersQueryHandlerTests
         var currentUserId = Guid.NewGuid();
         var currentUserRoleIds = new List<Guid> { Guid.NewGuid() };
 
-        _permissionService.HasAccessAsync(currentUserRoleIds, AccessRight.ViewCustomFields, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewCustomFields)
             .Returns(true);
 
         _userCustomFieldRepository.GetAllOrderedAsync(Arg.Any<CancellationToken>())
@@ -523,7 +523,7 @@ public class GetUsersQueryHandlerTests
                 new UserCustomField { Id = SecretFieldId, Name = "Secret", IsPublic = false, Order = 1 },
             ]);
 
-        _permissionService.HasAccessAsync(currentUserRoleIds, AccessRight.ViewCustomFields, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewCustomFields)
             .Returns(false);
 
         _userRepository.GetPagedAsync<UserDto>(
@@ -552,6 +552,6 @@ public class GetUsersQueryHandlerTests
         // Assert
         result.Items.ShouldBeEmpty();
         await _permissionService.Received(1)
-            .HasAccessAsync(currentUserRoleIds, AccessRight.ViewCustomFields, Arg.Any<CancellationToken>());
+            .HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewCustomFields);
     }
 }

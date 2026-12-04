@@ -6,24 +6,57 @@ namespace Crm.Infrastructure.Services.Identity;
 
 /// <summary>
 /// Implements <see cref="IPermissionService"/> to evaluate access rights
-/// by aggregating permissions from one or more roles using <see cref="IRolePermissionsCache"/>.
+/// by aggregating permissions from one or more roles using <see cref="IRolePermissionsCache"/>
+/// with fast paths avoiding allocations on single-role and single-right checks.
 /// </summary>
 /// <param name="permissionsCache">The cache service used to retrieve permissions for specific roles.</param>
 public sealed class PermissionService(IRolePermissionsCache permissionsCache) : IPermissionService
 {
     /// <inheritdoc />
-    public async Task<bool> HasAccessAsync(List<Guid> roleIds, AccessRight requiredRight, CancellationToken cancellationToken = default)
+    public Task<bool> HasAccessAsync(
+        List<Guid> roleIds,
+        CancellationToken cancellationToken = default,
+        params AccessRight[] requiredRights)
     {
-        if (roleIds is null || roleIds.Count == 0)
+        ArgumentNullException.ThrowIfNull(requiredRights);
+
+        return (requiredRights.Length, roleIds?.Count ?? 0) switch
         {
-            return false;
+            (0, _) or (_, 0) => Task.FromResult(false),
+            (_, 1) => HasSingleRoleAccessAsync(roleIds![0], requiredRights, cancellationToken),
+            (1, _) => HasSingleRightAcrossRolesAsync(roleIds!, requiredRights[0], cancellationToken),
+            _ => HasAllRightsAcrossRolesAsync(roleIds!, requiredRights, cancellationToken),
+        };
+    }
+
+    private async Task<bool> HasSingleRoleAccessAsync(
+        Guid roleId,
+        AccessRight[] requiredRights,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlySet<string> permissions = await permissionsCache.GetRolePermissionsAsync(roleId, cancellationToken);
+
+        for (int i = 0; i < requiredRights.Length; i++)
+        {
+            if (!permissions.Contains(requiredRights[i].ToClaimValue()))
+            {
+                return false;
+            }
         }
 
+        return true;
+    }
+
+    private async Task<bool> HasSingleRightAcrossRolesAsync(
+        List<Guid> roleIds,
+        AccessRight requiredRight,
+        CancellationToken cancellationToken)
+    {
         string requiredClaim = requiredRight.ToClaimValue();
 
         for (int i = 0; i < roleIds.Count; i++)
         {
-            var permissions = await permissionsCache.GetRolePermissionsAsync(roleIds[i], cancellationToken);
+            IReadOnlySet<string> permissions = await permissionsCache.GetRolePermissionsAsync(roleIds[i], cancellationToken);
             if (permissions.Contains(requiredClaim))
             {
                 return true;
@@ -33,31 +66,34 @@ public sealed class PermissionService(IRolePermissionsCache permissionsCache) : 
         return false;
     }
 
-    /// <inheritdoc />
-    public async Task<bool> HasAccessAsync(List<Guid> roleIds, IEnumerable<AccessRight> requiredRights, CancellationToken cancellationToken = default)
+    private async Task<bool> HasAllRightsAcrossRolesAsync(
+        List<Guid> roleIds,
+        AccessRight[] requiredRights,
+        CancellationToken cancellationToken)
     {
-        if (roleIds is null || roleIds.Count == 0)
-        {
-            return false;
-        }
+        var rolePermissions = new IReadOnlySet<string>[roleIds.Count];
+        int fetchedCount = 0;
 
-        if (roleIds.Count == 1)
+        for (int r = 0; r < requiredRights.Length; r++)
         {
-            var permissions = await permissionsCache.GetRolePermissionsAsync(roleIds[0], cancellationToken);
-            return requiredRights.All(right => permissions.Contains(right.ToClaimValue()));
-        }
-
-        var tasks = roleIds.Select(id => permissionsCache.GetRolePermissionsAsync(id, cancellationToken));
-        var rolePermissionsCollection = await Task.WhenAll(tasks);
-
-        foreach (var right in requiredRights)
-        {
-            string requiredClaim = right.ToClaimValue();
+            string requiredClaim = requiredRights[r].ToClaimValue();
             bool granted = false;
 
-            for (int i = 0; i < rolePermissionsCollection.Length; i++)
+            for (int i = 0; i < roleIds.Count; i++)
             {
-                if (rolePermissionsCollection[i].Contains(requiredClaim))
+                IReadOnlySet<string> permissions;
+                if (i < fetchedCount)
+                {
+                    permissions = rolePermissions[i];
+                }
+                else
+                {
+                    permissions = await permissionsCache.GetRolePermissionsAsync(roleIds[i], cancellationToken);
+                    rolePermissions[i] = permissions;
+                    fetchedCount = i + 1;
+                }
+
+                if (permissions.Contains(requiredClaim))
                 {
                     granted = true;
                     break;

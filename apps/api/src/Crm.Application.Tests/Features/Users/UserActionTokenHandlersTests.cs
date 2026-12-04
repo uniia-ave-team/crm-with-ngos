@@ -11,6 +11,7 @@ using Crm.Domain.Entities;
 using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mapster;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -25,11 +26,13 @@ namespace Crm.Application.Tests.Features.Users;
 public class UserActionTokenHandlersTests
 {
     private readonly IUserActionTokenService _actionTokenService = Substitute.For<IUserActionTokenService>();
+    private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IAuthUserRepository _authUserRepository = Substitute.For<IAuthUserRepository>();
     private readonly IAuthRoleRepository _authRoleRepository = Substitute.For<IAuthRoleRepository>();
     private readonly INgoRepository _ngoRepository = Substitute.For<INgoRepository>();
     private readonly IUserCustomFieldRepository _userCustomFieldRepository = Substitute.For<IUserCustomFieldRepository>();
     private readonly IIdentityService _identityService = Substitute.For<IIdentityService>();
+    private readonly IRevokedUsersTransactionTracker _revokedUsersTracker = Substitute.For<IRevokedUsersTransactionTracker>();
     private readonly ITokenService _tokenService = Substitute.For<ITokenService>();
     private readonly IFileUrlProvider _fileUrlProvider = Substitute.For<IFileUrlProvider>();
 
@@ -199,6 +202,8 @@ public class UserActionTokenHandlersTests
         const string shortToken = "ShortResetToken123456789";
         const string identityResetToken = "CfDJ8IdentityRawResetTokenPayload";
 
+        _userRepository.IsActiveAsync(targetUserId, Arg.Any<CancellationToken>())
+            .Returns(true);
         _identityService.GetResetTokenAsync(targetUserId, Arg.Any<CancellationToken>())
             .Returns(new IdentityPasswordResetTokenResult("user@ngo.org", identityResetToken));
 
@@ -214,6 +219,7 @@ public class UserActionTokenHandlersTests
             .Returns(new TokenResultDto(shortToken, expiresAt));
 
         var handler = new GenerateRestorePasswordTokenCommandHandler(
+            _userRepository,
             _identityService,
             _actionTokenService,
             Substitute.For<ILogger<GenerateRestorePasswordTokenCommandHandler>>());
@@ -226,6 +232,27 @@ public class UserActionTokenHandlersTests
         result.ExpiresAt.ShouldBe(expiresAt);
         capturedMetadata.ShouldNotBeNull();
         capturedMetadata.IdentityResetToken.ShouldBe(identityResetToken);
+    }
+
+    [Fact]
+    public async Task GenerateRestorePasswordTokenWhenUserIsDeactivatedShouldThrowValidationException()
+    {
+        var targetUserId = Guid.CreateVersion7();
+        _userRepository.IsActiveAsync(targetUserId, Arg.Any<CancellationToken>())
+            .Returns(false);
+
+        var handler = new GenerateRestorePasswordTokenCommandHandler(
+            _userRepository,
+            _identityService,
+            _actionTokenService,
+            Substitute.For<ILogger<GenerateRestorePasswordTokenCommandHandler>>());
+
+        var ex = await Should.ThrowAsync<DomainValidationException>(async () =>
+            await handler.Handle(new GenerateRestorePasswordTokenCommand(targetUserId), CancellationToken.None));
+
+        ex.LocalizedMessage.Code.ShouldBe(ErrorCodes.UserAccountDeactivated);
+        await _identityService.DidNotReceiveWithAnyArgs()
+            .GetResetTokenAsync(default, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -288,12 +315,15 @@ public class UserActionTokenHandlersTests
         var handler = new ResetPasswordCommandHandler(
             _actionTokenService,
             _identityService,
+            _revokedUsersTracker,
             Substitute.For<ILogger<ResetPasswordCommandHandler>>());
 
         await handler.Handle(new ResetPasswordCommand(rawToken, "NewStrongPass1!"), CancellationToken.None);
 
         await _identityService.Received(1)
             .ResetPasswordAsync(userId, identityPayload, "NewStrongPass1!", Arg.Any<CancellationToken>());
+        _revokedUsersTracker.Received(1)
+            .RegisterTokensRevokedBefore(userId);
 
         // Second submission loses TryConsume race and fails with InvalidCredentialException
         await Should.ThrowAsync<InvalidCredentialException>(async () =>
@@ -302,6 +332,50 @@ public class UserActionTokenHandlersTests
         // Unknown/revoked token fails with InvalidCredentialException
         await Should.ThrowAsync<InvalidCredentialException>(async () =>
             await handler.Handle(new ResetPasswordCommand("missing-token", "AnotherPass1!"), CancellationToken.None));
+
+        _revokedUsersTracker.Received(1)
+            .RegisterTokensRevokedBefore(Arg.Any<Guid>());
+    }
+
+    [Fact]
+    public async Task PasswordResetValidationAndExecutionShouldRejectDeactivatedUserAccount()
+    {
+        var tokenId = Guid.CreateVersion7();
+        var userId = Guid.CreateVersion7();
+        const string rawToken = "DeactivatedUserReset1234";
+
+        _actionTokenService
+            .ResolveActiveAsync<PasswordResetTokenMetadata>(rawToken, ActionTokenType.PasswordReset, Arg.Any<CancellationToken>())
+            .Returns(new ResolvedActionToken<PasswordResetTokenMetadata>(
+                CreateRecord(
+                    tokenId,
+                    ActionTokenType.PasswordReset,
+                    "disabled@ngo.org",
+                    targetUserId: userId,
+                    firstName: "Disabled",
+                    lastName: "User",
+                    targetUserIsActive: false),
+                new PasswordResetTokenMetadata("identity-reset-payload")));
+
+        var validateHandler = new ValidatePasswordResetTokenQueryHandler(
+            _actionTokenService,
+            _fileUrlProvider,
+            Substitute.For<ILogger<ValidatePasswordResetTokenQueryHandler>>());
+
+        await Should.ThrowAsync<DomainValidationException>(async () =>
+            await validateHandler.Handle(new ValidatePasswordResetTokenQuery(rawToken), CancellationToken.None));
+
+        var resetHandler = new ResetPasswordCommandHandler(
+            _actionTokenService,
+            _identityService,
+            _revokedUsersTracker,
+            Substitute.For<ILogger<ResetPasswordCommandHandler>>());
+
+        await Should.ThrowAsync<InvalidCredentialException>(async () =>
+            await resetHandler.Handle(new ResetPasswordCommand(rawToken, "NewStrongPass1!"), CancellationToken.None));
+
+        await _identityService.DidNotReceiveWithAnyArgs()
+            .ResetPasswordAsync(default, default!, default!, CancellationToken.None);
     }
 
     [Fact]
@@ -433,7 +507,8 @@ public class UserActionTokenHandlersTests
         string? avatar = null,
         DateTime? createdAt = null,
         DateTime? expiresAt = null,
-        Guid? createdBy = null)
+        Guid? createdBy = null,
+        bool? targetUserIsActive = null)
         => new(
             id,
             type,
@@ -445,5 +520,6 @@ public class UserActionTokenHandlersTests
             EncryptedMetadata: "v1.encrypted",
             createdAt ?? DateTime.UtcNow,
             expiresAt ?? DateTime.UtcNow.AddHours(24),
-            createdBy);
+            createdBy,
+            targetUserIsActive ?? (type == ActionTokenType.PasswordReset ? true : null));
 }

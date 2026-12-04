@@ -1,6 +1,6 @@
-using Crm.Application.Common.Consts;
 using Crm.Application.Common.Validators;
 using Crm.Domain.Constants.Validation;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Projects.Validators;
@@ -16,12 +16,11 @@ internal static class ProjectValidationRuleExtensions
     /// <typeparam name="T">The command type being validated.</typeparam>
     /// <param name="ruleBuilder">The rule builder for the project title property.</param>
     /// <returns>The configured rule builder options.</returns>
-    public static IRuleBuilderOptions<T, string> ValidProjectTitle<T>(this IRuleBuilder<T, string> ruleBuilder)
-        => ruleBuilder
-            .NotEmpty().WithMessage(ValidationMessages.ProjectTitleRequired)
-            .MaximumLength(ProjectValidationConstants.MaxTitleLength)
-            .WithMessage(ValidationMessages.ProjectTitleMaxLength)
-            .NotContainNullChars()!;
+    public static IRuleBuilderOptions<T, string> ValidProjectTitle<T>(this IRuleBuilderInitial<T, string> ruleBuilder)
+        => ruleBuilder.ApplyRequiredTextRules(
+            ProjectValidationConstants.MaxTitleLength,
+            ErrorCodes.ValidationProjectTitleRequired,
+            ErrorCodes.ValidationProjectTitleMaxLength);
 
     /// <summary>
     /// Applies standard validation rules for an optional project description.
@@ -33,7 +32,7 @@ internal static class ProjectValidationRuleExtensions
         this IRuleBuilder<T, string?> ruleBuilder)
         => ruleBuilder.ApplyOptionalTextRules(
             ProjectValidationConstants.MaxDescriptionLength,
-            ValidationMessages.ProjectDescriptionMaxLength);
+            ErrorCodes.ValidationProjectDescriptionMaxLength);
 
     /// <summary>
     /// Applies standard validation rules for a project member's optional custom functional role title.
@@ -45,7 +44,7 @@ internal static class ProjectValidationRuleExtensions
         this IRuleBuilder<T, string?> ruleBuilder)
         => ruleBuilder.ApplyOptionalTextRules(
             ProjectValidationConstants.MaxRoleTitleLength,
-            ValidationMessages.ProjectRoleTitleMaxLength);
+            ErrorCodes.ValidationProjectRoleTitleMaxLength);
 
     /// <summary>
     /// Applies standard validation rules for a project-scoped tag title.
@@ -53,12 +52,11 @@ internal static class ProjectValidationRuleExtensions
     /// <typeparam name="T">The command type being validated.</typeparam>
     /// <param name="ruleBuilder">The rule builder for the tag title property.</param>
     /// <returns>The configured rule builder options.</returns>
-    public static IRuleBuilderOptions<T, string> ValidTagTitle<T>(this IRuleBuilder<T, string> ruleBuilder)
-        => ruleBuilder
-            .NotEmpty().WithMessage(ValidationMessages.TagTitleRequired)
-            .MaximumLength(ProjectValidationConstants.MaxTagTitleLength)
-            .WithMessage(ValidationMessages.TagTitleMaxLength)
-            .NotContainNullChars()!;
+    public static IRuleBuilderOptions<T, string> ValidTagTitle<T>(this IRuleBuilderInitial<T, string> ruleBuilder)
+        => ruleBuilder.ApplyRequiredTextRules(
+            ProjectValidationConstants.MaxTagTitleLength,
+            ErrorCodes.ValidationTagTitleRequired,
+            ErrorCodes.ValidationTagTitleMaxLength);
 
     /// <summary>
     /// Applies standard validation rules for a board topic title.
@@ -66,10 +64,9 @@ internal static class ProjectValidationRuleExtensions
     /// <typeparam name="T">The command type being validated.</typeparam>
     /// <param name="ruleBuilder">The rule builder for the topic title property.</param>
     /// <returns>The configured rule builder options.</returns>
-    public static IRuleBuilderOptions<T, string> ValidTopicTitle<T>(this IRuleBuilder<T, string> ruleBuilder)
-        => ruleBuilder
-            .NotEmpty().WithMessage(ValidationMessages.TopicTitleRequired)
-            .MaximumLength(ProjectValidationConstants.MaxTopicTitleLength)
-            .WithMessage(ValidationMessages.TopicTitleMaxLength)
-            .NotContainNullChars()!;
+    public static IRuleBuilderOptions<T, string> ValidTopicTitle<T>(this IRuleBuilderInitial<T, string> ruleBuilder)
+        => ruleBuilder.ApplyRequiredTextRules(
+            ProjectValidationConstants.MaxTopicTitleLength,
+            ErrorCodes.ValidationTopicTitleRequired,
+            ErrorCodes.ValidationTopicTitleMaxLength);
 }

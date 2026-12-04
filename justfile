@@ -43,7 +43,8 @@ _check-tools:
 _secrets:
     @$existing = dotnet user-secrets list --project {{api_project}} | Out-String; \
     if ($existing -notmatch 'ConnectionStrings:PostgreSqlConnection') { dotnet user-secrets set 'ConnectionStrings:PostgreSqlConnection' '{{db_connection}}' --project {{api_project}} | Out-Null; Write-Host 'user-secrets: set ConnectionStrings:PostgreSqlConnection' }; \
-    if ($existing -notmatch 'JwtOptions:Secret') { $bytes = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); dotnet user-secrets set 'JwtOptions:Secret' ([Convert]::ToBase64String($bytes)) --project {{api_project}} | Out-Null; Write-Host 'user-secrets: set JwtOptions:Secret' }
+    if ($existing -notmatch 'JwtOptions:Secret') { $bytes = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); dotnet user-secrets set 'JwtOptions:Secret' ([Convert]::ToBase64String($bytes)) --project {{api_project}} | Out-Null; Write-Host 'user-secrets: set JwtOptions:Secret' }; \
+    if ($existing -notmatch 'JwtOptions:ActionTokenSecret') { $bytes = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); dotnet user-secrets set 'JwtOptions:ActionTokenSecret' ([Convert]::ToBase64String($bytes)) --project {{api_project}} | Out-Null; Write-Host 'user-secrets: set JwtOptions:ActionTokenSecret' }
 
 [unix]
 _secrets:
@@ -59,6 +60,11 @@ _secrets:
         *JwtOptions:Secret*) ;;
         *) dotnet user-secrets set 'JwtOptions:Secret' "$(head -c 48 /dev/urandom | base64 | tr -d '\n')" --project {{api_project}} >/dev/null
            echo 'user-secrets: set JwtOptions:Secret' ;;
+    esac
+    case "$existing" in
+        *JwtOptions:ActionTokenSecret*) ;;
+        *) dotnet user-secrets set 'JwtOptions:ActionTokenSecret' "$(head -c 48 /dev/urandom | base64 | tr -d '\n')" --project {{api_project}} >/dev/null
+           echo 'user-secrets: set JwtOptions:ActionTokenSecret' ;;
     esac
 
 # --- Docker ------------------------------------------------------------------
@@ -170,6 +176,12 @@ _clean-test-results:
 [unix]
 _clean-test-results:
     @rm -rf {{test_results}}
+
+# --- Licenses ----------------------------------------------------------------
+
+# Regenerate THIRD-PARTY-NOTICES.md (needs Docker and network access).
+third-party:
+    node scripts/third-party-notices.mjs
 
 # --- CI ----------------------------------------------------------------------
 

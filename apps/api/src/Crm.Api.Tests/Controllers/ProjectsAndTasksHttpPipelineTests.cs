@@ -9,6 +9,7 @@ using Crm.Api.Controllers.V1;
 using Crm.Api.Extensions;
 using Crm.Api.Middleware;
 using Crm.Api.ModelBinding;
+using Crm.Api.Security;
 using Crm.Api.Serialization;
 using Crm.Application.Dtos.Common;
 using Crm.Application.Dtos.Tasks;
@@ -21,6 +22,7 @@ using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
 using Mediator;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
@@ -87,7 +89,7 @@ public class ProjectsAndTasksHttpPipelineTests
 
         bool allowAccess = true;
         var permissionService = Substitute.For<IPermissionService>();
-        permissionService.HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<AccessRight>(), Arg.Any<CancellationToken>())
+        permissionService.HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<CancellationToken>(), Arg.Any<AccessRight[]>())
             .Returns(_ => Task.FromResult(allowAccess));
 
         await using var app = await CreateTestAppAsync(mediator, permissionService, ct);
@@ -266,7 +268,7 @@ public class ProjectsAndTasksHttpPipelineTests
         builder.Services.AddAuthentication("Test")
             .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
         builder.Services.AddAuthorization();
-        builder.Services.AddCustomAuthorization();
+        builder.Services.AddScoped<IAuthorizationHandler, AccessRightAuthorizationHandler>();
 
         var roleId = Guid.NewGuid();
         var currentUserService = Substitute.For<ICurrentUserService>();

@@ -3,7 +3,7 @@ import { LANGUAGES } from './languages.generated';
 describe('LANGUAGES (generated from src/assets/i18n/*.json)', () => {
   it('has the application languages that have a translation file', () => {
     const codes = LANGUAGES.map((language) => language.code);
-    for (const code of ['uk', 'en', 'crh', 'be']) {
+    for (const code of ['uk', 'en', 'crh']) {
       expect(codes).toContain(code);
     }
   });

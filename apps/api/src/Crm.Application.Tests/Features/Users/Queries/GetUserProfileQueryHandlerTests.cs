@@ -114,7 +114,7 @@ public class GetUserProfileQueryHandlerTests
         result.CustomFields.Select(kvp => kvp.Key).ShouldBe([PublicBioKey, SecretNoteKey]);
 
         await _permissionService.DidNotReceive()
-            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<AccessRight>(), Arg.Any<CancellationToken>());
+            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<CancellationToken>(), Arg.Any<AccessRight[]>());
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public class GetUserProfileQueryHandlerTests
         result.CustomFields.Count.ShouldBe(2);
 
         await _permissionService.DidNotReceive()
-            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<AccessRight>(), Arg.Any<CancellationToken>());
+            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<CancellationToken>(), Arg.Any<AccessRight[]>());
     }
 
     [Fact]
@@ -185,9 +185,9 @@ public class GetUserProfileQueryHandlerTests
             CurrentUserRoleIds = currentUserRoleIds,
         };
 
-        _permissionService.HasAccessAsync(currentUserRoleIds, AccessRight.ViewEmergencyContact, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewEmergencyContact)
             .Returns(false);
-        _permissionService.HasAccessAsync(currentUserRoleIds, AccessRight.ViewCustomFields, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewCustomFields)
             .Returns(false);
 
         var userResult = new UserProfileResult(
@@ -245,9 +245,9 @@ public class GetUserProfileQueryHandlerTests
             CurrentUserRoleIds = currentUserRoleIds,
         };
 
-        _permissionService.HasAccessAsync(currentUserRoleIds, AccessRight.ViewEmergencyContact, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewEmergencyContact)
             .Returns(true);
-        _permissionService.HasAccessAsync(currentUserRoleIds, AccessRight.ViewCustomFields, Arg.Any<CancellationToken>())
+        _permissionService.HasAccessAsync(currentUserRoleIds, Arg.Any<CancellationToken>(), AccessRight.ViewCustomFields)
             .Returns(true);
 
         var userResult = new UserProfileResult(

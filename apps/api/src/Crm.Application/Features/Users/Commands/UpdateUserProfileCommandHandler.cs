@@ -35,8 +35,8 @@ public sealed partial class UpdateUserProfileCommandHandler(
             || !isChangingEmergencyContact
             || await permissionService.HasAccessAsync(
                 command.CurrentUserRoleIds,
-                AccessRight.ViewEmergencyContact,
-                cancellationToken);
+                cancellationToken,
+                AccessRight.ViewEmergencyContact);
 
         user.ApplyProfileUpdate(command, canEditEmergencyContact);
 

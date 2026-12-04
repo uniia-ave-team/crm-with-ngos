@@ -1,7 +1,9 @@
 using System.Linq.Expressions;
 using Crm.Domain.Constants;
 using Crm.Domain.Entities;
+using Crm.Domain.Exceptions;
 using Crm.Domain.Extensions;
+using Crm.Domain.Resources;
 using Crm.Infrastructure.Persistence.Consts;
 using Crm.Infrastructure.Persistence.Sorting;
 using Microsoft.EntityFrameworkCore;
@@ -33,12 +35,29 @@ public static class CustomRecordQueryExtensions
             return query.Where(r => r.CustomTableId == customTableId);
         }
 
-        var prefixQuery = searchTerm.BuildPrefixTsQuery();
-        return prefixQuery is null
-            ? query.Where(_ => false)
-            : query.Where(r => r.CustomTableId == customTableId
-                && EF.Property<NpgsqlTsVector>(r, CustomRecordSearchConstants.SearchVectorPropertyName)
-                    .Matches(EF.Functions.ToTsQuery(CustomRecordSearchConstants.SearchVectorConfiguration, prefixQuery)));
+        var sanitizedTerm = searchTerm.SanitizeForTsVector();
+        if (sanitizedTerm is null)
+        {
+            return query.Where(_ => false);
+        }
+
+        const string config = CustomRecordSearchConstants.SearchVectorConfiguration;
+        const string lexemeSeparator = "':* & '";
+
+        return query
+            .Where(r => r.CustomTableId == customTableId)
+            .Select(r => new
+            {
+                Record = r,
+                Joined = PostgresSearchStringExtensions.ArrayToString(
+                    PostgresSearchStringExtensions.TsVectorToArray(EF.Functions.ToTsVector(config, sanitizedTerm)),
+                    lexemeSeparator),
+            })
+            .Where(x => EF.Property<NpgsqlTsVector>(x.Record, CustomRecordSearchConstants.SearchVectorPropertyName)
+                .Matches(EF.Functions.ToTsQuery(
+                    config,
+                    x.Joined == string.Empty ? null! : "'" + x.Joined + "':*")))
+            .Select(x => x.Record);
     }
 
     /// <summary>
@@ -68,11 +87,21 @@ public static class CustomRecordQueryExtensions
                 ? ordered
                 : CustomFieldExtensions.TryNormalizeFieldId(trimmed, out string normalizedFieldId)
                     ? query.OrderByNormalizedFieldId(normalizedFieldId, sortKind, isDescending)
-                    : query.OrderBy(IdSelector);
+                    : throw new DomainValidationException(ErrorCodes.ValidationOrderByPropertyInvalid, trimmed);
     }
 
     /// <summary>
-    /// Applies smart NULLS-LAST ordering against a pre-normalized JSONB field ID key within <see cref="CustomRecord.Data"/>.
+    /// Builds the SQL-translatable selector of the text a person sees in a cell: the JSONB value at
+    /// <paramref name="normalizedFieldId"/> within <see cref="CustomRecord.Data"/> without its formatting markup
+    /// (inline tags, line breaks, and the cell background wrapper), so formatting never affects ordering.
+    /// </summary>
+    /// <param name="normalizedFieldId">The canonical lowercase GUID string matching the JSONB property key.</param>
+    /// <returns>The plain-text cell value selector.</returns>
+    public static Expression<Func<CustomRecord, string?>> PlainFieldTextSelector(string normalizedFieldId)
+        => r => PostgresTextFunctions.PlainText(JsonbFunctionsExtensions.JsonbExtractPathText(r.Data, normalizedFieldId));
+
+    /// <summary>
+    /// Applies smart NULLS-LAST ordering against the plain text of a pre-normalized JSONB field ID key within <see cref="CustomRecord.Data"/>.
     /// </summary>
     /// <param name="query">The input <see cref="IQueryable{CustomRecord}"/> sequence to be sorted.</param>
     /// <param name="normalizedFieldId">The canonical lowercase GUID string matching the JSONB property key.</param>
@@ -85,7 +114,7 @@ public static class CustomRecordQueryExtensions
         InferredSortKind sortKind,
         bool isDescending)
         => query.ApplySmartNullsLastOrdering(
-            r => JsonbFunctionsExtensions.JsonbExtractPathText(r.Data, normalizedFieldId),
+            PlainFieldTextSelector(normalizedFieldId),
             sortKind,
             IdSelector,
             isDescending);

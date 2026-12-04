@@ -69,6 +69,7 @@ public sealed class ProjectTasksController(IMediator mediator) : ControllerBase
 
     /// <summary>
     /// Creates a new task within a project. Automatically populates <c>EndDate</c> if created with <c>Completed</c> status and null <c>EndDate</c>.
+    /// Set <c>assignAll</c> to <c>true</c> to assign all active eligible users who can access the project and tasks.
     /// </summary>
     /// <param name="projectId">The unique identifier of the project.</param>
     /// <param name="command">The task creation payload.</param>
@@ -90,6 +91,7 @@ public sealed class ProjectTasksController(IMediator mediator) : ControllerBase
 
     /// <summary>
     /// Updates an existing task within a project. Automatically populates <c>EndDate</c> when transitioning to <c>Completed</c> status if <c>EndDate</c> is null.
+    /// Set <c>assignAll</c> to <c>true</c> to assign all active eligible users who can access the project and tasks.
     /// </summary>
     /// <param name="projectId">The unique identifier of the project.</param>
     /// <param name="taskId">The unique identifier of the task to update.</param>

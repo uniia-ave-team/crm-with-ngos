@@ -1,3 +1,5 @@
+using Crm.Domain.Resources;
+
 namespace Crm.Domain.Exceptions;
 
 /// <summary>
@@ -5,4 +7,4 @@ namespace Crm.Domain.Exceptions;
 /// </summary>
 /// <param name="topicId">The unique identifier of the topic that cannot be deleted.</param>
 public sealed class CannotDeleteTopicWithTasksException(Guid topicId)
-    : DomainValidationException($"Topic with ID '{topicId}' cannot be deleted because it still contains tasks.");
+    : DomainValidationException(ErrorCodes.CannotDeleteTopicWithTasks, topicId);

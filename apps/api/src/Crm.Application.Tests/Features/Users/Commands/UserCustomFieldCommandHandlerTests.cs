@@ -26,6 +26,7 @@ public class UserCustomFieldCommandHandlerTests
     private readonly IUserCustomFieldRepository _customFieldRepository = Substitute.For<IUserCustomFieldRepository>();
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IPermissionService _permissionService = Substitute.For<IPermissionService>();
+    private readonly IHtmlSanitizerService _htmlSanitizer = CreatePassthroughSanitizer();
 
     static UserCustomFieldCommandHandlerTests()
     {
@@ -65,13 +66,14 @@ public class UserCustomFieldCommandHandlerTests
         var handler = new SyncUserCustomFieldsCommandHandler(
             _customFieldRepository,
             _userRepository,
+            _htmlSanitizer,
             Substitute.For<ILogger<SyncUserCustomFieldsCommandHandler>>());
 
         var command = new SyncUserCustomFieldsCommand(
-        [
-            new UpdateUserCustomFieldDto(cityFieldId, "Location", IsRequired: true, IsPublic: true, Order: 0),
-            new UpdateUserCustomFieldDto(null, "Experience Years", IsRequired: true, IsPublic: false, Order: 1),
-        ]);
+            [
+                new UpdateUserCustomFieldDto(cityFieldId, "  Location  ", IsRequired: true, IsPublic: true, Order: 0),
+                new UpdateUserCustomFieldDto(null, "  Experience Years  ", IsRequired: true, IsPublic: false, Order: 1),
+            ]);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -111,6 +113,7 @@ public class UserCustomFieldCommandHandlerTests
         var handler = new SyncUserCustomFieldsCommandHandler(
             _customFieldRepository,
             _userRepository,
+            _htmlSanitizer,
             Substitute.For<ILogger<SyncUserCustomFieldsCommandHandler>>());
 
         // Act
@@ -140,6 +143,7 @@ public class UserCustomFieldCommandHandlerTests
             _userRepository,
             _customFieldRepository,
             _permissionService,
+            _htmlSanitizer,
             Substitute.For<ILogger<UpdateUserCustomFieldsCommandHandler>>());
 
         var command = new UpdateUserCustomFieldsCommand(new JsonObject { [cityField.Id.ToString()] = "Kyiv" })
@@ -157,7 +161,7 @@ public class UserCustomFieldCommandHandlerTests
         user.CustomFields[cityField.Id.ToString()]?.GetValue<string>().ShouldBe("Kyiv");
         user.CustomFields[expField.Id.ToString()].ShouldBeNull();
         await _permissionService.DidNotReceive()
-            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<AccessRight>(), Arg.Any<CancellationToken>());
+            .HasAccessAsync(Arg.Any<List<Guid>>(), Arg.Any<CancellationToken>(), Arg.Any<AccessRight[]>());
     }
 
     [Fact]
@@ -176,6 +180,7 @@ public class UserCustomFieldCommandHandlerTests
             _userRepository,
             _customFieldRepository,
             _permissionService,
+            _htmlSanitizer,
             Substitute.For<ILogger<UpdateUserCustomFieldsCommandHandler>>());
 
         var command = new UpdateUserCustomFieldsCommand(new JsonObject { [expField.Id.ToString()] = 10 })
@@ -215,12 +220,13 @@ public class UserCustomFieldCommandHandlerTests
 
         _userRepository.GetForUpdateAsync(targetUserId, Arg.Any<CancellationToken>()).Returns(user);
         _customFieldRepository.GetAllOrderedAsync(Arg.Any<CancellationToken>()).Returns(schema);
-        _permissionService.HasAccessAsync(editorRoles, AccessRight.ViewCustomFields, Arg.Any<CancellationToken>()).Returns(false);
+        _permissionService.HasAccessAsync(editorRoles, Arg.Any<CancellationToken>(), AccessRight.ViewCustomFields).Returns(false);
 
         var handler = new UpdateUserCustomFieldsCommandHandler(
             _userRepository,
             _customFieldRepository,
             _permissionService,
+            _htmlSanitizer,
             Substitute.For<ILogger<UpdateUserCustomFieldsCommandHandler>>());
 
         // Act 1: updating only public field preserves existing required private field value
@@ -278,12 +284,13 @@ public class UserCustomFieldCommandHandlerTests
 
         _userRepository.GetForUpdateAsync(targetUserId, Arg.Any<CancellationToken>()).Returns(user);
         _customFieldRepository.GetAllOrderedAsync(Arg.Any<CancellationToken>()).Returns(schema);
-        _permissionService.HasAccessAsync(editorRoles, AccessRight.ViewCustomFields, Arg.Any<CancellationToken>()).Returns(false);
+        _permissionService.HasAccessAsync(editorRoles, Arg.Any<CancellationToken>(), AccessRight.ViewCustomFields).Returns(false);
 
         var handler = new UpdateUserCustomFieldsCommandHandler(
             _userRepository,
             _customFieldRepository,
             _permissionService,
+            _htmlSanitizer,
             Substitute.For<ILogger<UpdateUserCustomFieldsCommandHandler>>());
 
         // Act 1: non-privileged editor patches ONLY optional public Note -> required public Phone and private Salary preserved
@@ -351,7 +358,7 @@ public class UserCustomFieldCommandHandlerTests
         var schema = new List<UserCustomField> { cityField, salaryField };
 
         _customFieldRepository.GetAllOrderedAsync(Arg.Any<CancellationToken>()).Returns(schema);
-        _permissionService.HasAccessAsync(roleIds, AccessRight.ViewCustomFields, Arg.Any<CancellationToken>()).Returns(false);
+        _permissionService.HasAccessAsync(roleIds, Arg.Any<CancellationToken>(), AccessRight.ViewCustomFields).Returns(false);
 
         var handler = new GetUserCustomFieldsQueryHandler(
             _customFieldRepository,
@@ -359,16 +366,16 @@ public class UserCustomFieldCommandHandlerTests
             Substitute.For<ILogger<GetUserCustomFieldsQueryHandler>>());
 
         // Act: regular table columns query
-        var tableColumns = await handler.Handle(new GetUserCustomFieldsQuery { CurrentUserRoleIds = roleIds }, CancellationToken.None);
+        var tableFields = await handler.Handle(new GetUserCustomFieldsQuery { CurrentUserRoleIds = roleIds }, CancellationToken.None);
 
         // Act: self-profile form columns query (IncludePrivate = true)
-        var selfColumns = await handler.Handle(new GetUserCustomFieldsQuery { IncludePrivate = true, CurrentUserRoleIds = roleIds }, CancellationToken.None);
+        var selfFields = await handler.Handle(new GetUserCustomFieldsQuery { IncludePrivate = true, CurrentUserRoleIds = roleIds }, CancellationToken.None);
 
         // Assert
-        tableColumns.ShouldHaveSingleItem().Id.ShouldBe(cityField.Id);
-        selfColumns.Count.ShouldBe(2);
-        selfColumns[0].Name.ShouldBe("City");
-        selfColumns[1].Id.ShouldBe(salaryField.Id);
+        tableFields.ShouldHaveSingleItem().Id.ShouldBe(cityField.Id);
+        selfFields.Count.ShouldBe(2);
+        selfFields[0].Name.ShouldBe("City");
+        selfFields[1].Id.ShouldBe(salaryField.Id);
     }
 
     [Fact]
@@ -381,35 +388,51 @@ public class UserCustomFieldCommandHandlerTests
 
         // Blank name rejected
         syncValidator.Validate(new SyncUserCustomFieldsCommand(
-        [
-            new UpdateUserCustomFieldDto(null, "   ", false, true, 0),
-        ])).IsValid.ShouldBeFalse();
+            [
+                new UpdateUserCustomFieldDto(null, "   ", false, true, 0),
+            ])).IsValid.ShouldBeFalse();
+
+        // Case-insensitive duplicate trimmed names rejected
+        syncValidator.Validate(new SyncUserCustomFieldsCommand(
+            [
+                new UpdateUserCustomFieldDto(null, " City ", false, true, 0),
+                new UpdateUserCustomFieldDto(null, "city", false, true, 1),
+            ])).IsValid.ShouldBeFalse();
 
         // Duplicate IDs rejected
         var dupId = Guid.CreateVersion7();
         syncValidator.Validate(new SyncUserCustomFieldsCommand(
-        [
-            new UpdateUserCustomFieldDto(dupId, "City", false, true, 0),
-            new UpdateUserCustomFieldDto(dupId, "Country", false, true, 1),
-        ])).IsValid.ShouldBeFalse();
+            [
+                new UpdateUserCustomFieldDto(dupId, "City", false, true, 0),
+                new UpdateUserCustomFieldDto(dupId, "Country", false, true, 1),
+            ])).IsValid.ShouldBeFalse();
 
         // Non-sequential order rejected
         syncValidator.Validate(new SyncUserCustomFieldsCommand(
-        [
-            new UpdateUserCustomFieldDto(null, "City", false, true, 1),
-        ])).IsValid.ShouldBeFalse();
+            [
+                new UpdateUserCustomFieldDto(null, "City", false, true, 1),
+            ])).IsValid.ShouldBeFalse();
 
         // Valid schema accepted
         syncValidator.Validate(new SyncUserCustomFieldsCommand(
-        [
-            new UpdateUserCustomFieldDto(null, "Місто", false, true, 0),
-            new UpdateUserCustomFieldDto(null, "Досвід", true, false, 1),
-        ])).IsValid.ShouldBeTrue();
+            [
+                new UpdateUserCustomFieldDto(null, "Місто", false, true, 0),
+                new UpdateUserCustomFieldDto(null, "Досвід", true, false, 1),
+            ])).IsValid.ShouldBeTrue();
 
         var fieldIdKey = Guid.CreateVersion7().ToString();
         var updateValidator = new UpdateUserCustomFieldsCommandValidator();
         updateValidator.Validate(new UpdateUserCustomFieldsCommand(new JsonObject { [fieldIdKey] = "Kyiv" }) { UserId = Guid.Empty }).IsValid.ShouldBeFalse();
         updateValidator.Validate(new UpdateUserCustomFieldsCommand(new JsonObject { [fieldIdKey] = "bad\0val" }) { UserId = Guid.NewGuid() }).IsValid.ShouldBeFalse();
-        updateValidator.Validate(new UpdateUserCustomFieldsCommand(new JsonObject { [fieldIdKey] = "Kyiv" }) { UserId = Guid.NewGuid() }).IsValid.ShouldBeTrue();
+        updateValidator.Validate(new UpdateUserCustomFieldsCommand(new JsonObject { [fieldIdKey] = new string('a', UpdateUserCustomFieldsCommandValidator.MaxStringValueLength) }) { UserId = Guid.NewGuid() }).IsValid.ShouldBeTrue();
+        updateValidator.Validate(new UpdateUserCustomFieldsCommand(new JsonObject { [fieldIdKey] = new string('a', UpdateUserCustomFieldsCommandValidator.MaxStringValueLength + 1) }) { UserId = Guid.NewGuid() }).IsValid.ShouldBeFalse();
+    }
+
+    private static IHtmlSanitizerService CreatePassthroughSanitizer()
+    {
+        var sanitizer = Substitute.For<IHtmlSanitizerService>();
+        sanitizer.SanitizeRichText(Arg.Any<string>()).Returns(call => call.Arg<string>());
+        sanitizer.SanitizeJsonObjectValues(Arg.Any<JsonObject>()).Returns(call => call.Arg<JsonObject>());
+        return sanitizer;
     }
 }

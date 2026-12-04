@@ -1,6 +1,7 @@
 using Crm.Application.Dtos.CustomTables;
 using Crm.Application.Features.CustomTables.Commands;
 using Crm.Application.Features.CustomTables.Mappings;
+using Crm.Application.Interfaces;
 using Crm.Domain.Common;
 using Crm.Domain.Entities;
 using Crm.Domain.Exceptions;
@@ -14,19 +15,21 @@ namespace Crm.Application.Tests.Features.CustomTables.Commands;
 
 /// <summary>
 /// Contains unit tests for <see cref="UpdateCustomTableCommandHandler"/>
-/// verifying command processing, field ID preservation, record synchronization, short-circuiting, and error conditions.
+/// verifying command processing, field ID preservation, record synchronization, and error conditions.
 /// </summary>
 public class UpdateCustomTableCommandHandlerTests
 {
     private readonly ICustomTableRepository _customTableRepository = Substitute.For<ICustomTableRepository>();
     private readonly ICustomRecordRepository _customRecordRepository = Substitute.For<ICustomRecordRepository>();
+    private readonly IHtmlSanitizerService _htmlSanitizer = Substitute.For<IHtmlSanitizerService>();
     private readonly ILogger<UpdateCustomTableCommandHandler> _logger = Substitute.For<ILogger<UpdateCustomTableCommandHandler>>();
     private readonly UpdateCustomTableCommandHandler _handler;
 
     public UpdateCustomTableCommandHandlerTests()
     {
         new CustomTableMappingRegister().Register(TypeAdapterConfig.GlobalSettings);
-        _handler = new UpdateCustomTableCommandHandler(_customTableRepository, _customRecordRepository, _logger);
+        _htmlSanitizer.SanitizeRichText(Arg.Any<string>()).Returns(call => call.Arg<string>());
+        _handler = new UpdateCustomTableCommandHandler(_customTableRepository, _customRecordRepository, _htmlSanitizer, _logger);
     }
 
     [Fact]
@@ -56,8 +59,8 @@ public class UpdateCustomTableCommandHandlerTests
             "Updated Name",
             "Updated Description",
             [
-                new UpdateCustomFieldDto(existingFieldId, "Field One Renamed", false, 0),
-                new UpdateCustomFieldDto(null, "Field Two", true, 1),
+                new UpdateCustomFieldDto(existingFieldId, "  Field One Renamed  ", false, 0),
+                new UpdateCustomFieldDto(null, "  Field Two  ", true, 1),
             ])
         {
             Id = tableId,

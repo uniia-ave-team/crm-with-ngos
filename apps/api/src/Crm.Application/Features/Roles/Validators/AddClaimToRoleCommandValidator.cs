@@ -1,5 +1,7 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Roles.Commands;
 using Crm.Domain.Extensions;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Roles.Validators;
@@ -15,12 +17,12 @@ public sealed class AddClaimToRoleCommandValidator : AbstractValidator<AddClaimT
     public AddClaimToRoleCommandValidator()
     {
         RuleFor(x => x.RoleId)
-            .NotEmpty().WithMessage("Role ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationRoleIdRequired);
 
         RuleFor(x => x.ClaimValue)
             .Cascade(CascadeMode.Stop)
-            .NotEmpty().WithMessage("Claim value is required.")
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationClaimValueRequired)
             .Must(claim => PermissionExtensions.GetAllStringValues().Contains(claim))
-            .WithMessage("The specified permission claim does not exist in the system.");
+            .WithLocalizedMessage(ErrorCodes.ValidationClaimDoesNotExist);
     }
 }

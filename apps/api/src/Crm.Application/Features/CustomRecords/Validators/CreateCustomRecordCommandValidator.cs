@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.CustomRecords.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.CustomRecords.Validators;
@@ -14,7 +16,7 @@ public sealed class CreateCustomRecordCommandValidator : AbstractValidator<Creat
     public CreateCustomRecordCommandValidator()
     {
         RuleFor(x => x.CustomTableId)
-            .NotEmpty().WithMessage("Custom table ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTableIdRequired);
 
         RuleFor(x => x.Data)
             .ApplyCustomRecordDataRules();

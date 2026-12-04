@@ -6,9 +6,9 @@ namespace Crm.Domain.Constants;
 public static class SearchValidationConstants
 {
     /// <summary>
-    /// Gets the minimum allowed length for a search term to prevent sequence scans and ensure query performance.
+    /// Gets the minimum allowed length for a non-whitespace search term across paged list queries.
     /// </summary>
-    public const int MinSearchTermLength = 3;
+    public const int MinSearchTermLength = 1;
 
     /// <summary>
     /// Gets the maximum allowed length for a search term to prevent query overload and DoS attacks.

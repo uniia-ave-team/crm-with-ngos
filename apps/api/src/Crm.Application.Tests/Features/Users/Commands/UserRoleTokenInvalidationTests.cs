@@ -11,17 +11,17 @@ using Shouldly;
 namespace Crm.Application.Tests.Features.Users.Commands;
 
 /// <summary>
-/// Unit tests verifying that assigning or removing user roles invalidates prior access tokens
-/// via <see cref="IRevokedUsersCache.RevokeTokensIssuedBeforeAsync"/>.
+/// Unit tests verifying that assigning or removing user roles registers deferred post-commit token invalidation
+/// via <see cref="IRevokedUsersTransactionTracker.RegisterTokensRevokedBefore"/>.
 /// </summary>
 public class UserRoleTokenInvalidationTests
 {
     private readonly IAuthRoleRepository _roleRepository = Substitute.For<IAuthRoleRepository>();
     private readonly IIdentityService _identityService = Substitute.For<IIdentityService>();
-    private readonly IRevokedUsersCache _revokedUsersCache = Substitute.For<IRevokedUsersCache>();
+    private readonly IRevokedUsersTransactionTracker _revokedUsersTracker = Substitute.For<IRevokedUsersTransactionTracker>();
 
     [Fact]
-    public async Task AssignUserRoleShouldInvalidatePriorAccessTokensAfterRoleAssignment()
+    public async Task AssignUserRoleShouldRegisterDeferredTokenInvalidationAfterRoleAssignment()
     {
         var userId = Guid.CreateVersion7();
         var roleId = Guid.CreateVersion7();
@@ -32,7 +32,7 @@ public class UserRoleTokenInvalidationTests
         var handler = new AssignUserRoleCommandHandler(
             _roleRepository,
             _identityService,
-            _revokedUsersCache,
+            _revokedUsersTracker,
             Substitute.For<ILogger<AssignUserRoleCommandHandler>>());
 
         await handler.Handle(new AssignUserRoleCommand(userId, roleId), TestContext.Current.CancellationToken);
@@ -40,12 +40,12 @@ public class UserRoleTokenInvalidationTests
         Received.InOrder(() =>
         {
             _identityService.AddToRoleAsync(userId, "Coordinator", Arg.Any<CancellationToken>());
-            _revokedUsersCache.RevokeTokensIssuedBeforeAsync(userId, Arg.Any<CancellationToken>());
+            _revokedUsersTracker.RegisterTokensRevokedBefore(userId);
         });
     }
 
     [Fact]
-    public async Task RemoveUserRoleShouldInvalidatePriorAccessTokensAfterRoleRemoval()
+    public async Task RemoveUserRoleShouldRegisterDeferredTokenInvalidationAfterRoleRemoval()
     {
         var userId = Guid.CreateVersion7();
         var roleId = Guid.CreateVersion7();
@@ -57,7 +57,7 @@ public class UserRoleTokenInvalidationTests
         var handler = new RemoveUserRoleCommandHandler(
             _identityService,
             _roleRepository,
-            _revokedUsersCache,
+            _revokedUsersTracker,
             Substitute.For<ILogger<RemoveUserRoleCommandHandler>>());
 
         await handler.Handle(new RemoveUserRoleCommand(userId, roleId), TestContext.Current.CancellationToken);
@@ -65,7 +65,7 @@ public class UserRoleTokenInvalidationTests
         Received.InOrder(() =>
         {
             _identityService.RemoveFromRoleAsync(userId, RoleConstants.Admin, Arg.Any<CancellationToken>());
-            _revokedUsersCache.RevokeTokensIssuedBeforeAsync(userId, Arg.Any<CancellationToken>());
+            _revokedUsersTracker.RegisterTokensRevokedBefore(userId);
         });
     }
 
@@ -82,13 +82,13 @@ public class UserRoleTokenInvalidationTests
         var handler = new RemoveUserRoleCommandHandler(
             _identityService,
             _roleRepository,
-            _revokedUsersCache,
+            _revokedUsersTracker,
             Substitute.For<ILogger<RemoveUserRoleCommandHandler>>());
 
         await Should.ThrowAsync<DomainValidationException>(async () =>
             await handler.Handle(new RemoveUserRoleCommand(userId, roleId), TestContext.Current.CancellationToken));
 
-        await _revokedUsersCache.DidNotReceiveWithAnyArgs()
-            .RevokeTokensIssuedBeforeAsync(default, TestContext.Current.CancellationToken);
+        _revokedUsersTracker.DidNotReceiveWithAnyArgs()
+            .RegisterTokensRevokedBefore(default);
     }
 }

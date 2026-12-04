@@ -30,7 +30,7 @@ public sealed class RoleIdentityService(RoleManager<AuthRole> roleManager) : IRo
 
         var result = await roleManager.CreateAsync(role);
 
-        return !result.Succeeded ? throw new UserOperationException(UserOperation.Create, result.FormatErrors()) : role.Id;
+        return !result.Succeeded ? throw new UserOperationException(UserOperation.Create, result.ToLocalizedErrors()) : role.Id;
     }
 
     /// <inheritdoc />
@@ -49,7 +49,7 @@ public sealed class RoleIdentityService(RoleManager<AuthRole> roleManager) : IRo
 
         if (!result.Succeeded)
         {
-            throw new UserOperationException(UserOperation.Update, result.FormatErrors());
+            throw new UserOperationException(UserOperation.Update, result.ToLocalizedErrors());
         }
     }
 
@@ -65,7 +65,7 @@ public sealed class RoleIdentityService(RoleManager<AuthRole> roleManager) : IRo
 
         if (!result.Succeeded)
         {
-            throw new UserOperationException(UserOperation.RemoveRole, result.FormatErrors());
+            throw new UserOperationException(UserOperation.RemoveRole, result.ToLocalizedErrors());
         }
     }
 
@@ -101,7 +101,7 @@ public sealed class RoleIdentityService(RoleManager<AuthRole> roleManager) : IRo
             var result = await roleManager.AddClaimAsync(role, new Claim(CustomClaimTypes.Permission, permissionValue));
             if (!result.Succeeded)
             {
-                throw new UserOperationException(UserOperation.Update, result.FormatErrors());
+                throw new UserOperationException(UserOperation.Update, result.ToLocalizedErrors());
             }
 
             addedCount++;
@@ -124,7 +124,7 @@ public sealed class RoleIdentityService(RoleManager<AuthRole> roleManager) : IRo
 
         if (!result.Succeeded)
         {
-            throw new UserOperationException(UserOperation.Update, result.FormatErrors());
+            throw new UserOperationException(UserOperation.Update, result.ToLocalizedErrors());
         }
     }
 

@@ -446,8 +446,10 @@ export class LoginPage implements OnDestroy {
       return;
     }
     this.resettingServer.set(true);
-    // Беремо до очищення: після нього акаунти й надана адреса вже забуті.
-    const currentAddress = this.accounts.active()?.server ?? this.connection.serverAddress() ?? this.connection.domain;
+    // Беремо до очищення: після нього акаунти й надана адреса вже забуті. Адреси не надавали —
+    // хост (із портом, якщо він нестандартний), за яким знайшлося API домену сторінки.
+    const currentAddress =
+      this.accounts.active()?.server ?? this.connection.serverAddress() ?? new URL(this.connection.serverUrl()).host;
     const healthy = await this.connection.probeApi();
 
     this.accounts.wipe();

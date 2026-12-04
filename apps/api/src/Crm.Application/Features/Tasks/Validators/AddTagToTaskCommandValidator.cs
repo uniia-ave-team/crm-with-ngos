@@ -1,5 +1,6 @@
-using Crm.Application.Common.Consts;
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Tasks.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Tasks.Validators;
@@ -15,12 +16,12 @@ public sealed class AddTagToTaskCommandValidator : AbstractValidator<AddTagToTas
     public AddTagToTaskCommandValidator()
     {
         RuleFor(x => x.ProjectId)
-            .NotEmpty().WithMessage(ValidationMessages.ProjectIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationProjectIdRequired);
 
         RuleFor(x => x.TaskId)
-            .NotEmpty().WithMessage(ValidationMessages.TaskIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTaskIdRequired);
 
         RuleFor(x => x.TagId)
-            .NotEmpty().WithMessage(ValidationMessages.TagIdRequired);
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationTagIdRequired);
     }
 }

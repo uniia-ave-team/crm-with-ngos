@@ -67,6 +67,7 @@ public class InfrastructureTests
             {
                 ["ConnectionStrings:PostgreSqlConnection"] = DummyConnectionString,
                 ["JwtOptions:Secret"] = "super-secret-signing-key-for-tests-1234",
+                ["JwtOptions:ActionTokenSecret"] = "action-token-secret-key-for-tests-1234",
                 ["JwtOptions:Issuer"] = "CrmTestIssuer",
                 ["JwtOptions:Audience"] = "CrmTestAudience",
                 ["FileStorage:UploadDirectory"] = "uploads",
@@ -172,6 +173,13 @@ public class InfrastructureTests
         string sql = ordered.ToQueryString();
         sql.ShouldContain("\"IsActive\" DESC");
         sql.ShouldContain("\"Id\"");
+
+        TypedPropertyOrderBuilder.TryApplyOrdering(query, "UserProfile.Patronymic", descending: true, out var nullableOrdered)
+            .ShouldBeTrue();
+
+        string nullableSql = nullableOrdered.ToQueryString();
+        nullableSql.ShouldContain("IS NULL");
+        nullableSql.ShouldContain("\"Patronymic\" DESC");
 
         TypedPropertyOrderBuilder.TryApplyOrdering(query, "NonExistent.Property", descending: false, out _)
             .ShouldBeFalse();
@@ -491,15 +499,24 @@ public class InfrastructureTests
     [Fact]
     public void AesGcmActionTokenProtectorShouldEncryptAuthenticateAndBindToTypeAndEmail()
     {
+        Should.Throw<ArgumentException>(() => new AesGcmActionTokenProtector(MsOptions.Create(new JwtOptions
+        {
+            Secret = "super-secret-signing-key-for-tests-1234",
+            Issuer = "CrmTestIssuer",
+            Audience = "CrmTestAudience",
+        })));
+
         var primaryOptions = MsOptions.Create(new JwtOptions
         {
             Secret = "super-secret-signing-key-for-tests-1234",
+            ActionTokenSecret = "primary-action-token-key-for-tests-12",
             Issuer = "CrmTestIssuer",
             Audience = "CrmTestAudience",
         });
         var otherKeyOptions = MsOptions.Create(new JwtOptions
         {
             Secret = "different-secret-signing-key-for-tests!",
+            ActionTokenSecret = "different-action-token-key-for-tests!",
             Issuer = "CrmTestIssuer",
             Audience = "CrmTestAudience",
         });
@@ -542,6 +559,31 @@ public class InfrastructureTests
         var decryptedReset = protector.Unprotect<PasswordResetTokenMetadata>(resetCiphertext, ActionTokenType.PasswordReset, "member@ngo.org");
         decryptedReset.ShouldNotBeNull();
         decryptedReset.IdentityResetToken.ShouldBe("CfDJ8SensitiveResetToken");
+
+        // Dedicated ActionTokenSecret survives JWT Secret rotation
+        var dedicatedSecretBeforeRotation = MsOptions.Create(new JwtOptions
+        {
+            Secret = "jwt-signing-secret-v1-for-tests-1234",
+            ActionTokenSecret = "dedicated-action-token-secret-123456",
+            Issuer = "CrmTestIssuer",
+            Audience = "CrmTestAudience",
+        });
+        var dedicatedSecretAfterRotation = MsOptions.Create(new JwtOptions
+        {
+            Secret = "jwt-signing-secret-v2-rotated-567890",
+            ActionTokenSecret = "dedicated-action-token-secret-123456",
+            Issuer = "CrmTestIssuer",
+            Audience = "CrmTestAudience",
+        });
+
+        var beforeRotationProtector = new AesGcmActionTokenProtector(dedicatedSecretBeforeRotation);
+        var afterRotationProtector = new AesGcmActionTokenProtector(dedicatedSecretAfterRotation);
+        string dedicatedCiphertext = beforeRotationProtector.Protect(inviteMetadata, ActionTokenType.Invitation, "invitee@ngo.org");
+
+        afterRotationProtector.Unprotect<InvitationTokenMetadata>(dedicatedCiphertext, ActionTokenType.Invitation, "invitee@ngo.org")
+            .ShouldNotBeNull();
+        protector.Unprotect<InvitationTokenMetadata>(dedicatedCiphertext, ActionTokenType.Invitation, "invitee@ngo.org")
+            .ShouldBeNull();
     }
 
     [Fact]
@@ -551,6 +593,7 @@ public class InfrastructureTests
         var jwtOptions = MsOptions.Create(new JwtOptions
         {
             Secret = "super-secret-signing-key-for-tests-1234",
+            ActionTokenSecret = "action-token-encryption-key-for-tests-1234",
             Issuer = "CrmTestIssuer",
             Audience = "CrmTestAudience",
             InvitationTokenExpiryHours = 48,
@@ -583,6 +626,7 @@ public class InfrastructureTests
         rawIssued.ShouldBe(issued.Token);
         stored.ShouldNotBeNull();
         stored.TargetEmail.ShouldBe("member@ngo.org");
+        await repository.Received(1).RevokeAllByTargetEmailAsync("member@ngo.org", ActionTokenType.Invitation, ct);
         stored.CreatedBy.ShouldBe(adminId);
 
         repository.GetActiveByRawTokenAsync<ActionTokenRecord>(issued.Token, ActionTokenType.Invitation, ct)
@@ -600,11 +644,53 @@ public class InfrastructureTests
         resolved.Metadata.NgoId.ShouldBe(ngoId);
         resolved.Metadata.RoleIds.ShouldBe([roleId]);
 
+        var targetUserId = Guid.CreateVersion7();
+        await service.IssueAsync(
+            ActionTokenType.PasswordReset,
+            "member@ngo.org",
+            new PasswordResetTokenMetadata("raw-identity-reset"),
+            targetUserId: targetUserId,
+            createdBy: adminId,
+            cancellationToken: ct);
+        await repository.Received(1).RevokeAllByTargetUserIdAsync(targetUserId, ActionTokenType.PasswordReset, ct);
+
         var missingId = Guid.CreateVersion7();
         repository.DeleteByIdAsync(missingId, ActionTokenType.Invitation, ct).Returns(false);
 
         await Should.ThrowAsync<EntityNotFoundException<UserActionToken>>(async () =>
             await service.RevokeByIdAsync(missingId, ActionTokenType.Invitation, ct));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("too-short")]
+    [InlineData("your_secret_here")]
+    [InlineData("1234567890123456789012345678901")]
+    public void AddJwtAuthenticationShouldRejectMissingOrShortActionTokenSecret(string? actionTokenSecret)
+    {
+        var values = new Dictionary<string, string?>
+        {
+            ["JwtOptions:Secret"] = "super-secret-signing-key-for-tests-1234",
+            ["JwtOptions:Issuer"] = "CrmTestIssuer",
+            ["JwtOptions:Audience"] = "CrmTestAudience",
+        };
+        if (actionTokenSecret is not null)
+        {
+            values["JwtOptions:ActionTokenSecret"] = actionTokenSecret;
+        }
+
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(values)
+            .Build();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddJwtAuthentication(config);
+
+        using var provider = services.BuildServiceProvider();
+        Should.Throw<Microsoft.Extensions.Options.OptionsValidationException>(
+            () => _ = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<JwtOptions>>().Value);
     }
 
     [Fact]
@@ -624,11 +710,83 @@ public class InfrastructureTests
         var service = new PermissionService(cache);
 
         // Wrong-case claim must be rejected consistently whether checked on 1 role or multiple roles.
-        (await service.HasAccessAsync([role1], AccessRight.ViewUser, ct)).ShouldBeFalse();
-        (await service.HasAccessAsync([role1, role1], AccessRight.ViewUser, ct)).ShouldBeFalse();
+        (await service.HasAccessAsync([role1], ct, AccessRight.ViewUser)).ShouldBeFalse();
+        (await service.HasAccessAsync([role1, role1], ct, AccessRight.ViewUser)).ShouldBeFalse();
 
         // Exact-case claim present on second role must be granted.
-        (await service.HasAccessAsync([role1, role2], AccessRight.ViewUser, ct)).ShouldBeTrue();
+        (await service.HasAccessAsync([role1, role2], ct, AccessRight.ViewUser)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task PermissionServiceShouldShortCircuitEmptyRequirementsAndEmptyRolesWithoutTouchingCache()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var cache = Substitute.For<IRolePermissionsCache>();
+        var service = new PermissionService(cache);
+        var roles = new List<Guid> { Guid.CreateVersion7() };
+
+        (await service.HasAccessAsync(roles, ct)).ShouldBeFalse();
+        (await service.HasAccessAsync([], ct)).ShouldBeFalse();
+        (await service.HasAccessAsync([], ct, AccessRight.ViewUser)).ShouldBeFalse();
+        (await service.HasAccessAsync(null!, ct, AccessRight.ViewUser)).ShouldBeFalse();
+
+        await cache.DidNotReceiveWithAnyArgs().GetRolePermissionsAsync(default, ct);
+    }
+
+    [Fact]
+    public async Task PermissionServiceShouldEvaluateSingleRoleMultiRightsWithSingleCacheLookup()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var roleId = Guid.CreateVersion7();
+
+        var cache = Substitute.For<IRolePermissionsCache>();
+        cache.GetRolePermissionsAsync(roleId, ct)
+            .Returns(new HashSet<string>(StringComparer.Ordinal)
+            {
+                AccessRight.ViewUser.ToClaimValue(),
+                AccessRight.UpdateUser.ToClaimValue(),
+            });
+
+        var service = new PermissionService(cache);
+
+        (await service.HasAccessAsync([roleId], ct, AccessRight.ViewUser, AccessRight.UpdateUser)).ShouldBeTrue();
+        (await service.HasAccessAsync([roleId], ct, AccessRight.ViewUser, AccessRight.DeleteUser)).ShouldBeFalse();
+        await cache.Received(2).GetRolePermissionsAsync(roleId, ct);
+    }
+
+    [Fact]
+    public async Task PermissionServiceShouldAggregateMultipleRightsAcrossRolesLazilyWithoutRedundantCacheLookups()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var role1 = Guid.CreateVersion7();
+        var role2 = Guid.CreateVersion7();
+        var role3 = Guid.CreateVersion7();
+
+        var cache = Substitute.For<IRolePermissionsCache>();
+        cache.GetRolePermissionsAsync(role1, ct)
+            .Returns(new HashSet<string>(StringComparer.Ordinal) { AccessRight.ViewUser.ToClaimValue() });
+        cache.GetRolePermissionsAsync(role2, ct)
+            .Returns(new HashSet<string>(StringComparer.Ordinal) { AccessRight.UpdateUser.ToClaimValue() });
+        cache.GetRolePermissionsAsync(role3, ct)
+            .Returns(new HashSet<string>(StringComparer.Ordinal) { AccessRight.DeleteUser.ToClaimValue() });
+
+        var service = new PermissionService(cache);
+
+        (await service.HasAccessAsync([role1, role2, role3], ct, AccessRight.ViewUser, AccessRight.UpdateUser))
+            .ShouldBeTrue();
+
+        await cache.Received(1).GetRolePermissionsAsync(role1, ct);
+        await cache.Received(1).GetRolePermissionsAsync(role2, ct);
+        await cache.DidNotReceive().GetRolePermissionsAsync(role3, ct);
+
+        cache.ClearReceivedCalls();
+
+        (await service.HasAccessAsync([role1, role2, role3], ct, AccessRight.CreateUser, AccessRight.ViewUser))
+            .ShouldBeFalse();
+
+        await cache.Received(1).GetRolePermissionsAsync(role1, ct);
+        await cache.Received(1).GetRolePermissionsAsync(role2, ct);
+        await cache.Received(1).GetRolePermissionsAsync(role3, ct);
     }
 
     [Fact]

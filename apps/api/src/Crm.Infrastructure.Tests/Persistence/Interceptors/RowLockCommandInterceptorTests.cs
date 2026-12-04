@@ -88,6 +88,7 @@ public class RowLockCommandInterceptorTests
             .Build();
 
         var services = new ServiceCollection();
+        services.AddLogging();
         services.AddPersistence(config);
 
         using var provider = services.BuildServiceProvider();

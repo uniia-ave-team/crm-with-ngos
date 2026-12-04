@@ -23,8 +23,8 @@ public static class TypedOrderingExtensions
     /// <summary>
     /// Applies language-agnostic smart NULLS-LAST ordering over a scalar text expression (such as <c>jsonb_extract_path_text</c>):
     /// <list type="bullet">
-    /// <item><description>For typed columns (<see cref="InferredSortKind.Number"/>, <see cref="InferredSortKind.Boolean"/>, <see cref="InferredSortKind.Date"/>, <see cref="InferredSortKind.DateTime"/>): valid parsed values sort accurately first via <see cref="PostgresCastFunctions"/>, followed by unparseable text values in default string order, with <see langword="null"/> always last.</description></item>
-    /// <item><description>For <see cref="InferredSortKind.Text"/>: values sort using default database string comparison with <see langword="null"/> always last.</description></item>
+    /// <item><description>For typed columns (<see cref="InferredSortKind.Number"/>, <see cref="InferredSortKind.Boolean"/>, <see cref="InferredSortKind.Date"/>, <see cref="InferredSortKind.DateTime"/>): valid parsed values sort accurately first via <see cref="PostgresCastFunctions"/>, followed by unparseable text values in default string order, with <see langword="null"/> and empty values always last.</description></item>
+    /// <item><description>For <see cref="InferredSortKind.Text"/>: values sort using default database string comparison with <see langword="null"/> and empty values always last.</description></item>
     /// </list>
     /// </summary>
     /// <typeparam name="TEntity">The queried entity type.</typeparam>
@@ -46,7 +46,7 @@ public static class TypedOrderingExtensions
             InferredSortKind.Boolean => query.ApplyHybridCastOrdering(textSelector, v => PostgresCastFunctions.SafeCastBoolean(v), idSelector, isDescending),
             InferredSortKind.Date => query.ApplyHybridCastOrdering(textSelector, v => PostgresCastFunctions.SafeCastDate(v), idSelector, isDescending),
             InferredSortKind.DateTime => query.ApplyHybridCastOrdering(textSelector, v => PostgresCastFunctions.SafeCastDateTime(v), idSelector, isDescending),
-            InferredSortKind.Text or _ => query.ApplyNullsLastOrdering(textSelector, idSelector, isDescending),
+            InferredSortKind.Text or _ => query.ApplyBlankLastOrdering(textSelector, idSelector, isDescending),
         };
 
     /// <summary>
@@ -88,6 +88,25 @@ public static class TypedOrderingExtensions
                 .ThenBy(idSelector);
     }
 
+    private static IQueryable<TEntity> ApplyBlankLastOrdering<TEntity>(
+        this IQueryable<TEntity> query,
+        Expression<Func<TEntity, string?>> textSelector,
+        Expression<Func<TEntity, Guid>> idSelector,
+        bool isDescending)
+    {
+        Expression<Func<TEntity, bool>> isBlankSelector = e =>
+            textSelector.Invoke(e) == null || textSelector.Invoke(e) == string.Empty;
+        Expression<Func<TEntity, bool>> expandedBlankCheck = isBlankSelector.Expand();
+
+        return isDescending
+            ? query.OrderBy(expandedBlankCheck)
+                .ThenByDescending(textSelector)
+                .ThenBy(idSelector)
+            : query.OrderBy(expandedBlankCheck)
+                .ThenBy(textSelector)
+                .ThenBy(idSelector);
+    }
+
     private static IQueryable<TEntity> ApplyHybridCastOrdering<TEntity, TProp>(
         this IQueryable<TEntity> query,
         Expression<Func<TEntity, string?>> textSelector,
@@ -95,12 +114,13 @@ public static class TypedOrderingExtensions
         Expression<Func<TEntity, Guid>> idSelector,
         bool isDescending)
     {
-        Expression<Func<TEntity, bool>> isTextNull = e => textSelector.Invoke(e) == null;
+        Expression<Func<TEntity, bool>> isTextBlank = e =>
+            textSelector.Invoke(e) == null || textSelector.Invoke(e) == string.Empty;
         Expression<Func<TEntity, TProp>> castKey = e => castSelector.Invoke(textSelector.Invoke(e));
         Expression<Func<TEntity, bool>> isCastNull = e => castSelector.Invoke(textSelector.Invoke(e)) == null;
 
         IOrderedQueryable<TEntity> ordered = query
-            .OrderBy(isTextNull.Expand())
+            .OrderBy(isTextBlank.Expand())
             .ThenBy(isCastNull.Expand());
 
         ordered = isDescending

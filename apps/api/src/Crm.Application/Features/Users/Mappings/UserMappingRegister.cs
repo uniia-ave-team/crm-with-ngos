@@ -60,7 +60,8 @@ public sealed class UserMappingRegister : IRegister
                 src.EncryptedMetadata,
                 src.CreatedAt,
                 src.ExpiresAt,
-                src.CreatedBy));
+                src.CreatedBy,
+                src.TargetUser != null ? src.TargetUser.IsActive : null));
 
         config.NewConfig<UserActionToken, ActivePasswordResetTokenDto>()
             .MapWith(src => new ActivePasswordResetTokenDto(

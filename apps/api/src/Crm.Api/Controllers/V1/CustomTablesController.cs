@@ -14,6 +14,7 @@ namespace Crm.Api.Controllers.V1;
 /// <summary>
 /// Controller responsible for managing NGO custom tables and schema definitions.
 /// </summary>
+// TODO: Generalize into a unified Knowledge Base API: GET .../tree (full ordered, permission-filtered tree without pagination), POST/GET/PUT/DELETE .../items (folders with cascade delete, custom tables, pages), PATCH .../items/{id}/move ({ parentId, position } for moving and reordering), and accept optional folderId/parentId in POST /customtables and POST /customtables/from-template.
 [ApiController]
 [ApiVersion(ApiVersions.V1)]
 [Route(ApiRouteConstants.DefaultControllerRoute)]

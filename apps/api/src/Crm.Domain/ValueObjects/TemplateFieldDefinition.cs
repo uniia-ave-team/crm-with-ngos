@@ -1,5 +1,6 @@
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Entities;
+using Crm.Domain.Resources;
 
 namespace Crm.Domain.ValueObjects;
 
@@ -18,7 +19,7 @@ public sealed record TemplateFieldDefinition : IFieldDefinition
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new DomainValidationException("Template field name cannot be empty.");
+            throw new DomainValidationException(ErrorCodes.TemplateFieldNameEmpty);
         }
 
         Name = name.Trim();

@@ -2,6 +2,7 @@ using Crm.Application.Common.Consts;
 using Crm.Application.Interfaces;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -13,7 +14,7 @@ namespace Crm.Application.Features.Users.Commands;
 /// </summary>
 public sealed partial class ActivateUserCommandHandler(
     IUserRepository userRepository,
-    IRevokedUsersCache revokedUsersCache,
+    IRevokedUsersTransactionTracker revokedUsersTracker,
     ILogger<ActivateUserCommandHandler> logger) : ICommandHandler<ActivateUserCommand>
 {
     /// <inheritdoc />
@@ -22,7 +23,7 @@ public sealed partial class ActivateUserCommandHandler(
         if (command.UserId == command.CurrentUserId)
         {
             LogCannotActivateSelf(logger, command.UserId);
-            throw new DomainValidationException("A user cannot activate their own account.");
+            throw new DomainValidationException(ErrorCodes.CannotActivateOwnAccount);
         }
 
         LogActivatingUser(logger, command.UserId);
@@ -36,7 +37,7 @@ public sealed partial class ActivateUserCommandHandler(
         }
 
         await userRepository.SetUserActivationStatusAsync(command.UserId, isActive: true, cancellationToken);
-        await revokedUsersCache.UnrevokeUserAsync(command.UserId, cancellationToken);
+        revokedUsersTracker.RegisterUserUnrevocation(command.UserId);
 
         LogUserActivatedSuccessfully(logger, command.UserId);
 

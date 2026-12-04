@@ -1,6 +1,7 @@
 using Crm.Application.Common.Validators;
 using Crm.Application.Features.LoginPageImages.Queries;
 using Crm.Domain.Entities;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.LoginPageImages.Validators;
@@ -26,7 +27,7 @@ public sealed class GetPagedLoginPageImagesQueryValidator : AbstractValidator<Ge
 
         RuleFor(x => x.OrderBy)
             .Must(orderBy => orderBy is not null && AllowedOrderByFields.Contains(orderBy, StringComparer.OrdinalIgnoreCase))
-            .WithMessage($"OrderBy must be one of the following: {string.Join(", ", AllowedOrderByFields)}.")
+            .WithLocalizedMessage(ErrorCodes.ValidationOrderByAllowedValues, string.Join(", ", AllowedOrderByFields))
             .When(x => !string.IsNullOrWhiteSpace(x.OrderBy));
     }
 }

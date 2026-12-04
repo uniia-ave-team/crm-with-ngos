@@ -9,6 +9,7 @@ using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Extensions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mapster;
 using Mediator;
 using Microsoft.Extensions.Logging;
@@ -54,12 +55,12 @@ public sealed partial class CompleteRegistrationCommandHandler(
 
         if (resolved.Metadata.NgoId != ngoId)
         {
-            throw new DomainValidationException("Invitation token NGO identifier does not match the active organization.");
+            throw new DomainValidationException(ErrorCodes.InvitationTokenNgoMismatch);
         }
 
         if (!await actionTokenService.TryConsumeAsync(resolved.Token.Id, ActionTokenType.Invitation, cancellationToken))
         {
-            throw new DomainValidationException("Invalid or expired invitation token.");
+            throw new DomainValidationException(ErrorCodes.InvalidOrExpiredInvitationToken);
         }
 
         var roleNames = await roleRepository.GetRoleNamesByIdsAsync(roleIds, cancellationToken);

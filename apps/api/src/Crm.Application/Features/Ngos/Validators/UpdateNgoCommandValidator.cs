@@ -1,6 +1,7 @@
 using Crm.Application.Common.Validators;
 using Crm.Application.Features.Ngos.Commands;
 using Crm.Domain.Constants.Validation;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Ngos.Validators;
@@ -18,7 +19,7 @@ public sealed class UpdateNgoCommandValidator : AbstractValidator<UpdateNgoComma
         RuleFor(x => x.Name)
             .ApplyRequiredTextRules(
                 NgoValidationConstants.MaxNameLength,
-                "NGO name is required.",
-                $"NGO name must not exceed {NgoValidationConstants.MaxNameLength} characters.");
+                ErrorCodes.ValidationNgoNameRequired,
+                ErrorCodes.ValidationNgoNameMaxLength);
     }
 }

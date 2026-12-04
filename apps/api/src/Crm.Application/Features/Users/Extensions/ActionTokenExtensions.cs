@@ -2,6 +2,7 @@ using Crm.Application.Dtos.Users;
 using Crm.Application.Interfaces;
 using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
+using Crm.Domain.Resources;
 
 namespace Crm.Application.Features.Users.Extensions;
 
@@ -33,11 +34,11 @@ internal static class ActionTokenExtensions
             && resolved.Metadata.NgoId != Guid.Empty
             && resolved.Metadata.RoleIds is { Count: > 0 }
                 ? resolved
-                : throw new DomainValidationException("Invalid or expired invitation token.");
+                : throw new DomainValidationException(ErrorCodes.InvalidOrExpiredInvitationToken);
     }
 
     /// <summary>
-    /// Resolves an active password reset token and validates that it targets an existing user
+    /// Resolves an active password reset token and validates that it targets an existing active user
     /// and carries a non-empty underlying ASP.NET Identity reset token.
     /// </summary>
     /// <param name="actionTokenService">The action token service.</param>
@@ -59,6 +60,7 @@ internal static class ActionTokenExtensions
 
         return resolved is not null
             && resolved.Token.TargetUserId.HasValue
+            && resolved.Token.TargetUserIsActive == true
             && !string.IsNullOrWhiteSpace(resolved.Metadata.IdentityResetToken)
                 ? resolved
                 : null;

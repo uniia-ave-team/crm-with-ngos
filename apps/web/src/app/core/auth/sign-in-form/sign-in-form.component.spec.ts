@@ -56,9 +56,10 @@ describe('SignInFormComponent', () => {
     translate.use('uk');
     http = TestBed.inject(HttpTestingController);
     accounts = TestBed.inject(AccountsService);
-    // Перша перевірка підключення, яку ConnectionService запускає сам при створенні, до форми не належить.
+    // Перший пошук API (origin сторінки й порт 5065), який ConnectionService запускає сам при
+    // створенні, до форми не належить: обидва запити забираємо без відповіді.
     const connection = TestBed.inject(ConnectionService);
-    http.match(connection.apiHealthUrl());
+    http.match((request) => request.url.endsWith('/health'));
     current = connection.serverUrl();
     servers = [];
     attempts = 0;
@@ -258,6 +259,69 @@ describe('SignInFormComponent', () => {
       fixture.destroy();
       await vi.advanceTimersByTimeAsync(600);
       http.expectNone(() => true);
+    });
+  });
+
+  describe('an address typed without a port', () => {
+    const typed = 'https://crm.example.org';
+
+    it('looks for the API at the address as typed first, and signs in there when it answers: the account keeps that origin', async () => {
+      const fixture = open({ withServer: true, server: `${typed}/`, email: 'first@organization.org' });
+      await settle(fixture);
+      http.expectOne(health(typed)).flush({ status: 'Healthy' });
+      expect(http.expectOne(health(`${typed}:5065`)).cancelled).toBe(true);
+      await settle(fixture);
+      expect(servers).toEqual([typed]);
+      expect(submitButton(fixture).disabled).toBe(false);
+
+      internals(fixture).password.set('secret');
+      const submitting = internals(fixture).submit();
+      http.expectOne(loginUrl(typed)).flush({ accessToken: 'a.b.c', refreshToken: 'r' });
+      await submitting;
+
+      expect(accounts.active()?.server).toBe(typed);
+      http.expectNone((r) => r.url.startsWith(`${typed}:5065`));
+    });
+
+    it('falls back to port 5065 when the address as typed answers with the app shell, and the account keeps that origin', async () => {
+      const fixture = open({ withServer: true, server: typed, email: 'first@organization.org' });
+      await settle(fixture);
+      // Веб-контейнер віддає index.html (200, не JSON) на будь-який шлях.
+      http.expectOne(health(typed)).error(new ProgressEvent('error'), { status: 200, statusText: 'OK' });
+      http.expectOne(health(`${typed}:5065`)).flush({ status: 'Healthy' });
+      await settle(fixture);
+      expect(servers).toEqual([`${typed}:5065`]);
+
+      internals(fixture).password.set('secret');
+      const submitting = internals(fixture).submit();
+      http.expectOne(loginUrl(`${typed}:5065`)).flush({ accessToken: 'a.b.c', refreshToken: 'r' });
+      await submitting;
+
+      expect(accounts.active()?.server).toBe(`${typed}:5065`);
+    });
+
+    it('names the address as typed in the error when neither port answers', async () => {
+      const fixture = open({ withServer: true, server: 'other.example' });
+      await settle(fixture);
+      const other = `${location.protocol}//other.example`;
+      http.expectOne(health(other)).error(new ProgressEvent('error'));
+      http.expectOne(health(`${other}:5065`)).error(new ProgressEvent('error'));
+      await settle(fixture);
+
+      expect(fieldErrors(fixture)).toEqual([uk.login.step1.error.unreachable.replace('{{url}}', other)]);
+      expect(submitButton(fixture).disabled).toBe(true);
+      expect(servers).toEqual([null]);
+      http.expectNone((r) => r.url.includes('/auth/login'));
+    });
+
+    it('tries only the given port when the address has one', async () => {
+      const fixture = open({ withServer: true, server: `${typed}:8443` });
+      await settle(fixture);
+      http.expectOne(health(`${typed}:8443`)).error(new ProgressEvent('error'));
+      await settle(fixture);
+
+      http.expectNone((r) => r.url.startsWith(`${typed}:5065`) || r.url.startsWith(`${typed}/`));
+      expect(fieldErrors(fixture)).toEqual([uk.login.step1.error.unreachable.replace('{{url}}', `${typed}:8443`)]);
     });
   });
 

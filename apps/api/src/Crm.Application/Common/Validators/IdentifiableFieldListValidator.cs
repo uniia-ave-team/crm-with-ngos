@@ -1,4 +1,5 @@
 using Crm.Domain.Interfaces.Entities;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Common.Validators;
@@ -17,9 +18,9 @@ public sealed class IdentifiableFieldListValidator<TField> : FieldListValidator<
     {
         RuleFor(fields => fields)
             .Must(NotContainEmptyGuidIds)
-            .WithMessage("Field ID cannot be an empty GUID when provided.")
+            .WithLocalizedMessage(ErrorCodes.ValidationFieldIdEmptyGuid)
             .Must(HaveUniqueIds)
-            .WithMessage("Field IDs must be unique within the schema.")
+            .WithLocalizedMessage(ErrorCodes.ValidationFieldIdsUnique)
             .When(fields => fields is not null);
     }
 

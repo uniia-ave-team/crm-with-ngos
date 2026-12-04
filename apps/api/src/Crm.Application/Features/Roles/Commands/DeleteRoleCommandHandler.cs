@@ -5,6 +5,7 @@ using Crm.Domain.Constants;
 using Crm.Domain.Enums;
 using Crm.Domain.Exceptions;
 using Crm.Domain.Interfaces.Repositories;
+using Crm.Domain.Resources;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -33,8 +34,8 @@ public sealed partial class DeleteRoleCommandHandler(
 
         if (string.Equals(role.Name, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase))
         {
-            LogCannotModifySystemRole(logger, role.Name);
-            throw new DomainValidationException($"The system role '{role.Name}' cannot be deleted.");
+            LogCannotDeleteSystemRole(logger, role.Name);
+            throw new DomainValidationException(ErrorCodes.SystemRoleCannotBeDeleted, role.Name);
         }
 
         var usersCount = await userRepository.GetCountByRoleIdAsync(role.Id, cancellationToken);
@@ -43,7 +44,7 @@ public sealed partial class DeleteRoleCommandHandler(
         {
             LogRoleInUse(logger, command.Id, role.Name, usersCount);
             throw new ConflictException(
-                $"Cannot delete role '{role.Name}' because it has {usersCount} assigned user(s).",
+                LocalizedMessage.Create(ErrorCodes.RoleCannotBeDeletedAssignedUsers, role.Name, usersCount),
                 ConflictKind.ReferenceViolation);
         }
 
@@ -59,8 +60,8 @@ public sealed partial class DeleteRoleCommandHandler(
     [LoggerMessage(EventId = LogEventIds.DeletingRole, Level = LogLevel.Information, Message = "Initiating deletion for role ID {RoleId}")]
     private static partial void LogDeletingRole(ILogger logger, Guid roleId);
 
-    [LoggerMessage(EventId = LogEventIds.CannotModifySystemRole, Level = LogLevel.Warning, Message = "Attempted to delete system role: {RoleName}")]
-    private static partial void LogCannotModifySystemRole(ILogger logger, string roleName);
+    [LoggerMessage(EventId = LogEventIds.CannotDeleteSystemRole, Level = LogLevel.Warning, Message = "Attempted to delete system role: {RoleName}")]
+    private static partial void LogCannotDeleteSystemRole(ILogger logger, string roleName);
 
     [LoggerMessage(EventId = LogEventIds.RoleInUse, Level = LogLevel.Warning, Message = "Cannot delete role '{RoleName}' (ID: {RoleId}) because it is currently assigned to {UserCount} user(s).")]
     private static partial void LogRoleInUse(ILogger logger, Guid roleId, string roleName, int userCount);

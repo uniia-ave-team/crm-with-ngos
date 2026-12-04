@@ -87,6 +87,39 @@ public sealed class AuthRoleRepository(
             .ToListAsync(cancellationToken);
 
     /// <inheritdoc />
+    public async Task<Dictionary<Guid, List<Guid>>> GetRoleIdsByUserIdsAsync(
+        IEnumerable<Guid> userIds,
+        CancellationToken cancellationToken = default)
+    {
+        List<Guid> distinctUserIds = [.. userIds.Distinct()];
+        if (distinctUserIds.Count == 0)
+        {
+            return [];
+        }
+
+        var assignments = await Context
+            .Set<AuthUserRole>()
+            .AsNoTracking()
+            .Where(aur => distinctUserIds.Contains(aur.UserId))
+            .Select(aur => new { aur.UserId, aur.RoleId })
+            .ToListAsync(cancellationToken);
+
+        var result = new Dictionary<Guid, List<Guid>>(distinctUserIds.Count);
+        foreach (var assignment in assignments)
+        {
+            if (!result.TryGetValue(assignment.UserId, out var roleIds))
+            {
+                roleIds = [];
+                result[assignment.UserId] = roleIds;
+            }
+
+            roleIds.Add(assignment.RoleId);
+        }
+
+        return result;
+    }
+
+    /// <inheritdoc />
     public Task<PagedResult<TResult>> GetPagedAsync<TResult>(
         string? searchTerm = null,
         string? orderBy = null,

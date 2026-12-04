@@ -131,7 +131,9 @@ public class DbExceptionTranslationTests
     public async Task InterceptorShouldTranslateSaveChangesAndNonSaveChangesCommandFailures()
     {
         var ct = TestContext.Current.CancellationToken;
-        var interceptor = new DbExceptionTranslationInterceptor(_translator);
+        var interceptor = new DbExceptionTranslationInterceptor(
+            _translator,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<DbExceptionTranslationInterceptor>.Instance);
         var eventDefinition = new EventDefinition(
             Substitute.For<ILoggingOptions>(),
             CoreEventId.SaveChangesFailed,
@@ -215,6 +217,7 @@ public class DbExceptionTranslationTests
             .Build();
 
         var services = new ServiceCollection();
+        services.AddLogging();
         services.AddPersistence(config);
 
         using var provider = services.BuildServiceProvider();

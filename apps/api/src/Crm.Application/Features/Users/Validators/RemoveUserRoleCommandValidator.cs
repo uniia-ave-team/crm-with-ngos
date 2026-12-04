@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.Users.Commands;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.Users.Validators;
@@ -14,9 +16,9 @@ public sealed class RemoveUserRoleCommandValidator : AbstractValidator<RemoveUse
     public RemoveUserRoleCommandValidator()
     {
         RuleFor(x => x.UserId)
-            .NotEmpty().WithMessage("User ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationUserIdRequired);
 
         RuleFor(x => x.RoleId)
-            .NotEmpty().WithMessage("Role ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationRoleIdRequired);
     }
 }

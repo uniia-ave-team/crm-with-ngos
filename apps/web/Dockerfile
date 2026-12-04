@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1
 # Build from the repository root: docker build -f apps/web/Dockerfile .
 
-FROM node:24-alpine AS build
+# The build output is static files, so this stage runs on the build machine for every target
+# platform: an arm64 image builds on an amd64 machine without emulating Node.js.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /src
 
 COPY apps/web/package.json apps/web/package-lock.json apps/web/

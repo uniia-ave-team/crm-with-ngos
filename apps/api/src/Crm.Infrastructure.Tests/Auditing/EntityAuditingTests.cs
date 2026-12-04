@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
@@ -13,6 +14,7 @@ using Crm.Infrastructure.Persistence.Interceptors;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -497,6 +499,88 @@ public class EntityAuditingTests
         project.CreatedBy.ShouldBe(actorId);
         project.UpdatedBy.ShouldBe(actorId);
         member.JoinedAt.ShouldBe(fixedNow.UtcDateTime);
+    }
+
+    [Fact]
+    public async Task PostgresAuditLogSinkShouldDropInFlightUserPiiRecordsAtOrBeforePurgeWatermark()
+    {
+        var deletedUserId = Guid.CreateVersion7();
+        var purgeTime = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
+
+        var timeProvider = Substitute.For<TimeProvider>();
+        timeProvider.GetUtcNow().Returns(purgeTime);
+
+        var scopeFactory = Substitute.For<IServiceScopeFactory>();
+        var sink = new PostgresAuditLogSink(scopeFactory, timeProvider);
+        sink.RegisterUserPurge(deletedUserId);
+
+        var inFlightPiiBatch = new[]
+        {
+            new EntityAuditRecord(
+                Guid.CreateVersion7(),
+                purgeTime.AddSeconds(-5),
+                deletedUserId,
+                null,
+                nameof(User),
+                deletedUserId.ToString(),
+                AuditAction.Updated,
+                new Dictionary<string, AuditPropertyChange>(StringComparer.Ordinal)),
+            new EntityAuditRecord(
+                Guid.CreateVersion7(),
+                purgeTime,
+                deletedUserId,
+                null,
+                nameof(AuthUser),
+                deletedUserId.ToString(),
+                AuditAction.Deleted,
+                new Dictionary<string, AuditPropertyChange>(StringComparer.Ordinal)),
+        };
+
+        await sink.WriteBatchAsync(inFlightPiiBatch, TestContext.Current.CancellationToken);
+
+        // Every record in the batch was dropped by the GDPR watermark, so no DB scope should be opened.
+        scopeFactory.DidNotReceive().CreateScope();
+    }
+
+    [Fact]
+    public async Task InterceptorShouldInvokePurgeCallbackOnlyOnTransactionCommitAndDiscardOnRollback()
+    {
+        var userId = Guid.CreateVersion7();
+        var purgeTime = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
+
+        var timeProvider = Substitute.For<TimeProvider>();
+        timeProvider.GetUtcNow().Returns(purgeTime);
+
+        var scopeFactory = Substitute.For<IServiceScopeFactory>();
+        var sink = new PostgresAuditLogSink(scopeFactory, timeProvider);
+        var interceptor = CreateInterceptor(new RecordingAuditBuffer(), null, null, purgeTime);
+
+        var record = new EntityAuditRecord(
+            Guid.CreateVersion7(),
+            purgeTime.AddSeconds(-5),
+            userId,
+            null,
+            nameof(User),
+            userId.ToString(),
+            AuditAction.Updated,
+            new Dictionary<string, AuditPropertyChange>(StringComparer.Ordinal));
+
+        // 1. Rolled-back transaction must discard the callback so live user's audit records are NOT dropped.
+        var rolledBackTx = Substitute.For<DbTransaction>();
+        interceptor.RegisterTransactionCommitCallback(rolledBackTx, () => sink.RegisterUserPurge(userId));
+        interceptor.TransactionRolledBack(rolledBackTx, null!);
+
+        await Should.ThrowAsync<Exception>(() => sink.WriteBatchAsync([record], TestContext.Current.CancellationToken));
+        scopeFactory.Received(1).CreateScope();
+
+        // 2. Committed transaction runs the callback, activating the GDPR watermark on the sink.
+        scopeFactory.ClearReceivedCalls();
+        var committedTx = Substitute.For<DbTransaction>();
+        interceptor.RegisterTransactionCommitCallback(committedTx, () => sink.RegisterUserPurge(userId));
+        interceptor.TransactionCommitted(committedTx, null!);
+
+        await sink.WriteBatchAsync([record], TestContext.Current.CancellationToken);
+        scopeFactory.DidNotReceive().CreateScope();
     }
 
     private static EntityAuditSaveChangesInterceptor CreateInterceptor(

@@ -1,4 +1,6 @@
+using Crm.Application.Common.Validators;
 using Crm.Application.Features.LoginPageImages.Queries;
+using Crm.Domain.Resources;
 using FluentValidation;
 
 namespace Crm.Application.Features.LoginPageImages.Validators;
@@ -14,6 +16,6 @@ public sealed class GetLoginPageImageByIdQueryValidator : AbstractValidator<GetL
     public GetLoginPageImageByIdQueryValidator()
     {
         RuleFor(x => x.Id)
-            .NotEmpty().WithMessage("Login page image ID is required.");
+            .NotEmpty().WithLocalizedMessage(ErrorCodes.ValidationLoginPageImageIdRequired);
     }
 }

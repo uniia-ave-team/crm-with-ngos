@@ -15,7 +15,7 @@ namespace Crm.Infrastructure.Persistence.Configurations;
 public sealed class CustomRecordConfiguration : IEntityTypeConfiguration<CustomRecord>
 {
     private static readonly string ComputedSearchVectorSql =
-        $"jsonb_to_tsvector('{CustomRecordSearchConstants.SearchVectorConfiguration}', \"{nameof(CustomRecord.Data)}\", '[\"string\"]')";
+        $"jsonb_to_tsvector('{CustomRecordSearchConstants.SearchVectorConfiguration}', {PostgresConstants.PlainTextValuesFunction}(\"{nameof(CustomRecord.Data)}\"), '[\"string\"]')";
 
     /// <inheritdoc />
     public void Configure(EntityTypeBuilder<CustomRecord> builder)

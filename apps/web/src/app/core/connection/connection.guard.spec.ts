@@ -45,7 +45,9 @@ describe('connectionGuard', () => {
   describe('without stored accounts', () => {
     function start() {
       const connection = TestBed.inject(ConnectionService);
+      // API шукаємо за origin сторінки й на порту 5065; тут порт мовчить, тож усе вирішує origin.
       const request = http.expectOne(connection.apiHealthUrl());
+      fail(http.expectOne(`${location.protocol}//${location.hostname}:5065/health`));
       return { connection, request, result: runGuard() };
     }
 

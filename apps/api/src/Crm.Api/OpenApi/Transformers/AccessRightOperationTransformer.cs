@@ -1,4 +1,5 @@
 using Crm.Api.Security;
+using Crm.Domain.Extensions;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
@@ -22,8 +23,8 @@ public sealed class AccessRightOperationTransformer : IOpenApiOperationTransform
         }
 
         var rights = attributes
-            .Select(attr => attr.Policy)
-            .Where(policy => !string.IsNullOrEmpty(policy))
+            .SelectMany(attr => attr.Rights)
+            .Select(right => right.ToClaimValue())
             .Distinct()
             .ToList();
 

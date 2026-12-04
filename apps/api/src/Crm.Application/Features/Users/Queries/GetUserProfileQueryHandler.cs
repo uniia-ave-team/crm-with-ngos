@@ -42,15 +42,15 @@ public sealed partial class GetUserProfileQueryHandler(
         {
             hasGlobalEmergencyContactAccess = await permissionService.HasAccessAsync(
                 query.CurrentUserRoleIds,
-                AccessRight.ViewEmergencyContact,
-                cancellationToken);
+                cancellationToken,
+                AccessRight.ViewEmergencyContact);
 
             if (allKeys.Length > publicKeys.Length)
             {
                 hasGlobalCustomFieldsAccess = await permissionService.HasAccessAsync(
                     query.CurrentUserRoleIds,
-                    AccessRight.ViewCustomFields,
-                    cancellationToken);
+                    cancellationToken,
+                    AccessRight.ViewCustomFields);
             }
         }
 

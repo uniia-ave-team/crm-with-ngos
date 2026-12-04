@@ -1,0 +1,961 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="str00000" xml:space="preserve">
+    <value>Soravıñız işlengende beklenmegen bir hata yüz berdi. Lütfen, soñra yañıdan deñep baqıñız.</value>
+    <comment>UnexpectedServerError: HTTP 500 fallback detail in production.</comment>
+  </data>
+  <data name="str00001" xml:space="preserve">
+    <value>&apos;{0}&apos; obyektı tapılmadı.</value>
+    <comment>EntityNotFound: {0} = EntityType</comment>
+  </data>
+  <data name="str00002" xml:space="preserve">
+    <value>&apos;{1}&apos; anahtarlı &apos;{0}&apos; obyektı tapılmadı.</value>
+    <comment>EntityNotFoundByKey: {0} = EntityType, {1} = Key</comment>
+  </data>
+  <data name="str00003" xml:space="preserve">
+    <value>&apos;{0}&apos; türünde bir ya da bir qaç obyekt tapılmadı.</value>
+    <comment>EntitiesNotFound: {0} = EntityType</comment>
+  </data>
+  <data name="str00004" xml:space="preserve">
+    <value>[{1}] anahtarlı &apos;{0}&apos; türündeki obyektler tapılmadı.</value>
+    <comment>EntitiesNotFoundByKeys: {0} = EntityType, {1} = FormattedKeys</comment>
+  </data>
+  <data name="str00005" xml:space="preserve">
+    <value>&apos;{1}&apos; obyektı içün &apos;{0}&apos; alanı tapılmadı ya da boş.</value>
+    <comment>EntityFieldNotFound: {0} = FieldName, {1} = EntityType</comment>
+  </data>
+  <data name="str00006" xml:space="preserve">
+    <value>&apos;{0}&apos; obyektı artıq bar.</value>
+    <comment>EntityAlreadyExists: {0} = EntityType</comment>
+  </data>
+  <data name="str00007" xml:space="preserve">
+    <value>&apos;{1}&apos; anahtarlı &apos;{0}&apos; obyektı artıq bar.</value>
+    <comment>EntityAlreadyExistsByKey: {0} = EntityType, {1} = Key</comment>
+  </data>
+  <data name="str00008" xml:space="preserve">
+    <value>Aynı unikal qıymetli resurs artıq bar.</value>
+    <comment>DatabaseUniqueViolation: PostgreSQL 23505 unique constraint conflict.</comment>
+  </data>
+  <data name="str00009" xml:space="preserve">
+    <value>Bağlı ya da tabiy resurs mevcüt olmağanı ya da daa qullanılğanı içün ameliyat tamamlanamadı.</value>
+    <comment>DatabaseForeignKeyViolation: PostgreSQL 23503 foreign key constraint conflict.</comment>
+  </data>
+  <data name="str00010" xml:space="preserve">
+    <value>Resurs aynı vaqıtta deñiştirildi ya da silindi.</value>
+    <comment>DatabaseConcurrencyConflict: EF Core optimistic concurrency conflict.</comment>
+  </data>
+  <data name="str00011" xml:space="preserve">
+    <value>Bitiş tarihi başlanğıç tarihinden erte olamaz.</value>
+    <comment>InvalidDateRange: Inverted start/end date range.</comment>
+  </data>
+  <data name="str00012" xml:space="preserve">
+    <value>Tehnik hızmet penceresiniñ bitiş vaqtı başlanğıç vaqtından soñra olmalı.</value>
+    <comment>InvalidMaintenanceWindow: Maintenance notice end &lt;= start.</comment>
+  </data>
+  <data name="str00013" xml:space="preserve">
+    <value>Tehnik hızmet bildirüviniñ metni boş olamaz.</value>
+    <comment>MaintenanceNoticeMessageEmpty: Blank maintenance notice message.</comment>
+  </data>
+  <data name="str00014" xml:space="preserve">
+    <value>Kösterüv sırası qıymetleri 0-dan başlap boşluqsız ve ardıcıl olmalı.</value>
+    <comment>NonSequentialOrder: Generic non-sequential display order.</comment>
+  </data>
+  <data name="str00015" xml:space="preserve">
+    <value>Tekrarlanğan &apos;{0}&apos; kösterüv sırası qıymetine izin berilmey.</value>
+    <comment>DuplicateDisplayOrderValue: {0} = Order</comment>
+  </data>
+  <data name="str00016" xml:space="preserve">
+    <value>Ardıcıl kösterüv sırasınıñ eñ çoq {0} element limitini aşmaq mümkün degil.</value>
+    <comment>SequentialOrderLimitExceeded: {0} = MaxItems</comment>
+  </data>
+  <data name="str00017" xml:space="preserve">
+    <value>&apos;{0}&apos; qıymeti keçersiz.</value>
+    <comment>InvalidModelValue: {0} = RawValue (UtcDateTimeModelBinder)</comment>
+  </data>
+  <data name="str00018" xml:space="preserve">
+    <value>DateTime içün JSON satır tokeni beklendi.</value>
+    <comment>ExpectedJsonStringDateTime: UtcDateTimeJsonConverter non-string token.</comment>
+  </data>
+  <data name="str00019" xml:space="preserve">
+    <value>&apos;{0}&apos; qıymeti keçerli bir DateTime degil.</value>
+    <comment>InvalidDateTimeValue: {0} = RawValue (UtcDateTimeJsonConverter)</comment>
+  </data>
+  <data name="str00020" xml:space="preserve">
+    <value>Yañlış e-posta ya da parol.</value>
+    <comment>InvalidEmailOrPassword: Failed login credentials.</comment>
+  </data>
+  <data name="str00021" xml:space="preserve">
+    <value>Keçersiz ya da müddeti bitken yañartuv tokeni.</value>
+    <comment>InvalidOrExpiredRefreshToken: Refresh token rejected.</comment>
+  </data>
+  <data name="str00022" xml:space="preserve">
+    <value>Keçersiz irişim tokeni.</value>
+    <comment>InvalidAccessToken: Access token rejected during refresh.</comment>
+  </data>
+  <data name="str00023" xml:space="preserve">
+    <value>Keçersiz token beyanları (claims).</value>
+    <comment>InvalidTokenClaims: Missing/invalid user ID claim during refresh.</comment>
+  </data>
+  <data name="str00024" xml:space="preserve">
+    <value>Qullanıcı esabınıñ faaliyeti toqtatılğan.</value>
+    <comment>UserAccountDeactivated: Deactivated user account.</comment>
+  </data>
+  <data name="str00025" xml:space="preserve">
+    <value>Cariy telükesizlik kontekstinde qullanıcı ID beyanı yoq ya da keçersiz.</value>
+    <comment>MissingUserIdSecurityContext: CurrentUserService missing sub/nameidentifier claim.</comment>
+  </data>
+  <data name="str00026" xml:space="preserve">
+    <value>Keçersiz ya da müddeti bitken davet tokeni.</value>
+    <comment>InvalidOrExpiredInvitationToken: Invitation token rejected or already consumed.</comment>
+  </data>
+  <data name="str00027" xml:space="preserve">
+    <value>Davet tokenindeki teşkilât identifikatorı faal teşkilâtqa uyğun kelmey.</value>
+    <comment>InvitationTokenNgoMismatch: Invitation token NGO mismatch.</comment>
+  </data>
+  <data name="str00028" xml:space="preserve">
+    <value>Keçersiz ya da müddeti bitken parol sıfırlav tokeni.</value>
+    <comment>InvalidOrExpiredPasswordResetToken: Password reset token invalid, revoked, or expired.</comment>
+  </data>
+  <data name="str00029" xml:space="preserve">
+    <value>Qullanıcı öz esabını faalleştiremez.</value>
+    <comment>CannotActivateOwnAccount: Self-activation guard.</comment>
+  </data>
+  <data name="str00030" xml:space="preserve">
+    <value>Qullanıcı öz esabınıñ faaliyetini toqtatamaz.</value>
+    <comment>CannotDeactivateOwnAccount: Self-deactivation guard.</comment>
+  </data>
+  <data name="str00031" xml:space="preserve">
+    <value>Qullanıcınıñ faaliyetini toqtatmaq mümkün degil, çünki o sistemniñ soñki idarecisidir.</value>
+    <comment>CannotDeactivateLastAdmin: Last admin deactivation guard.</comment>
+  </data>
+  <data name="str00032" xml:space="preserve">
+    <value>Qullanıcını silmek mümkün degil, çünki o sistemniñ soñki idarecisidir.</value>
+    <comment>CannotDeleteLastAdmin: Last admin deletion guard.</comment>
+  </data>
+  <data name="str00033" xml:space="preserve">
+    <value>Soñki faal idareciden Administrator rolüni almaq mümkün degil.</value>
+    <comment>CannotRemoveLastAdminRole: Last admin role removal guard.</comment>
+  </data>
+  <data name="str00034" xml:space="preserve">
+    <value>&apos;{0}&apos; qullanıcı ameliyatı muvafaqiyetsiz oldı: {1}</value>
+    <comment>UserOperationFailed: {0} = UserOperation, {1} = ErrorDetails</comment>
+  </data>
+  <data name="str00035" xml:space="preserve">
+    <value>&apos;{0}&apos; izni sistemde mevcüt degil.</value>
+    <comment>PermissionDoesNotExist: {0} = ClaimValue</comment>
+  </data>
+  <data name="str00036" xml:space="preserve">
+    <value>Administrator rolüniñ selâhiyetlerini deñiştirmek qatiyen yasaqtır.</value>
+    <comment>AdminRoleClaimsModificationProhibited: System Admin role claims guard.</comment>
+  </data>
+  <data name="str00037" xml:space="preserve">
+    <value>&apos;{0}&apos; sistem rolüni deñiştirmek mümkün degil.</value>
+    <comment>SystemRoleCannotBeModified: {0} = RoleName</comment>
+  </data>
+  <data name="str00038" xml:space="preserve">
+    <value>&apos;{0}&apos; sistem rolüni silmek mümkün degil.</value>
+    <comment>SystemRoleCannotBeDeleted: {0} = RoleName</comment>
+  </data>
+  <data name="str00039" xml:space="preserve">
+    <value>&apos;{0}&apos; rolüni silmek mümkün degil, çünki o {1} qullanıcığa tayin etilgen.</value>
+    <comment>RoleCannotBeDeletedAssignedUsers: {0} = RoleName, {1} = UserCount</comment>
+  </data>
+  <data name="str00040" xml:space="preserve">
+    <value>&apos;{0}&apos; ID-li cedvel şablonı sistem şablonı olğanı içün deñiştirilemez ya da silinemez.</value>
+    <comment>CannotModifySystemPreset: {0} = TemplateId</comment>
+  </data>
+  <data name="str00041" xml:space="preserve">
+    <value>Şablon alanınıñ adı boş olamaz.</value>
+    <comment>TemplateFieldNameEmpty: TemplateFieldDefinition empty name.</comment>
+  </data>
+  <data name="str00042" xml:space="preserve">
+    <value>Alan sheması eñ az bir alandan ibaret olmalı.</value>
+    <comment>FieldSchemaEmpty: Empty field schema guard.</comment>
+  </data>
+  <data name="str00043" xml:space="preserve">
+    <value>Alan shemasında tekrarlanğan kösterüv sırası (Order) qıymetleri olamaz.</value>
+    <comment>DuplicateFieldOrder: DuplicateFieldOrderException.</comment>
+  </data>
+  <data name="str00044" xml:space="preserve">
+    <value>Alan shemasınıñ kösterüv sırası qıymetleri boşluqsız ve ardıcıl olmalı.</value>
+    <comment>NonSequentialFieldOrder: NonSequentialFieldOrderException.</comment>
+  </data>
+  <data name="str00045" xml:space="preserve">
+    <value>Yañartuv soravında tekrarlanğan &apos;{0}&apos; alan ID-si bar.</value>
+    <comment>DuplicateFieldIdInUpdate: {0} = FieldId</comment>
+  </data>
+  <data name="str00046" xml:space="preserve">
+    <value>Malümat paketinde belgisiz alan(lar) bar: &apos;{0}&apos;.</value>
+    <comment>PayloadUnknownFields: {0} = JoinedFieldKeys</comment>
+  </data>
+  <data name="str00047" xml:space="preserve">
+    <value>&apos;{0}&apos; alanı mecburiydir.</value>
+    <comment>PayloadFieldRequired: {0} = FieldKey</comment>
+  </data>
+  <data name="str00048" xml:space="preserve">
+    <value>&apos;{0}&apos; alanı mecburiydir ve null olamaz.</value>
+    <comment>PayloadFieldRequiredNotNull: {0} = FieldKey</comment>
+  </data>
+  <data name="str00049" xml:space="preserve">
+    <value>&apos;{0}&apos; alanınıñ qıymet türü keçersiz. &apos;String&apos; beklendi, amma &apos;{1}&apos; alındı.</value>
+    <comment>PayloadFieldInvalidValueType: {0} = FieldKey, {1} = JsonValueKind</comment>
+  </data>
+  <data name="str00050" xml:space="preserve">
+    <value>Kösterilgen qoñşu qaydlar endi yanaşıq degil. Lütfen, saifeni yañartıp tekrar deñep baqıñız.</value>
+    <comment>NeighborsNoLongerAdjacent: CustomRecordPositionService stale neighbors.</comment>
+  </data>
+  <data name="str00051" xml:space="preserve">
+    <value>Kösterilgen öñki qayd endi cedveldeki soñki qayd degil. Lütfen, saifeni yañartıp tekrar deñep baqıñız.</value>
+    <comment>PreviousRecordNoLongerLast: CustomRecordPositionService stale tail.</comment>
+  </data>
+  <data name="str00052" xml:space="preserve">
+    <value>Kösterilgen soñraki qayd endi cedveldeki birinci qayd degil. Lütfen, saifeni yañartıp tekrar deñep baqıñız.</value>
+    <comment>NextRecordNoLongerFirst: CustomRecordPositionService stale head.</comment>
+  </data>
+  <data name="str00053" xml:space="preserve">
+    <value>Öñki qayd ID-si boş GUID olamaz.</value>
+    <comment>PreviousRecordIdEmptyGuid: Empty PreviousRecordId.</comment>
+  </data>
+  <data name="str00054" xml:space="preserve">
+    <value>Soñraki qayd ID-si boş GUID olamaz.</value>
+    <comment>NextRecordIdEmptyGuid: Empty NextRecordId.</comment>
+  </data>
+  <data name="str00055" xml:space="preserve">
+    <value>Öñki ve soñraki qayd ID-leri aynı olamaz.</value>
+    <comment>PreviousAndNextRecordIdsSame: Identical previous and next neighbor IDs.</comment>
+  </data>
+  <data name="str00056" xml:space="preserve">
+    <value>Qayd özüni qoñşu qayd olaraq kösteremez.</value>
+    <comment>RecordCannotReferenceSelfAsNeighbor: CustomRecordPositionService self-reference.</comment>
+  </data>
+  <data name="str00057" xml:space="preserve">
+    <value>&apos;{0}&apos; qullanıcısınıñ &apos;{2}&apos; leyhasında &apos;{1}&apos; izni yoq.</value>
+    <comment>ProjectPermissionDenied: {0} = UserId, {1} = ProjectClaim, {2} = ProjectId</comment>
+  </data>
+  <data name="str00058" xml:space="preserve">
+    <value>&apos;{0}&apos; ID-li qullanıcı leyhağa tayin etilemez: {1}</value>
+    <comment>CannotAssignUserToProject: {0} = UserId, {1} = Reason</comment>
+  </data>
+  <data name="str00059" xml:space="preserve">
+    <value>&apos;{0}&apos; ID-li qullanıcı vazifege tayin etilemez: {1}</value>
+    <comment>CannotAssignUserToTask: {0} = UserId, {1} = Reason</comment>
+  </data>
+  <data name="str00060" xml:space="preserve">
+    <value>Qullanıcınıñ &apos;{0}&apos; qapalı leyhasına irişimi yoq.</value>
+    <comment>NoPrivateProjectAccess: {0} = ProjectId</comment>
+  </data>
+  <data name="str00061" xml:space="preserve">
+    <value>&apos;{0}&apos; ID-li mevzu silinemez, çünki içinde daa vazifeler bar.</value>
+    <comment>CannotDeleteTopicWithTasks: {0} = TopicId</comment>
+  </data>
+  <data name="str00062" xml:space="preserve">
+    <value>Mevzu kösterüv sırası qıymetleri 0-dan başlap boşluqsız ve ardıcıl olmalı.</value>
+    <comment>NonSequentialTopicOrder: Non-sequential topic order.</comment>
+  </data>
+  <data name="str00063" xml:space="preserve">
+    <value>&apos;{0}&apos; leyhasınıñ soñki qalğan idarecisini çıqarmaq ya da derecesini tüşürmek mümkün degil.</value>
+    <comment>CannotRemoveLastProjectManager: {0} = ProjectId</comment>
+  </data>
+  <data name="str00064" xml:space="preserve">
+    <value>&apos;{0}&apos; qullanıcısınıñ faaliyetini toqtatmaq ya da onı silmek mümkün degil, çünki o {1} leyhanıñ yekâne faal idarecisidir. Devam etmeden öñ leyha idaresini başqasına ötkeriñiz.</value>
+    <comment>CannotDeactivateOrDeleteSoleProjectManager: {0} = UserId, {1} = ProjectCount</comment>
+  </data>
+  <data name="str00065" xml:space="preserve">
+    <value>Bu izahatnı tek onıñ müellifi ya da leyha idarecisi sile bilir.</value>
+    <comment>CommentDeleteForbidden: Task comment delete authorization.</comment>
+  </data>
+  <data name="str00066" xml:space="preserve">
+    <value>Bu izahatnı tek onıñ müellifi yañarta bilir.</value>
+    <comment>CommentUpdateForbidden: Task comment update authorization.</comment>
+  </data>
+  <data name="str00067" xml:space="preserve">
+    <value>Tışqı bağlantı URL-si boş olamaz.</value>
+    <comment>ExternalLinkUrlEmpty: TaskExternalLink empty URL.</comment>
+  </data>
+  <data name="str00068" xml:space="preserve">
+    <value>Vazifede {0} daneden ziyade ilâve olamaz.</value>
+    <comment>TaskAttachmentLimitExceeded: {0} = MaxAttachments</comment>
+  </data>
+  <data name="str00069" xml:space="preserve">
+    <value>Vazife ilâveleriniñ umumiy ölçüsü {0} baytdan ziyade olamaz.</value>
+    <comment>TaskTotalAttachmentSizeExceeded: {0} = MaxTotalBytes</comment>
+  </data>
+  <data name="str00070" xml:space="preserve">
+    <value>&apos;{0}&apos; faylı &apos;{1}&apos; saqlav papkasında tapılmadı.</value>
+    <comment>StorageFileNotFound: {0} = FileName, {1} = FolderName</comment>
+  </data>
+  <data name="str00071" xml:space="preserve">
+    <value>{0} baytlıq fayl saqlav kvotası aşıldı. Qullanılmağan fayllarnı siliñiz ya da idareciñizge muracaat etiñiz.</value>
+    <comment>StorageQuotaExceeded: {0} = MaxTotalBytes</comment>
+  </data>
+  <data name="str00072" xml:space="preserve">
+    <value>Fayl mündericesi desteklengen resim formatına uyğun kelmey.</value>
+    <comment>UnsupportedImageFormat: LocalFileStorageService image validation.</comment>
+  </data>
+  <data name="str00073" xml:space="preserve">
+    <value>Kösterilgen fayl identifikatorı yerli saqlanğan fayl degil, tışqı URL ya da keçersizdir.</value>
+    <comment>InvalidLocalFileIdentifier: LocalFileStorageService external URL guard.</comment>
+  </data>
+  <data name="str00074" xml:space="preserve">
+    <value>Fayl adında yol aylanıp keçüv (path traversal) ıntıluvı tespit etildi.</value>
+    <comment>PathTraversalInFileName: LocalFileStorageService file name traversal guard.</comment>
+  </data>
+  <data name="str00075" xml:space="preserve">
+    <value>Papka adında yol aylanıp keçüv (path traversal) ıntıluvı tespit etildi.</value>
+    <comment>PathTraversalInFolderName: LocalFileStorageService folder name traversal guard.</comment>
+  </data>
+  <data name="str00076" xml:space="preserve">
+    <value>Fayl aqımı boş olamaz.</value>
+    <comment>FileStreamEmpty: Empty upload stream.</comment>
+  </data>
+  <data name="str00077" xml:space="preserve">
+    <value>Asıl fayl adı mecburiydir.</value>
+    <comment>OriginalFileNameRequired: Missing original file name.</comment>
+  </data>
+  <data name="str00078" xml:space="preserve">
+    <value>Belgisiz bir hata yüz berdi.</value>
+    <comment>IdentityDefaultError: IdentityErrorDescriber.DefaultError</comment>
+  </data>
+  <data name="str00079" xml:space="preserve">
+    <value>Optimistik parallel irişim hatası: obyekt deñiştirilgen.</value>
+    <comment>IdentityConcurrencyFailure: IdentityErrorDescriber.ConcurrencyFailure</comment>
+  </data>
+  <data name="str00080" xml:space="preserve">
+    <value>Yañlış parol.</value>
+    <comment>IdentityPasswordMismatch: IdentityErrorDescriber.PasswordMismatch</comment>
+  </data>
+  <data name="str00081" xml:space="preserve">
+    <value>Keçersiz token.</value>
+    <comment>IdentityInvalidToken: IdentityErrorDescriber.InvalidToken</comment>
+  </data>
+  <data name="str00082" xml:space="preserve">
+    <value>Bu loginli qullanıcı artıq bar.</value>
+    <comment>IdentityLoginAlreadyAssociated: IdentityErrorDescriber.LoginAlreadyAssociated</comment>
+  </data>
+  <data name="str00083" xml:space="preserve">
+    <value>&apos;{0}&apos; qullanıcı adı keçersiz: tek arifler ya da raqamlardan ibaret ola bilir.</value>
+    <comment>IdentityInvalidUserName: {0} = UserName</comment>
+  </data>
+  <data name="str00084" xml:space="preserve">
+    <value>&apos;{0}&apos; e-posta adresi keçersiz.</value>
+    <comment>IdentityInvalidEmail: {0} = Email</comment>
+  </data>
+  <data name="str00085" xml:space="preserve">
+    <value>&apos;{0}&apos; qullanıcı adı artıq alınğan.</value>
+    <comment>IdentityDuplicateUserName: {0} = UserName</comment>
+  </data>
+  <data name="str00086" xml:space="preserve">
+    <value>&apos;{0}&apos; e-posta adresi artıq alınğan.</value>
+    <comment>IdentityDuplicateEmail: {0} = Email</comment>
+  </data>
+  <data name="str00087" xml:space="preserve">
+    <value>&apos;{0}&apos; rol adı keçersiz.</value>
+    <comment>IdentityInvalidRoleName: {0} = RoleName</comment>
+  </data>
+  <data name="str00088" xml:space="preserve">
+    <value>&apos;{0}&apos; rol adı artıq alınğan.</value>
+    <comment>IdentityDuplicateRoleName: {0} = RoleName</comment>
+  </data>
+  <data name="str00089" xml:space="preserve">
+    <value>Qullanıcınıñ paroli artıq tayin etilgen.</value>
+    <comment>IdentityUserAlreadyHasPassword: IdentityErrorDescriber.UserAlreadyHasPassword</comment>
+  </data>
+  <data name="str00090" xml:space="preserve">
+    <value>Bu qullanıcı içün esap bloklavı faalleştirilmegen.</value>
+    <comment>IdentityUserLockoutNotEnabled: IdentityErrorDescriber.UserLockoutNotEnabled</comment>
+  </data>
+  <data name="str00091" xml:space="preserve">
+    <value>Qullanıcı artıq &apos;{0}&apos; rolünde.</value>
+    <comment>IdentityUserAlreadyInRole: {0} = RoleName</comment>
+  </data>
+  <data name="str00092" xml:space="preserve">
+    <value>Qullanıcı &apos;{0}&apos; rolünde degil.</value>
+    <comment>IdentityUserNotInRole: {0} = RoleName</comment>
+  </data>
+  <data name="str00093" xml:space="preserve">
+    <value>Parol eñ az {0} simvoldan ibaret olmalı.</value>
+    <comment>IdentityPasswordTooShort: {0} = Length</comment>
+  </data>
+  <data name="str00094" xml:space="preserve">
+    <value>Parolde eñ az bir arif-raqam olmağan simvol olmalı.</value>
+    <comment>IdentityPasswordRequiresNonAlphanumeric: IdentityErrorDescriber.PasswordRequiresNonAlphanumeric</comment>
+  </data>
+  <data name="str00095" xml:space="preserve">
+    <value>Parolde eñ az bir raqam (&apos;0&apos;-&apos;9&apos;) olmalı.</value>
+    <comment>IdentityPasswordRequiresDigit: IdentityErrorDescriber.PasswordRequiresDigit</comment>
+  </data>
+  <data name="str00096" xml:space="preserve">
+    <value>Parolde eñ az bir kiçik latin arifi (&apos;a&apos;-&apos;z&apos;) olmalı.</value>
+    <comment>IdentityPasswordRequiresLower: IdentityErrorDescriber.PasswordRequiresLower</comment>
+  </data>
+  <data name="str00097" xml:space="preserve">
+    <value>Parolde eñ az bir büyük latin arifi (&apos;A&apos;-&apos;Z&apos;) olmalı.</value>
+    <comment>IdentityPasswordRequiresUpper: IdentityErrorDescriber.PasswordRequiresUpper</comment>
+  </data>
+  <data name="str00098" xml:space="preserve">
+    <value>Parolde eñ az {0} farqlı simvol qullanılmalı.</value>
+    <comment>IdentityPasswordRequiresUniqueChars: {0} = UniqueChars</comment>
+  </data>
+  <data name="str00099" xml:space="preserve">
+    <value>İdentifikator mecburiydir.</value>
+    <comment>ValidationIdentifierRequired: ValidationBehavior IHasEntityId.</comment>
+  </data>
+  <data name="str00100" xml:space="preserve">
+    <value>Qıymet içinde sıfır (null) simvolları olamaz.</value>
+    <comment>ValidationNullCharacterNotAllowed: Common NUL character guard.</comment>
+  </data>
+  <data name="str00101" xml:space="preserve">
+    <value>Keçersiz fayl uzantısı. İzin berilgen uzantılar: {0}.</value>
+    <comment>ValidationAllowedImageExtensions: {0} = AllowedExtensionsList</comment>
+  </data>
+  <data name="str00102" xml:space="preserve">
+    <value>Fayl aqımı null olamaz.</value>
+    <comment>ValidationFileStreamNull: Upload stream null.</comment>
+  </data>
+  <data name="str00103" xml:space="preserve">
+    <value>Saife nomeri {0} ya da ondan büyük olmalı.</value>
+    <comment>ValidationPageNumberMin: {0} = MinPageNumber</comment>
+  </data>
+  <data name="str00104" xml:space="preserve">
+    <value>Saife ölçüsü {0} ile {1} arasında olmalı.</value>
+    <comment>ValidationPageSizeRange: {0} = MinPageSize, {1} = MaxPageSize</comment>
+  </data>
+  <data name="str00105" xml:space="preserve">
+    <value>Sıralav alanı {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationOrderByMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00106" xml:space="preserve">
+    <value>Sıralav tertibi &apos;{0}&apos; ya da &apos;{1}&apos; olmalı.</value>
+    <comment>ValidationSortOrderInvalid: {0} = Ascending, {1} = Descending</comment>
+  </data>
+  <data name="str00107" xml:space="preserve">
+    <value>Qıdıruv soravı {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationSearchTermMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00108" xml:space="preserve">
+    <value>Qıdıruv soravı eñ az {0} simvoldan ibaret olmalı.</value>
+    <comment>ValidationSearchTermMinLength: {0} = MinLength</comment>
+  </data>
+  <data name="str00109" xml:space="preserve">
+    <value>OrderBy şu qıymetlerden biri olmalı: {0}.</value>
+    <comment>ValidationOrderByAllowedValues: {0} = AllowedFields</comment>
+  </data>
+  <data name="str00110" xml:space="preserve">
+    <value>Alan adı mecburiydir.</value>
+    <comment>ValidationFieldNameRequired: FieldValidationRules name required.</comment>
+  </data>
+  <data name="str00111" xml:space="preserve">
+    <value>Alan adı {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationFieldNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00112" xml:space="preserve">
+    <value>Alanlar kollektsiyası null olamaz.</value>
+    <comment>ValidationFieldCollectionNull: FieldListValidator.</comment>
+  </data>
+  <data name="str00113" xml:space="preserve">
+    <value>Alan elementi null olamaz.</value>
+    <comment>ValidationFieldItemNull: FieldListValidator.</comment>
+  </data>
+  <data name="str00114" xml:space="preserve">
+    <value>Shemada {0} daneden ziyade alan olamaz.</value>
+    <comment>ValidationSchemaMaxFields: {0} = MaxFields</comment>
+  </data>
+  <data name="str00115" xml:space="preserve">
+    <value>Alan kösterüv sırası qıymetleri shema içinde unikal olmalı.</value>
+    <comment>ValidationFieldOrdersUnique: FieldListValidator.</comment>
+  </data>
+  <data name="str00116" xml:space="preserve">
+    <value>Alan kösterüv sırası qıymetleri 0-dan başlağan üzlüksiz ardıcıllıq teşkil etmeli.</value>
+    <comment>ValidationFieldOrdersSequential: FieldListValidator.</comment>
+  </data>
+  <data name="str00117" xml:space="preserve">
+    <value>Alan ID-si berilgen taqdirde boş GUID olamaz.</value>
+    <comment>ValidationFieldIdEmptyGuid: IdentifiableFieldListValidator.</comment>
+  </data>
+  <data name="str00118" xml:space="preserve">
+    <value>Alan ID-leri shema içinde unikal olmalı.</value>
+    <comment>ValidationFieldIdsUnique: IdentifiableFieldListValidator.</comment>
+  </data>
+  <data name="str00119" xml:space="preserve">
+    <value>Eñ az bir alan mecburiydir.</value>
+    <comment>ValidationAtLeastOneFieldRequired: Table/template schema non-empty.</comment>
+  </data>
+  <data name="str00120" xml:space="preserve">
+    <value>Cedvel ID-si mecburiydir.</value>
+    <comment>ValidationTableIdRequired: CustomTable and CustomRecord validators.</comment>
+  </data>
+  <data name="str00121" xml:space="preserve">
+    <value>Cedvel adı mecburiydir.</value>
+    <comment>ValidationTableNameRequired: CustomTable name required.</comment>
+  </data>
+  <data name="str00122" xml:space="preserve">
+    <value>Cedvel adı {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationTableNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00123" xml:space="preserve">
+    <value>Tasvir {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationDescriptionMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00124" xml:space="preserve">
+    <value>Menba şablon ID-si mecburiydir.</value>
+    <comment>ValidationSourceTemplateIdRequired: CreateCustomTableFromTemplateCommandValidator.</comment>
+  </data>
+  <data name="str00125" xml:space="preserve">
+    <value>Şablon ID-si mecburiydir.</value>
+    <comment>ValidationTemplateIdRequired: UpdateTableTemplateCommandValidator.</comment>
+  </data>
+  <data name="str00126" xml:space="preserve">
+    <value>Şablon adı mecburiydir.</value>
+    <comment>ValidationTemplateNameRequired: TableTemplate name required.</comment>
+  </data>
+  <data name="str00127" xml:space="preserve">
+    <value>Şablon adı {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationTemplateNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00128" xml:space="preserve">
+    <value>Qullanıcı qaydınıñ ID-si mecburiydir.</value>
+    <comment>ValidationCustomRecordIdRequired: CustomRecord validators.</comment>
+  </data>
+  <data name="str00129" xml:space="preserve">
+    <value>Qayd malümat paketi mecburiydir.</value>
+    <comment>ValidationRecordDataPayloadRequired: CustomRecordDataValidationExtensions.</comment>
+  </data>
+  <data name="str00130" xml:space="preserve">
+    <value>Qayd malümat paketinde {0} daneden ziyade alan olamaz.</value>
+    <comment>ValidationRecordDataMaxFields: {0} = MaxFields</comment>
+  </data>
+  <data name="str00131" xml:space="preserve">
+    <value>Qayd malümatındaki satır qıymetleri {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationRecordDataMaxStringLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00132" xml:space="preserve">
+    <value>Öñki qayd ID-si qaydın özüne işaret etemez.</value>
+    <comment>ValidationPreviousRecordSelfReference: CustomRecordPlacementValidationExtensions.</comment>
+  </data>
+  <data name="str00133" xml:space="preserve">
+    <value>Soñraki qayd ID-si qaydın özüne işaret etemez.</value>
+    <comment>ValidationNextRecordSelfReference: CustomRecordPlacementValidationExtensions.</comment>
+  </data>
+  <data name="str00134" xml:space="preserve">
+    <value>Teşkilât adı mecburiydir.</value>
+    <comment>ValidationNgoNameRequired: NGO validators.</comment>
+  </data>
+  <data name="str00135" xml:space="preserve">
+    <value>Teşkilât adı {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationNgoNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00136" xml:space="preserve">
+    <value>Kiriş saifesi resminiñ ID-si mecburiydir.</value>
+    <comment>ValidationLoginPageImageIdRequired: LoginPageImage validators.</comment>
+  </data>
+  <data name="str00137" xml:space="preserve">
+    <value>Rol ID-si mecburiydir.</value>
+    <comment>ValidationRoleIdRequired: Role validators.</comment>
+  </data>
+  <data name="str00138" xml:space="preserve">
+    <value>Rol adı mecburiydir.</value>
+    <comment>ValidationRoleNameRequired: Role name required.</comment>
+  </data>
+  <data name="str00139" xml:space="preserve">
+    <value>Rol adı {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationRoleNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00140" xml:space="preserve">
+    <value>Feminitiv adı berilgende boş ya da tek boşluqlardan ibaret olamaz.</value>
+    <comment>ValidationFeminitiveNameNotBlank: Role feminitive name.</comment>
+  </data>
+  <data name="str00141" xml:space="preserve">
+    <value>Feminitiv adı {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationFeminitiveNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00142" xml:space="preserve">
+    <value>Çoqluq adı berilgende boş ya da tek boşluqlardan ibaret olamaz.</value>
+    <comment>ValidationPluralNameNotBlank: Role plural name.</comment>
+  </data>
+  <data name="str00143" xml:space="preserve">
+    <value>Çoqluq adı {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationPluralNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00144" xml:space="preserve">
+    <value>Selâhiyet beyanı (claim) qıymeti mecburiydir.</value>
+    <comment>ValidationClaimValueRequired: Role claim validators.</comment>
+  </data>
+  <data name="str00145" xml:space="preserve">
+    <value>Kösterilgen izin beyanı sistemde mevcüt degil.</value>
+    <comment>ValidationClaimDoesNotExist: Role claim validators.</comment>
+  </data>
+  <data name="str00146" xml:space="preserve">
+    <value>Qullanıcı ID-si mecburiydir.</value>
+    <comment>ValidationUserIdRequired: User/Project/Task validators.</comment>
+  </data>
+  <data name="str00147" xml:space="preserve">
+    <value>CreatedBy qullanıcı ID-si boş olmamalı.</value>
+    <comment>ValidationCreatedByUserIdNotEmpty: Optional CreatedBy filter.</comment>
+  </data>
+  <data name="str00148" xml:space="preserve">
+    <value>Ad mecburiydir.</value>
+    <comment>ValidationFirstNameRequired: User FirstName required.</comment>
+  </data>
+  <data name="str00149" xml:space="preserve">
+    <value>Ad {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationFirstNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00150" xml:space="preserve">
+    <value>Soyad mecburiydir.</value>
+    <comment>ValidationLastNameRequired: User LastName required.</comment>
+  </data>
+  <data name="str00151" xml:space="preserve">
+    <value>Soyad {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationLastNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00152" xml:space="preserve">
+    <value>Baba adı {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationPatronymicMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00153" xml:space="preserve">
+    <value>Telefon nomeri {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationPhoneNumberMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00154" xml:space="preserve">
+    <value>Memleket adı {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationCountryMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00155" xml:space="preserve">
+    <value>Acele alâqa {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationEmergencyContactMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00156" xml:space="preserve">
+    <value>Tercih etilgen til {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationPreferredLanguageMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00157" xml:space="preserve">
+    <value>Zamirler {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationPronounsMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00158" xml:space="preserve">
+    <value>Keçersiz zamir kategoriyası qıymeti.</value>
+    <comment>ValidationInvalidPronounCategory: UpdateUserProfileCommandValidator.</comment>
+  </data>
+  <data name="str00159" xml:space="preserve">
+    <value>E-posta adresi mecburiydir.</value>
+    <comment>ValidationEmailRequired: User email required.</comment>
+  </data>
+  <data name="str00160" xml:space="preserve">
+    <value>Keçerli bir e-posta adresi mecburiydir.</value>
+    <comment>ValidationEmailInvalid: User email format.</comment>
+  </data>
+  <data name="str00161" xml:space="preserve">
+    <value>E-posta adresi {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationEmailMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00162" xml:space="preserve">
+    <value>Parol mecburiydir.</value>
+    <comment>ValidationPasswordRequired: Password required.</comment>
+  </data>
+  <data name="str00163" xml:space="preserve">
+    <value>Cariy parol mecburiydir.</value>
+    <comment>ValidationCurrentPasswordRequired: UpdatePasswordCommandValidator.</comment>
+  </data>
+  <data name="str00164" xml:space="preserve">
+    <value>Parol tasdıqlaması mecburiydir.</value>
+    <comment>ValidationConfirmPasswordRequired: ConfirmPassword required.</comment>
+  </data>
+  <data name="str00165" xml:space="preserve">
+    <value>Paroller uyğun kelmey.</value>
+    <comment>ValidationPasswordsDoNotMatch: ConfirmPassword mismatch.</comment>
+  </data>
+  <data name="str00166" xml:space="preserve">
+    <value>Yañı parol cariy parolden farqlı olmalı.</value>
+    <comment>ValidationNewPasswordMustDiffer: UpdatePasswordCommandValidator.</comment>
+  </data>
+  <data name="str00167" xml:space="preserve">
+    <value>Parol eñ az {0} simvoldan ibaret olmalı.</value>
+    <comment>ValidationPasswordMinLength: {0} = MinLength</comment>
+  </data>
+  <data name="str00168" xml:space="preserve">
+    <value>Parol {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationPasswordMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00169" xml:space="preserve">
+    <value>Parolde eñ az bir raqam olmalı.</value>
+    <comment>ValidationPasswordRequireDigit: Password complexity.</comment>
+  </data>
+  <data name="str00170" xml:space="preserve">
+    <value>Parolde eñ az bir büyük arif olmalı.</value>
+    <comment>ValidationPasswordRequireUppercase: Password complexity.</comment>
+  </data>
+  <data name="str00171" xml:space="preserve">
+    <value>Parolde eñ az bir kiçik arif olmalı.</value>
+    <comment>ValidationPasswordRequireLowercase: Password complexity.</comment>
+  </data>
+  <data name="str00172" xml:space="preserve">
+    <value>Parolde eñ az bir arif-raqam olmağan simvol olmalı.</value>
+    <comment>ValidationPasswordRequireNonAlphanumeric: Password complexity.</comment>
+  </data>
+  <data name="str00173" xml:space="preserve">
+    <value>Qayd oluv tokeni mecburiydir.</value>
+    <comment>ValidationRegistrationTokenRequired: CompleteRegistrationCommandValidator.</comment>
+  </data>
+  <data name="str00174" xml:space="preserve">
+    <value>Davet tokeni mecburiydir.</value>
+    <comment>ValidationInvitationTokenRequired: ValidateInvitationTokenQueryValidator.</comment>
+  </data>
+  <data name="str00175" xml:space="preserve">
+    <value>Parol sıfırlav tokeni mecburiydir.</value>
+    <comment>ValidationPasswordResetTokenRequired: ResetPassword/ValidatePasswordResetToken validators.</comment>
+  </data>
+  <data name="str00176" xml:space="preserve">
+    <value>İrişim tokeni mecburiydir.</value>
+    <comment>ValidationAccessTokenRequired: RefreshTokensCommandValidator.</comment>
+  </data>
+  <data name="str00177" xml:space="preserve">
+    <value>Yañartuv tokeni mecburiydir.</value>
+    <comment>ValidationRefreshTokenRequired: RefreshTokens/Logout validators.</comment>
+  </data>
+  <data name="str00178" xml:space="preserve">
+    <value>Ameliyat tokeni ID-si mecburiydir.</value>
+    <comment>ValidationActionTokenIdRequired: RevokeActionTokenCommandValidator.</comment>
+  </data>
+  <data name="str00179" xml:space="preserve">
+    <value>Keçersiz ameliyat tokeni türü.</value>
+    <comment>ValidationInvalidActionTokenType: RevokeActionTokenCommandValidator.</comment>
+  </data>
+  <data name="str00180" xml:space="preserve">
+    <value>Rol ID-leri kollektsiyası null olamaz.</value>
+    <comment>ValidationRoleIdsCollectionNull: GetUserPermissionsQueryValidator.</comment>
+  </data>
+  <data name="str00181" xml:space="preserve">
+    <value>Eñ az bir rol ID-si mecburiydir.</value>
+    <comment>ValidationAtLeastOneRoleIdRequired: InviteUserCommandValidator.</comment>
+  </data>
+  <data name="str00182" xml:space="preserve">
+    <value>&apos;{0}&apos; OrderBy hasiyeti keçersiz. İzin berilgen qıymetler: {1}.</value>
+    <comment>ValidationOrderByPropertyInvalidAllowed: {0} = OrderBy, {1} = AllowedList</comment>
+  </data>
+  <data name="str00183" xml:space="preserve">
+    <value>&apos;{0}&apos; OrderBy hasiyeti keçersiz. Standart qullanıcı sıralav alanını ya da keçerli qullanıcı alan ID-sini kösteriñiz.</value>
+    <comment>ValidationUsersOrderByInvalid: {0} = OrderBy</comment>
+  </data>
+  <data name="str00184" xml:space="preserve">
+    <value>Leyha ID-si mecburiydir.</value>
+    <comment>ValidationProjectIdRequired: Project/Task validators.</comment>
+  </data>
+  <data name="str00185" xml:space="preserve">
+    <value>Vazife ID-si mecburiydir.</value>
+    <comment>ValidationTaskIdRequired: Task validators.</comment>
+  </data>
+  <data name="str00186" xml:space="preserve">
+    <value>Mevzu ID-si mecburiydir.</value>
+    <comment>ValidationTopicIdRequired: Topic/Task validators.</comment>
+  </data>
+  <data name="str00187" xml:space="preserve">
+    <value>Etiket ID-si mecburiydir.</value>
+    <comment>ValidationTagIdRequired: Tag/Task validators.</comment>
+  </data>
+  <data name="str00188" xml:space="preserve">
+    <value>İzahat ID-si mecburiydir.</value>
+    <comment>ValidationCommentIdRequired: Task comment validators.</comment>
+  </data>
+  <data name="str00189" xml:space="preserve">
+    <value>İlâve ID-si mecburiydir.</value>
+    <comment>ValidationAttachmentIdRequired: Task attachment validators.</comment>
+  </data>
+  <data name="str00190" xml:space="preserve">
+    <value>Leyha serlevhası mecburiydir.</value>
+    <comment>ValidationProjectTitleRequired: Project title required.</comment>
+  </data>
+  <data name="str00191" xml:space="preserve">
+    <value>Leyha serlevhası {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationProjectTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00192" xml:space="preserve">
+    <value>Leyha tasviri {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationProjectDescriptionMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00193" xml:space="preserve">
+    <value>Rol serlevhası {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationProjectRoleTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00194" xml:space="preserve">
+    <value>Keçersiz leyha körünüşi qıymeti.</value>
+    <comment>ValidationInvalidProjectVisibility: Project visibility enum.</comment>
+  </data>
+  <data name="str00195" xml:space="preserve">
+    <value>Keçersiz leyha izni qıymeti.</value>
+    <comment>ValidationInvalidProjectClaim: Project claim enum.</comment>
+  </data>
+  <data name="str00196" xml:space="preserve">
+    <value>Etiket serlevhası mecburiydir.</value>
+    <comment>ValidationTagTitleRequired: Tag title required.</comment>
+  </data>
+  <data name="str00197" xml:space="preserve">
+    <value>Etiket serlevhası {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationTagTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00198" xml:space="preserve">
+    <value>Mevzu serlevhası mecburiydir.</value>
+    <comment>ValidationTopicTitleRequired: Topic title required.</comment>
+  </data>
+  <data name="str00199" xml:space="preserve">
+    <value>Mevzu serlevhası {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationTopicTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00200" xml:space="preserve">
+    <value>Vazife serlevhası mecburiydir.</value>
+    <comment>ValidationTaskTitleRequired: Task title required.</comment>
+  </data>
+  <data name="str00201" xml:space="preserve">
+    <value>Vazife serlevhası {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationTaskTitleMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00202" xml:space="preserve">
+    <value>Vazife tasviri {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationTaskDescriptionMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00203" xml:space="preserve">
+    <value>Keçersiz vazife statusı.</value>
+    <comment>ValidationInvalidTaskStatus: Task status enum.</comment>
+  </data>
+  <data name="str00204" xml:space="preserve">
+    <value>Keçersiz vazife önceligi.</value>
+    <comment>ValidationInvalidTaskPriority: Task priority enum.</comment>
+  </data>
+  <data name="str00205" xml:space="preserve">
+    <value>Başlanğıç tarihi mecburiydir.</value>
+    <comment>ValidationStartDateRequired: Project/Task StartDate.</comment>
+  </data>
+  <data name="str00206" xml:space="preserve">
+    <value>Filtr kösterilgende qıymeti &apos;{0}&apos; olmalı.</value>
+    <comment>ValidationTaskFilterInvalid: {0} = MineFilterValue</comment>
+  </data>
+  <data name="str00207" xml:space="preserve">
+    <value>İzahat metni mecburiydir.</value>
+    <comment>ValidationCommentContentRequired: Task comment content required.</comment>
+  </data>
+  <data name="str00208" xml:space="preserve">
+    <value>İzahat metni {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationCommentContentMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00209" xml:space="preserve">
+    <value>Vazifede {0} daneden ziyade tışqı bağlantı olamaz.</value>
+    <comment>ValidationExternalLinksMaxCount: {0} = MaxCount</comment>
+  </data>
+  <data name="str00210" xml:space="preserve">
+    <value>Er bir tışqı bağlantınıñ keçerli bir HTTP ya da HTTPS URL-si (eñ çoq {0} simvol) ve istege bağlı serlevhası (eñ çoq {1} simvol) olmalı.</value>
+    <comment>ValidationExternalLinkInvalid: {0} = MaxUrlLength, {1} = MaxTitleLength</comment>
+  </data>
+  <data name="str00211" xml:space="preserve">
+    <value>Vazife metamalümatında {0} daneden ziyade hasiyet olamaz.</value>
+    <comment>ValidationMetadataMaxProperties: {0} = MaxProperties</comment>
+  </data>
+  <data name="str00212" xml:space="preserve">
+    <value>Vazife metamalümatı anahtarları boş olmamalı (eñ çoq {0} simvol) ve iç-içe derinligi {1} dereceden ziyade olmamalı.</value>
+    <comment>ValidationMetadataInvalidStructure: {0} = MaxKeyLength, {1} = MaxDepth</comment>
+  </data>
+  <data name="str00213" xml:space="preserve">
+    <value>Vazife metamalümatınıñ serializatsiya etilgen ölçüsü {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationMetadataMaxSerializedChars: {0} = MaxChars</comment>
+  </data>
+  <data name="str00214" xml:space="preserve">
+    <value>Fayl adı mecburiydir.</value>
+    <comment>ValidationAttachmentFileNameRequired: Task attachment file name.</comment>
+  </data>
+  <data name="str00215" xml:space="preserve">
+    <value>Fayl adı {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationAttachmentFileNameMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00216" xml:space="preserve">
+    <value>Münderice türü (Content-Type) {0} simvoldan ziyade olmamalı.</value>
+    <comment>ValidationAttachmentContentTypeMaxLength: {0} = MaxLength</comment>
+  </data>
+  <data name="str00217" xml:space="preserve">
+    <value>Desteklenmegen ya da yasaqlanğan fayl uzantısı.</value>
+    <comment>ValidationUnsupportedAttachmentExtension: Task attachment extension.</comment>
+  </data>
+  <data name="str00218" xml:space="preserve">
+    <value>Faylnıñ münderice türü yüklengen fayl uzantısı içün izin berilgen MIME türlerine uyğun kelmey.</value>
+    <comment>ValidationAttachmentContentTypeMismatch: Task attachment MIME mismatch.</comment>
+  </data>
+  <data name="str00219" xml:space="preserve">
+    <value>Yüklengen fayl boş olamaz.</value>
+    <comment>ValidationAttachmentFileEmpty: Task attachment size &gt; 0.</comment>
+  </data>
+  <data name="str00220" xml:space="preserve">
+    <value>Fayl ölçüsü {0} baytdan ziyade olmamalı.</value>
+    <comment>ValidationAttachmentFileSizeMaxBytes: {0} = MaxBytes</comment>
+  </data>
+  <data name="str00221" xml:space="preserve">
+    <value>Qullanıcınıñ leyhalarnı körmege aqqı yoq.</value>
+    <comment>UserLacksProjectAccess: Target assignee lacks AccessRight.ViewProject.</comment>
+  </data>
+  <data name="str00222" xml:space="preserve">
+    <value>Qullanıcınıñ vazifelerni körmege aqqı yoq.</value>
+    <comment>UserLacksTaskAccess: Target assignee lacks AccessRight.ViewTask.</comment>
+  </data>
+  <data name="str00223" xml:space="preserve">
+    <value>Alan adları shema içinde unikal olmalı.</value>
+    <comment>ValidationFieldNamesUnique: Case-insensitive trimmed duplicate field names.</comment>
+  </data>
+  <data name="str00224" xml:space="preserve">
+    <value>Sıralav alanı '{0}' yañlıştır.</value>
+    <comment>ValidationOrderByPropertyInvalid: {0} = OrderBy</comment>
+  </data>
+</root>

@@ -143,9 +143,13 @@ public class UserCustomFieldQueryExtensionsTests
 
         // Assert: shares a single @pattern parameter across multiple JSONB keys and omits caller ID filter
         sql.ShouldContain("jsonb_extract_path_text");
+        sql.ShouldContain("f_city");
+        sql.ShouldContain("f_salary");
         sql.ShouldContain("ILIKE");
         sql.ShouldContain("@pattern");
-        sql.ShouldNotContain("@pattern7");
+        sql.ShouldNotContain("@pattern0");
+        sql.ShouldNotContain("@pattern1");
+        sql.Split("@pattern").Length.ShouldBeGreaterThanOrEqualTo(3);
         sql.ShouldNotContain("@callerId");
     }
 
@@ -204,7 +208,7 @@ public class UserCustomFieldQueryExtensionsTests
             && idx.Properties.Select(p => p.Name).SequenceEqual([nameof(CustomRecord.CustomTableId), nameof(CustomRecord.Position)]))
             .ShouldBeTrue();
 
-        searchVectorProp.GetComputedColumnSql().ShouldBe("jsonb_to_tsvector('simple', \"Data\", '[\"string\"]')");
+        searchVectorProp.GetComputedColumnSql().ShouldBe("jsonb_to_tsvector('simple', crm_plain_text_values(\"Data\"), '[\"string\"]')");
 
         customRecordEntity.FindProperty(nameof(CustomRecord.Data))!
             .GetDefaultValueSql()

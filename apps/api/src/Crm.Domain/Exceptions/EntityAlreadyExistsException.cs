@@ -1,4 +1,5 @@
 using Crm.Domain.Enums;
+using Crm.Domain.Resources;
 
 namespace Crm.Domain.Exceptions;
 
@@ -10,6 +11,6 @@ namespace Crm.Domain.Exceptions;
 public sealed class EntityAlreadyExistsException(string entityType, object? key = null)
     : ConflictException(
         key is null
-            ? $"Entity '{entityType}' already exists."
-            : $"Entity '{entityType}' with key '{key}' already exists.",
+            ? LocalizedMessage.Create(ErrorCodes.EntityAlreadyExists, entityType)
+            : LocalizedMessage.Create(ErrorCodes.EntityAlreadyExistsByKey, entityType, key),
         ConflictKind.UniqueViolation);
