@@ -17,7 +17,7 @@
 	}
 }
 
-# The API on port 5065 of the same domain as well: web clients up to v1.1 looked for it only
+# The API on port 5065 of the same domain as well: web clients up to v1.0 looked for it only
 # there, and the accounts they saved in browsers still connect to this address.
 {$CRM_DOMAIN}:5065 {
 	reverse_proxy api:8080
