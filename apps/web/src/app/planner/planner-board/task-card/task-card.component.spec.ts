@@ -47,9 +47,20 @@ describe('TaskCardComponent', () => {
     expect(text('.task-status')).toBe(uk.planner.taskStatus['2']);
     expect(element.querySelector('.task-status')!.getAttribute('data-status')).toBe('2');
     expect(text('.task-priority')).toBe(uk.planner.taskPriorityLabel['3']);
-    expect(text('.task-card__comments')).toBe(uk.planner.task.unreadComments.replace('{{count}}', '2'));
+    expect(text('.task-card__comments')).toBe(uk.planner.task.unreadComments.few.replace('{{count}}', '2'));
     expect(element.querySelector('.task-card__comments')!.classList).toContain('task-card__comments--unread');
     expect(element.querySelectorAll('app-task-assignees app-avatar')).toHaveLength(2);
+  });
+
+  it.each([
+    [1, '1 новий коментар'],
+    [2, '2 нові коментарі'],
+    [5, '5 нових коментарів'],
+    [11, '11 нових коментарів'],
+    [21, '21 новий коментар'],
+  ])('declines the new comments by their number: %i', (count, expected) => {
+    const { text } = render({ ...task, unreadComments: count });
+    expect(text('.task-card__comments')).toBe(expected);
   });
 
   it('says «Comments» without new ones, and «from» without the end', () => {

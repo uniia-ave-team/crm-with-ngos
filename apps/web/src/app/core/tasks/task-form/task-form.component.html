@@ -61,6 +61,21 @@
     </div>
   </div>
 
+  @if (topicChoice(); as choice) {
+    <!-- «Колонка» (лише «Редагувати»): вибір іншої переносить завдання в неї. -->
+    <div class="settings-field">
+      <label class="settings-field__label" for="task-topic">{{ 'planner.tasks.edit.topic' | translate }}</label>
+      <span class="settings-select-wrap">
+        <select id="task-topic" class="settings-select" tabindex="0" (change)="onTopic($event)">
+          @for (option of choice.topics; track option.id) {
+            <option [value]="option.id" [selected]="option.id === choice.selected">{{ option.title }}</option>
+          }
+        </select>
+        <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+      </span>
+    </div>
+  }
+
   <div class="settings-field">
     <label class="settings-field__label" for="task-assignees">{{ 'planner.tasks.add.assignees' | translate }}</label>
     <app-colleague-search

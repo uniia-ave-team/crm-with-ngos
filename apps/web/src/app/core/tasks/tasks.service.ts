@@ -40,6 +40,8 @@ export interface NewTask {
   readonly tags: readonly string[];
   readonly startDate: string;
   readonly endDate: string | null;
+  /** Колонка, куди перенести завдання (лише зміна завдання); без неї — лишається у своїй. */
+  readonly topicId?: string;
 }
 
 /** Що запитати в списку завдань: лише свої, сортування (`OrderBy` — поле DTO, `null` — порядок сервера) і пошук. */
@@ -174,13 +176,14 @@ export class TasksService {
   /**
    * `PUT /api/v1/projects/{id}/tasks/{taskId}` (право `UpdateTask` і «Редагування» в проєкті): назва,
    * опис, стан, пріоритет, виконавці, теги (`tagIds`: сервер лишає в завданні рівно їх — нові
-   * додає, зайві прибирає) й дати (як у `create`), колонка та сама. Посилання й метадані — `null`:
+   * додає, зайві прибирає), дати (як у `create`) й колонка (`changes.topicId` — завдання переходить у
+   * неї; без неї — та сама). Посилання й метадані — `null`:
    * сервер їх тоді не чіпає (форма їх ще не має). Завдання, проєкту, колонки чи
    * колеги вже нема — `gone` (404); виконавця, якого сервер не приймає, — `invalid` (400).
    */
   async update(projectId: string, task: ProjectTask, changes: NewTask, tagIds: readonly string[]): Promise<'done' | RequestFailure | Gone> {
     const body = {
-      topicId: task.topicId,
+      topicId: changes.topicId ?? task.topicId,
       title: changes.title,
       description: changes.description,
       status: changes.status,

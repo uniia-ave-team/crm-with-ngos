@@ -25,7 +25,9 @@ const sameTask = (a: NewTask, b: NewTask) => JSON.stringify(a) === JSON.stringif
  * - «+» у заголовку колонки (`create`) — «Нове завдання в «колонка»», порожня форма, «Створити» —
  *   `TasksService.create` у цій колонці;
  * - «Редагувати» з меню картки (`edit`) — «Редагувати завдання», форма з даними завдання, «Зберегти»
- *   — `TasksService.update` (нічого не змінили — вікно просто закривається). Лише з
+ *   — `TasksService.update` (нічого не змінили — вікно просто закривається). У формі є «Колонка»
+ *   (колонки проєкту — `ProjectsService.topics`): інша колонка переносить завдання в неї; колонки
+ *   не завантажилися — поля нема, завдання лишається у своїй. Лише з
  *   `TaskAccessService.canEdit` (право `UpdateTask` і не переглядач): без нього вікно не відкривається,
  *   а «Зберегти» нічого не надсилає.
  * Виконавців шукаємо серед усіх колег (з правом бачити колег), але в приватному проєкті (чи без
@@ -52,6 +54,8 @@ export class TaskDialogComponent {
   protected readonly colleagues = signal<ColleagueSource>(null);
   /** Теги проєкту (назви) — підказки поля тегів. */
   protected readonly tagSuggestions = signal<readonly string[]>([]);
+  /** Колонки проєкту для поля «Колонка» (лише «Редагувати»). */
+  protected readonly topics = signal<readonly ProjectTopic[]>([]);
   /** Нові теги — з правом `UpdateProject`. */
   protected readonly allowNewTags = computed(() => this.currentUser.permissions().includes(PERMISSIONS.updateProject));
   /** Запит іде. */
@@ -97,6 +101,18 @@ export class TaskDialogComponent {
       void this.loadMembers(target);
     }
     void this.loadTags(target);
+    void this.loadTopics(target);
+  }
+
+  private async loadTopics(target: TaskDialog): Promise<void> {
+    this.topics.set([]);
+    if (target.mode !== 'edit') {
+      return;
+    }
+    const topics = await this.projects.topics(target.projectId);
+    if (this.dialog() === target && typeof topics !== 'string') {
+      this.topics.set(topics);
+    }
   }
 
   private async loadTags(target: TaskDialog): Promise<void> {
@@ -167,6 +183,7 @@ function toInitial(task: ProjectTask): TaskFormInitial {
     endDate: task.endDate,
     assignees: task.assignees.map((assignee) => ({ ...assignee, isActive: true })),
     tags: task.tags.map((tag) => tag.title),
+    topicId: task.topicId,
   };
 }
 
@@ -181,5 +198,6 @@ function toNewTask(task: ProjectTask): NewTask {
     tags: task.tags.map((tag) => tag.title),
     startDate: task.startDate,
     endDate: task.endDate,
+    topicId: task.topicId,
   };
 }

@@ -65,7 +65,7 @@
       class="my-tasks__comments"
       [class.my-tasks__comments--unread]="task.unreadComments"
       role="img"
-      [attr.aria-label]="task.unreadComments ? ('planner.task.unreadComments' | translate: { count: task.unreadComments }) : ('planner.task.comments' | translate)"
+      [attr.aria-label]="task.unreadComments ? ('planner.task.unreadComments' | pluralKey: task.unreadComments | translate: { count: task.unreadComments }) : ('planner.task.comments' | translate)"
     >
       <ion-icon name="chatbubble-outline" aria-hidden="true"></ion-icon>
     </span>

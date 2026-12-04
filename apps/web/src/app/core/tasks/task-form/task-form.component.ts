@@ -17,7 +17,13 @@ import {
   TaskStatus,
 } from '../tasks.service';
 
-/** Дані, з якими форма відкривається (вікно «Редагувати»): завдання й виконавці з іменами. */
+/** Колонка у виборі «Колонка»: `id` і назва. */
+export interface TaskFormTopic {
+  readonly id: string;
+  readonly title: string;
+}
+
+/** Дані, з якими форма відкривається (вікно «Редагувати»): завдання (з його колонкою `topicId`) й виконавці з іменами. */
 export type TaskFormInitial = Omit<NewTask, 'assigneeIds'> & { readonly assignees: readonly Colleague[] };
 
 /**
@@ -29,7 +35,9 @@ export type TaskFormInitial = Omit<NewTask, 'assigneeIds'> & { readonly assignee
  * наявні теги проєкту `tagSuggestions`; без `allowNewTags` — лише з них) і дати (`app-date-range`: початок
  * обовʼязковий, спершу — сьогодні). Помилки полів — після першої спроби; без них форма віддає
  * значення (`submitted`). У вікні «Редагувати» поля заповнені даними завдання (`initial`), а кнопка —
- * «Зберегти» (`submitLabelKey`).
+ * «Зберегти» (`submitLabelKey`); там само під статусом і пріоритетом є «Колонка» — колонки дошки
+ * (`topics`), обрана — колонка завдання (`initial.topicId`): інша переносить завдання в неї. Поля
+ * нема, поки колонок менше двох чи серед них нема колонки завдання (тоді вона лишається та сама).
  */
 @Component({
   selector: 'app-task-form',
@@ -44,6 +52,8 @@ export class TaskFormComponent {
   readonly colleagues = input<ColleagueSource>(null);
   /** Дані, з якими форма відкривається (`null` — нове завдання). */
   readonly initial = input<TaskFormInitial | null>(null);
+  /** Колонки дошки для поля «Колонка» (лише «Редагувати»; порожньо — поля нема). */
+  readonly topics = input<readonly TaskFormTopic[]>([]);
   /** Ключ підпису кнопки. */
   readonly submitLabelKey = input('planner.tasks.add.submit');
   /** Наявні теги проєкту (назви) — підказки поля тегів. */
@@ -76,6 +86,14 @@ export class TaskFormComponent {
   protected readonly tags = linkedSignal<readonly string[]>(() => this.initial()?.tags ?? []);
   protected readonly startDate = linkedSignal(() => this.initial()?.startDate ?? today());
   protected readonly endDate = linkedSignal(() => this.initial()?.endDate ?? '');
+  /** Колонка завдання (`null` — нове завдання: колонку задає вікно). */
+  protected readonly topicId = linkedSignal(() => this.initial()?.topicId ?? null);
+  /** Поле «Колонка»: колонки й обрана; `null` — поля нема (обирати нема з чого чи колонка завдання невідома). */
+  protected readonly topicChoice = computed(() => {
+    const selected = this.topicId();
+    const topics = this.topics();
+    return selected !== null && topics.length > 1 && topics.some((topic) => topic.id === selected) ? { topics, selected } : null;
+  });
   protected readonly submittedOnce = signal(false);
   /** Мінімальна висота форми, поки відкритий список колег (`null` — без обмеження). */
   protected readonly overlayHeight = signal<number | null>(null);
@@ -95,6 +113,10 @@ export class TaskFormComponent {
 
   protected onPriority(event: Event): void {
     this.priority.set(Number((event.target as HTMLSelectElement).value) as TaskPriority);
+  }
+
+  protected onTopic(event: Event): void {
+    this.topicId.set((event.target as HTMLSelectElement).value);
   }
 
   /** Де закінчується список під полем (від верху поля: колеги чи підказки тегів) — форма має сягати щонайменше туди. */
@@ -117,6 +139,7 @@ export class TaskFormComponent {
     if (this.busy() || this.titleError() || !isDateRangeValid(this.startDate(), this.endDate())) {
       return;
     }
+    const topicId = this.topicId();
     this.submitted.emit({
       title: this.title().trim(),
       description: this.description().trim() || null,
@@ -126,6 +149,7 @@ export class TaskFormComponent {
       tags: this.tags(),
       startDate: this.startDate(),
       endDate: this.endDate() || null,
+      ...(topicId === null ? {} : { topicId }),
     });
   }
 }

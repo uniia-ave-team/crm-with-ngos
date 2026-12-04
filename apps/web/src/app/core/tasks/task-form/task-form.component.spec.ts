@@ -98,4 +98,68 @@ describe('TaskFormComponent', () => {
       { title: 'Афіша', description: 'Макет', status: 2, priority: 3, assigneeIds: ['u1'], tags: ['Дизайн'], startDate: '2026-12-01', endDate: '2026-12-05' },
     ]);
   });
+
+  describe('the column («Edit» only)', () => {
+    const initial = {
+      title: 'Афіша',
+      description: null,
+      status: 0,
+      priority: 1,
+      startDate: '2026-12-01',
+      endDate: null,
+      assignees: [],
+      tags: [],
+      topicId: 't2',
+    };
+    const topics = [
+      { id: 't1', title: 'Заплановано' },
+      { id: 't2', title: 'Розробка' },
+      { id: 't3', title: 'Готово' },
+    ];
+
+    function edit(columns: readonly { id: string; title: string }[] = topics) {
+      const rendered = render();
+      rendered.fixture.componentRef.setInput('initial', initial);
+      rendered.fixture.componentRef.setInput('topics', columns);
+      rendered.fixture.detectChanges();
+      return rendered;
+    }
+
+    it('lists the columns of the board with the column of the task chosen, under the label of the language file', () => {
+      const { element, field } = edit();
+      const select = field<HTMLSelectElement>('#task-topic');
+      expect(element.querySelector('label[for="task-topic"]')?.textContent?.trim()).toBe(uk.planner.tasks.edit.topic);
+      expect(Array.from(select.options).map((option) => [option.value, option.textContent?.trim()])).toEqual(topics.map((topic) => [topic.id, topic.title]));
+      expect(select.value).toBe('t2');
+    });
+
+    it('gives the chosen column with the task: another one moves it, the same one keeps it', () => {
+      const { set, submit, submitted } = edit();
+      submit();
+      set('#task-topic', 't3', 'change');
+      submit();
+      expect(submitted.map((task) => task.topicId)).toEqual(['t2', 't3']);
+    });
+
+    it('has no field for a new task: its column is the one it is created in', () => {
+      const { fixture, element, set, submit, submitted } = render();
+      fixture.componentRef.setInput('topics', topics);
+      fixture.detectChanges();
+      expect(element.querySelector('#task-topic')).toBeNull();
+      set('#task-title', 'Афіша');
+      submit();
+      expect(submitted).toHaveLength(1);
+      expect(submitted[0]).not.toHaveProperty('topicId');
+    });
+
+    it('has no field while there is nothing to choose from (the columns are not loaded, a single one, or without the column of the task), and keeps the column', () => {
+      for (const columns of [[], [topics[1]], [topics[0], topics[2]]]) {
+        const { element, submit, submitted } = edit(columns);
+        expect(element.querySelector('#task-topic')).toBeNull();
+        submit();
+        expect(submitted.map((task) => task.topicId)).toEqual(['t2']);
+        TestBed.resetTestingModule();
+      }
+    });
+  });
 });

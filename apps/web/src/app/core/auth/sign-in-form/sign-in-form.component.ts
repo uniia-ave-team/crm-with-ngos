@@ -31,7 +31,7 @@ interface AddressError {
 export type AfterSignIn = () => Promise<void>;
 
 /**
- * Форма входу: пошта, пароль, «Ввійти» й «Забули пароль?» (поки без дії), а якщо
+ * Форма входу: пошта, пароль, «Ввійти» й «Забули пароль?», а якщо
  * `withServer` — ще й поле адреси сервера перед ними. Одна на сторінку входу (`/login`,
  * сервер уже визначено раніше, тож поля адреси нема), сторінку повторного входу
  * (`/relogin`) і вікно входу в акаунт із меню акаунтів (обидва з полем адреси).
@@ -54,6 +54,9 @@ export type AfterSignIn = () => Promise<void>;
  *   того, хто показує форму (наприклад, після входу не вдалося отримати стан системи); вона
  *   живе в нього, бо форма могла за цей час зникнути й зʼявитись знову. `attempt` сповіщає про
  *   нову спробу входу, щоб її прибрати.
+ * - **«Забули пароль?».** Сервер не дає скинути пароль самому: посилання для скидання створює
+ *   адміністратор організації (вкладка «Колеги», «Скинути пароль»; право `CanResetPassword`). Тож
+ *   кнопка лише показує під формою (і ховає повторним кліком) пораду звернутися до нього.
  */
 @Component({
   selector: 'app-sign-in-form',
@@ -97,6 +100,8 @@ export class SignInFormComponent {
   /** Помилка над формою: своя (відповідь сервера на вхід) або передана ззовні. */
   protected readonly shownError = computed(() => this.banner() ?? this.error());
   private readonly submitted = signal(false);
+  /** Чи показано пораду «Забули пароль?» під формою. */
+  protected readonly forgotShown = signal(false);
 
   private readonly serverState = signal<ServerState>('checking');
   /** Origin сервера з поля адреси, якщо її вдалося розібрати. */
@@ -141,6 +146,11 @@ export class SignInFormComponent {
 
   protected onFieldChange(field: { set(value: string): void }, value: string | number | null | undefined): void {
     field.set(value == null ? '' : String(value));
+  }
+
+  /** «Забули пароль?»: показує чи ховає пораду звернутися до адміністратора. */
+  protected toggleForgot(): void {
+    this.forgotShown.update((shown) => !shown);
   }
 
   private scheduleCheck(address: string): void {

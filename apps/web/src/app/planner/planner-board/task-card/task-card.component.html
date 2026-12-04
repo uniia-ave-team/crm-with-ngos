@@ -33,7 +33,7 @@
     <span class="task-card__comments" [class.task-card__comments--unread]="current.unreadComments">
       <span class="task-card__comments-icon"><ion-icon name="chatbubble-outline" aria-hidden="true"></ion-icon></span>
       @if (current.unreadComments) {
-        {{ 'planner.task.unreadComments' | translate: { count: current.unreadComments } }}
+        {{ 'planner.task.unreadComments' | pluralKey: current.unreadComments | translate: { count: current.unreadComments } }}
       } @else {
         {{ 'planner.task.comments' | translate }}
       }

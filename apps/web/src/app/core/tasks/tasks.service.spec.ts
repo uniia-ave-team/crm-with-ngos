@@ -199,4 +199,16 @@ describe('TasksService', () => {
     http.expectOne((candidate) => candidate.method === 'PUT').flush(null, { status: 404, statusText: 'Not Found' });
     expect(await gone).toBe('gone');
   });
+
+  it('moves a task into the column given with the changes', async () => {
+    const service = TestBed.inject(TasksService);
+    const http = TestBed.inject(HttpTestingController);
+    const existing = { id: 'k1', topicId: 't1', title: 'Афіша', description: null, status: 0, priority: 1, startDate: '2026-12-01', endDate: null, assignees: [], tags: [], unreadComments: 0 } as const;
+    const moving = service.update('p1', existing, { ...task, topicId: 't2' }, ['g1']);
+    const put = http.expectOne((candidate) => candidate.method === 'PUT' && candidate.url.endsWith('/api/v1/projects/p1/tasks/k1'));
+    expect(put.request.body).toEqual(expect.objectContaining({ topicId: 't2', title: 'Афіша' }));
+    put.flush(null, { status: 204, statusText: 'No Content' });
+    expect(await moving).toBe('done');
+    expect(service.version()).toBe(1);
+  });
 });

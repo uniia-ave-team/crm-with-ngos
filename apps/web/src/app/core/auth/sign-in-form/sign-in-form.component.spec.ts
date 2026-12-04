@@ -142,6 +142,29 @@ describe('SignInFormComponent', () => {
       expect(element(fixture).querySelector('.sign-in-form__forgot')!.textContent!.trim()).toBe(uk.login.form.forgot);
     });
 
+    it('«Forgot the password?» shows the advice to ask the administrator for a reset link, and hides it by the second click', () => {
+      const fixture = open();
+      const forgot = element(fixture).querySelector<HTMLButtonElement>('.sign-in-form__forgot')!;
+      const hint = () => element(fixture).querySelector('.sign-in-form__forgot-hint')?.textContent?.trim() ?? null;
+      const region = element(fixture).querySelector('[role="status"]')!;
+      expect(hint()).toBeNull();
+      expect(forgot.getAttribute('aria-expanded')).toBe('false');
+      expect(forgot.getAttribute('aria-controls')).toBe(region.id);
+
+      forgot.click();
+      fixture.detectChanges();
+      expect(hint()).toBe(uk.login.form.forgotHint);
+      expect(region.contains(element(fixture).querySelector('.sign-in-form__forgot-hint'))).toBe(true);
+      expect(forgot.getAttribute('aria-expanded')).toBe('true');
+      // Порада нічого не надсилає: скидання пароля без входу сервер не має.
+      http.expectNone(() => true);
+
+      forgot.click();
+      fixture.detectChanges();
+      expect(hint()).toBeNull();
+      expect(forgot.getAttribute('aria-expanded')).toBe('false');
+    });
+
     it('has no field of the server address unless it is asked for', async () => {
       expect(element(open()).querySelector('.sign-in-form__address')).toBeNull();
       const fixture = await withHealthyServer();

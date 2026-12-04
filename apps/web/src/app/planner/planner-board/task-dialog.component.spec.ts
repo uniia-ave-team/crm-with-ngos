@@ -16,6 +16,7 @@ import { TaskDialogComponent } from './task-dialog.component';
 
 describe('TaskDialogComponent', () => {
   const topic = { id: 't1', title: 'Розробка', order: 0 };
+  const columns = [topic, { id: 't2', title: 'Готово', order: 1 }];
   const member: ProjectMember = {
     userId: 'u1',
     firstName: 'Імʼя',
@@ -42,7 +43,7 @@ describe('TaskDialogComponent', () => {
     tags: [], unreadComments: 0,
   };
 
-  async function open(visibility: 0 | 1 | 2, permissions = ['Permissions.ViewUser'], edit = false) {
+  async function open(visibility: 0 | 1 | 2, permissions = ['Permissions.ViewUser'], edit = false, loadedTopics: typeof columns | 'unreachable' = columns) {
     TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       providers: [provideIonicAngular(), provideTranslateService({ lang: 'uk', fallbackLang: 'uk' })],
@@ -55,6 +56,7 @@ describe('TaskDialogComponent', () => {
     const members = vi.spyOn(projects, 'members').mockResolvedValue([member]);
     vi.spyOn(projects, 'tags').mockResolvedValue([{ id: 'g1', title: 'Дизайн' }]);
     const tagIds = vi.spyOn(projects, 'tagIds').mockResolvedValue(['g1']);
+    const topics = vi.spyOn(projects, 'topics').mockResolvedValue(loadedTopics);
     const create = vi.spyOn(TestBed.inject(TasksService), 'create').mockResolvedValue({ id: 'task-1' });
     const update = vi.spyOn(TestBed.inject(TasksService), 'update').mockResolvedValue('done');
     const fixture = TestBed.createComponent(TaskDialogComponent);
@@ -75,7 +77,7 @@ describe('TaskDialogComponent', () => {
         },
         { timeout: 3000 },
       );
-    return { fixture, members, create, update, closeModal, child, tagIds };
+    return { fixture, members, create, update, closeModal, child, tagIds, topics };
   }
 
   // Вікно, що ще відкривається, не прибирати: Ionic доробить відкриття вже без нього.
@@ -131,15 +133,38 @@ describe('TaskDialogComponent', () => {
       endDate: null,
       assignees: [expect.objectContaining({ id: 'u1', isActive: true })],
       tags: [],
+      topicId: 't1',
     });
-    form.submitted.emit({ ...task, assigneeIds: ['u1'] });
+    form.submitted.emit({ ...task, assigneeIds: ['u1'], topicId: 't1' });
     expect(update).not.toHaveBeenCalled();
     expect(closeModal).toHaveBeenCalled();
     closeModal.mockClear();
-    const changed = { ...task, title: 'Звіт', assigneeIds: ['u1'] };
+    const changed = { ...task, title: 'Звіт', assigneeIds: ['u1'], topicId: 't1' };
     form.submitted.emit(changed);
     await vi.waitFor(() => expect(closeModal).toHaveBeenCalled());
     expect(update).toHaveBeenCalledWith('p1', existing, changed, ['g1']);
+  });
+
+  it('«Edit» offers the columns of the project, and another column alone is a change to send: the task moves into it', async () => {
+    const { topics, update, closeModal, child } = await open(2, ['Permissions.ViewUser', 'Permissions.UpdateTask'], true);
+    const form = await child(TaskFormComponent);
+    await vi.waitFor(() => expect(form.topics()).toEqual(columns));
+    expect(topics).toHaveBeenCalledWith('p1');
+    const moved = { ...task, assigneeIds: ['u1'], topicId: 't2' };
+    form.submitted.emit(moved);
+    await vi.waitFor(() => expect(closeModal).toHaveBeenCalled());
+    expect(update).toHaveBeenCalledWith('p1', existing, moved, ['g1']);
+  });
+
+  it('offers no columns for a new task, nor when they could not be loaded', async () => {
+    const created = await open(2);
+    expect((await created.child(TaskFormComponent)).topics()).toEqual([]);
+    expect(created.topics).not.toHaveBeenCalled();
+    TestBed.resetTestingModule();
+    const failed = await open(2, ['Permissions.ViewUser', 'Permissions.UpdateTask'], true, 'unreachable');
+    const form = await failed.child(TaskFormComponent);
+    await vi.waitFor(() => expect(failed.topics).toHaveBeenCalledWith('p1'));
+    expect(form.topics()).toEqual([]);
   });
 
   it('opens no «Edit» without the right or for a viewer of the project', async () => {
