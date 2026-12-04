@@ -14,8 +14,8 @@ using NpgsqlTypes;
 namespace Crm.Infrastructure.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261204101721_IndexPlainTextInCustomRecordSearchVector")]
-    partial class IndexPlainTextInCustomRecordSearchVector
+    [Migration("20261204111913_AddPlainTextSortingAndSearch")]
+    partial class AddPlainTextSortingAndSearch
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
