@@ -3,7 +3,6 @@ import { IonIcon, IonInfiniteScroll, IonInfiniteScrollContent } from '@ionic/ang
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { PERMISSIONS } from '../../core/auth/permissions';
-import { PluralKeyPipe } from '../../core/i18n/plural-key.pipe';
 import { RequestFailure } from '../../core/http/request-failure';
 import { TaskAccessService } from '../../core/tasks/task-access.service';
 import { ProjectTask, TasksService } from '../../core/tasks/tasks.service';
@@ -58,7 +57,6 @@ type MyTasksState =
     IonIcon,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
-    PluralKeyPipe,
     SortBarComponent,
     TaskAssigneesComponent,
     TaskCardComponent,

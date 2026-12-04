@@ -2,7 +2,6 @@ import { Component, computed, input, output } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { PluralKeyPipe } from '../../../core/i18n/plural-key.pipe';
 import { ProjectTask } from '../../../core/tasks/tasks.service';
 import { TaskAssigneesComponent } from '../../task-assignees/task-assignees.component';
 import { TaskStatusComponent } from '../../task-status/task-status.component';
@@ -16,7 +15,7 @@ export function formatDay(day: string): string {
 /**
  * Картка завдання на дошці: назва, дати («20.03.2026 - 25.03.2026»; без кінця — «з 20.03.2026»),
  * тег стану (`app-task-status`: з `canEdit` — підвищення кліком) й пріоритет (кольори — за станом і пріоритетом, свої для світлої й темної теми), унизу —
- * коментарі («1 новий коментар», «2 нові коментарі», «5 нових коментарів» — `pluralKey` — з червоним кружком на іконці; нових нема — просто «Коментарі»)
+ * коментарі («N нових коментарів» з червоним кружком на іконці; нових нема — просто «Коментарі»)
  * і виконавці (`app-task-assignees`). Клік по картці (чи Enter / пробіл на ній) — `open`. Наведення
  * (чи фокус) показує в правому верхньому куті три крапки — `menu` (меню дій із завданням); назва під
  * ними обрізається, а висота картки не змінюється.
@@ -25,7 +24,7 @@ export function formatDay(day: string): string {
   selector: 'app-task-card',
   templateUrl: './task-card.component.html',
   styleUrls: ['../../task-labels.scss', './task-card.component.scss'],
-  imports: [IonIcon, PluralKeyPipe, TaskAssigneesComponent, TaskStatusComponent, TranslatePipe],
+  imports: [IonIcon, TaskAssigneesComponent, TaskStatusComponent, TranslatePipe],
 })
 export class TaskCardComponent {
   readonly task = input.required<ProjectTask>();

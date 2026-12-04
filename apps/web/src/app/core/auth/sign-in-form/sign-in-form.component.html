@@ -67,21 +67,6 @@
     >
       {{ (saving() ? 'login.form.saving' : 'login.form.submit') | translate }}
     </ion-button>
-    <button
-      tabindex="0"
-      class="auth-link sign-in-form__forgot"
-      type="button"
-      [attr.aria-expanded]="forgotShown()"
-      [attr.aria-controls]="idPrefix + '-forgot-hint'"
-      (click)="toggleForgot()"
-    >
-      {{ 'login.form.forgot' | translate }}
-    </button>
-  </div>
-  <!-- Самому скинути пароль не можна: сервер видає посилання лише адміністраторові. Місце підказки є завжди, щоб читач екрана її оголосив. -->
-  <div [id]="idPrefix + '-forgot-hint'" role="status">
-    @if (forgotShown()) {
-      <p class="auth-note sign-in-form__forgot-hint">{{ 'login.form.forgotHint' | translate }}</p>
-    }
+    <button tabindex="0" class="auth-link sign-in-form__forgot" type="button">{{ 'login.form.forgot' | translate }}</button>
   </div>
 </div>

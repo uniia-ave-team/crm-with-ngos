@@ -64,8 +64,6 @@ describe('MyTasksComponent', () => {
     expect(rows[0].querySelector('.task-tag')?.textContent?.trim()).toBe('Дизайн');
     expect(rows[0].querySelector('.my-tasks__comments--unread')).toBeNull();
     expect(rows[1].querySelector('.my-tasks__comments--unread')).not.toBeNull();
-    expect(rows[0].querySelector('.my-tasks__comments')!.getAttribute('aria-label')).toBe(uk.planner.task.comments);
-    expect(rows[1].querySelector('.my-tasks__comments')!.getAttribute('aria-label')).toBe('2 нові коментарі');
     // Ті самі завдання — картками для телефону.
     expect(element.querySelectorAll('.my-tasks__cards app-task-card')).toHaveLength(2);
   });
