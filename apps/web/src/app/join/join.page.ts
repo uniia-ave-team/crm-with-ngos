@@ -9,7 +9,7 @@ import { AuthService, REDIRECT_URL } from '../core/auth/auth.service';
 import { PasswordPolicyService } from '../core/auth/password-policy.service';
 import { ConnectionService } from '../core/connection/connection.service';
 import { InvitationFailure, InvitationsService } from '../core/invitations/invitations.service';
-import { isPasswordTooLong, isStrongPassword } from '../shared/password-fields/password-rules';
+import { DEFAULT_PASSWORD_POLICY, isPasswordTooLong, isStrongPassword } from '../shared/password-fields/password-rules';
 import { PasswordFieldsComponent } from '../shared/password-fields/password-fields.component';
 import { tokenFromFragment } from '../core/auth/link-token';
 
@@ -23,8 +23,8 @@ type JoinView = 'loading' | 'no-server' | 'invalid' | 'exists' | 'check-failed' 
 /**
  * Сторінка запрошення (`/join#token=…`): колега переходить за посиланням із
  * діалогу «Додати колегу», завершує реєстрацію й одразу входить. Без стражів і
- * без бічного меню. Сервер — той, на домен якого веде посилання
- * (`ConnectionService.pageServerUrl`), а не сервер активного акаунта.
+ * без бічного меню. Сервер — той, на домен якого веде посилання (`ConnectionService.findPageServer`:
+ * origin сторінки, далі порт 5065), а не сервер активного акаунта.
  */
 @Component({
   selector: 'app-join',
@@ -37,9 +37,20 @@ export class JoinPage {
   private readonly invitations = inject(InvitationsService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly passwordPolicies = inject(PasswordPolicyService);
 
-  /** Умови до пароля сервера, на якому задають пароль (`PasswordPolicyService`). */
-  protected readonly passwordPolicy = inject(PasswordPolicyService).policy(this.connection.pageServerUrl);
+  /** Сервер запрошення: де знайшлося API домену сторінки (`null` — ще шукаємо чи не знайшли). */
+  private readonly server = signal<string | null>(null);
+
+  /**
+   * Умови до пароля сервера, на якому задають пароль (`PasswordPolicyService`); поки сервер не
+   * знайдено — умови за замовчуванням.
+   */
+  protected readonly passwordPolicy = computed(() => {
+    const server = this.server();
+    // Сам виклик (кеш і запит) — не частина обчислення: стежимо лише за сигналом умов.
+    return server ? untracked(() => this.passwordPolicies.policy(server))() : DEFAULT_PASSWORD_POLICY;
+  });
 
   /** Фрагмент адреси сторінки (`#token=…`). */
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
@@ -113,7 +124,7 @@ export class JoinPage {
   }
 
   /**
-   * Спершу перевіряє, чи є сервер за посиланням (`GET /health`), тоді — токен
+   * Спершу шукає сервер за доменом сторінки (`GET /health`: origin сторінки, далі порт 5065), тоді — токен
    * (`GET /api/v1/invitations/validate`). Сервер відхилив токен (400) або токена в посиланні
    * нема — «посилання неактивне»: причини (прострочений, зіпсований) людині не розрізнити.
    * Акаунт із поштою запрошення вже є (409, зокрема запрошення вже прийняли) — «увійдіть». Інша невдача (сервер не відповів, помилка сервера, відповідь не за контрактом) —
@@ -123,16 +134,17 @@ export class JoinPage {
     const id = ++this.loadId;
     this.view.set('loading');
 
-    const healthy = await this.connection.probeApi(this.connection.pageServerUrl);
+    const server = await this.connection.findPageServer();
     if (id !== this.loadId) {
       return;
     }
-    if (!healthy) {
+    if (!server) {
       this.view.set('no-server');
       return;
     }
+    this.server.set(server);
 
-    const details = token ? await this.invitations.validate(this.connection.pageServerUrl, token) : 'invalid';
+    const details = token ? await this.invitations.validate(server, token) : 'invalid';
     if (id !== this.loadId) {
       return;
     }
@@ -168,9 +180,12 @@ export class JoinPage {
       return;
     }
 
+    const server = this.server();
+    if (!server) {
+      return;
+    }
     this.saving.set(true);
     this.saveError.set(null);
-    const server = this.connection.pageServerUrl;
     const result = await this.invitations.accept(server, this.token() ?? '', {
       firstName: this.firstName().trim(),
       lastName: this.lastName().trim(),

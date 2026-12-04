@@ -6,6 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 
 import uk from '../../../assets/i18n/uk.json';
+import { AccountsService } from '../../core/accounts/accounts.service';
 import { SignInFormComponent } from '../../core/auth/sign-in-form/sign-in-form.component';
 import { ConnectionService } from '../../core/connection/connection.service';
 import { DEFAULT_LOGIN_IMAGE } from '../../core/login-page-images/login-page-images.service';
@@ -36,10 +37,11 @@ describe('ReloginFormComponent', () => {
     translate.use('uk');
     http = TestBed.inject(HttpTestingController);
     connection = TestBed.inject(ConnectionService);
-    // Перша перевірка підключення, яку ConnectionService запускає сам при створенні, до форми не належить.
-    http.match(connection.apiHealthUrl());
-    // Сервер перевіряє сама форма входу (її спек); тут він «недоступний», щоб не було запитів.
-    vi.spyOn(connection, 'probeApi').mockResolvedValue(false);
+    // Перший пошук API (origin сторінки й порт 5065), який ConnectionService запускає сам при
+    // створенні, до форми не належить: обидва запити забираємо без відповіді.
+    http.match((request) => request.url.endsWith('/health'));
+    // Сервер шукає сама форма входу (її спек); тут він «недоступний», щоб не було запитів.
+    vi.spyOn(connection, 'resolveServer').mockResolvedValue(null);
     navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     images = [];
     outputs = [];
@@ -147,6 +149,33 @@ describe('ReloginFormComponent', () => {
       await internals(fixture).onServerChange(null);
       expect(images).toEqual([DEFAULT_LOGIN_IMAGE]);
       http.expectNone(() => true);
+    });
+
+    it('comes from the origin where the API of an address without a port was found (port 5065), and the account is signed in there', async () => {
+      vi.mocked(connection.resolveServer).mockRestore();
+      vi.useFakeTimers();
+      try {
+        const typed = 'https://crm.example.org';
+        const fixture = open({ server: typed, email: 'first@organization.org' });
+        await vi.advanceTimersByTimeAsync(0);
+        // Адреса як є віддає оболонку веб-клієнта (200, не JSON) — API знайшлося на порту 5065.
+        http.expectOne(`${typed}/health`).error(new ProgressEvent('error'), { status: 200, statusText: 'OK' });
+        http.expectOne(`${typed}:5065/health`).flush({ status: 'Healthy' });
+        await vi.advanceTimersByTimeAsync(0);
+        http.expectOne(randomImage(`${typed}:5065`)).flush({ id: 'abc', url: '/files/login/abc.jpg' });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(images.at(-1)).toBe(`${typed}:5065/files/login/abc.jpg`);
+
+        vi.spyOn(connection, 'checkApi').mockResolvedValue('healthy');
+        const form = signInForm(fixture) as unknown as { password: { set(value: string): void }; submit(): Promise<void> };
+        form.password.set('secret');
+        const submitting = form.submit();
+        http.expectOne(`${typed}:5065/api/v1/auth/login`).flush({ accessToken: 'a.b.c', refreshToken: 'r' });
+        await submitting;
+        expect(TestBed.inject(AccountsService).active()?.server).toBe(`${typed}:5065`);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('drops the image of a server that was changed while the image was loading', async () => {

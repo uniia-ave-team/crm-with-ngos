@@ -132,7 +132,7 @@ import { Steps } from '@astrojs/starlight/components';
      api:
        ports: ["127.0.0.1:5066:8080"]
        environment:
-         FileStorage__BaseUrl: https://crm.example.org:5065
+         FileStorage__BaseUrl: https://crm.example.org
          CorsSettings__AllowedOrigins__0: https://crm.example.org
          Bootstrap__AllowAnonymousFirstAdmin: "false"
      web:
@@ -145,15 +145,18 @@ import { Steps } from '@astrojs/starlight/components';
 4. Запустіть базу й API: `docker compose up -d --wait db api`.
 5. Створіть адміністратора, як описано на сторінці
    [«Налаштування»](../configuration/#створення-першого-адміністратора).
-6. Запустіть решту (`docker compose up -d`) і налаштуйте проксі:
-   `https://crm.example.org` → `127.0.0.1:8081`,
-   `https://crm.example.org:5065` → `127.0.0.1:5066`. Проксі має передавати
-   заголовки `X-Forwarded-For` і `X-Forwarded-Proto`.
+6. Запустіть решту (`docker compose up -d`) і налаштуйте проксі для
+   `https://crm.example.org`: шляхи `/api/*` і `/health` →
+   `127.0.0.1:5066`, усе інше → `127.0.0.1:8081`. Вебклієнт шукає API за
+   адресою, з якої його відкрито, тож окремий порт для API не потрібен. Проксі
+   має передавати заголовки `X-Forwarded-For` і `X-Forwarded-Proto`.
 
 Команди `./yavir` після цього працюють так само.
 
 ## Панелі керування
 
 Панелі на зразок Coolify чи Dokploy відкривають застосунки лише на портах 80 і
-443, а вебклієнт шукає API на порту 5065. Тому без додаткового налаштування
-проксі самої панелі CRM у ній не запрацює.
+443. Цього досить, якщо проксі панелі вміє ділити запити одного домену за
+шляхом: `/api/*` і `/health` — до сервісу `api`, усе інше — до сервісу
+`web` (обидва слухають порт 8080), як у розділі про власний проксі. Без
+такого правила CRM у панелі не запрацює.

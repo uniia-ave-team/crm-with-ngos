@@ -43,9 +43,10 @@ export type AfterSignIn = () => Promise<void>;
  *
  * - **Сервер.** Без поля адреси входимо на поточному сервері (`ConnectionService.serverUrl`).
  *   З полем: адреса початково `initialServer`; після кожної зміни (після паузи, поки друкують;
- *   перша перевірка одразу) перевіряється `GET /health`. Недоступний сервер чи не схожа на
- *   адресу — повідомлення під полем, «Ввійти» вимкнена. `serverChange` віддає origin здорового
- *   сервера або `null`.
+ *   перша перевірка одразу) за нею шукається API (`ConnectionService.resolveServer`, `GET /health`:
+ *   адреса без порту — спершу як є, далі з портом 5065; з портом — лише він). Недоступний сервер
+ *   чи не схожа на адресу — повідомлення під полем, «Ввійти» вимкнена. `serverChange` віддає
+ *   origin, за яким знайшлося здорове API (його й запамʼятає акаунт), або `null`.
  * - **Вхід.** `POST /api/v1/auth/login` на цьому сервері. Якщо `accountId` вказує на
  *   збережений акаунт із тією самою поштою, вхід перезаписує його, інакше додає новий
  *   (`AuthService.login`); акаунт стає активним. Далі викликається `afterSignIn`.
@@ -99,8 +100,13 @@ export class SignInFormComponent {
   private readonly submitted = signal(false);
 
   private readonly serverState = signal<ServerState>('checking');
-  /** Origin сервера з поля адреси, якщо її вдалося розібрати. */
+  /** Origin адреси з поля, як її введено (для тексту помилки), якщо її вдалося розібрати. */
   private readonly typedOrigin = computed(() => parseServerAddress(this.address())?.origin ?? null);
+  /**
+   * Origin, за яким знайшлося здорове API адреси з поля (без порту — адреса як є або з портом
+   * 5065): на ньому йде вхід, і його запамʼятовує акаунт. `null` — ще не знайдено.
+   */
+  private server: string | null = null;
 
   /** Вхід можливий: без поля адреси завжди, з полем — лише коли сервер здоровий. */
   protected readonly serverReady = computed(() => !this.withServer() || this.serverState() === 'ok');
@@ -146,8 +152,8 @@ export class SignInFormComponent {
   private scheduleCheck(address: string): void {
     this.clearTimer();
     const id = ++this.checkId;
-    const origin = parseServerAddress(address)?.origin;
-    if (!origin) {
+    this.server = null;
+    if (!parseServerAddress(address)) {
       this.serverState.set('invalid');
       this.serverChange.emit(null);
       return;
@@ -156,17 +162,18 @@ export class SignInFormComponent {
     // Першу перевірку (відкрили форму) робимо одразу, наступні — коли користувач перестав друкувати.
     const delay = this.checkedOnce ? CHECK_DELAY_MS : 0;
     this.checkedOnce = true;
-    this.timer = setTimeout(() => void this.checkServer(origin, id), delay);
+    this.timer = setTimeout(() => void this.checkServer(address, id), delay);
   }
 
-  private async checkServer(origin: string, id: number): Promise<void> {
+  private async checkServer(address: string, id: number): Promise<void> {
     this.timer = null;
-    const healthy = await this.connection.probeApi(origin);
+    const server = await this.connection.resolveServer(address);
     if (id !== this.checkId) {
       return;
     }
-    this.serverState.set(healthy ? 'ok' : 'unavailable');
-    this.serverChange.emit(healthy ? origin : null);
+    this.server = server;
+    this.serverState.set(server ? 'ok' : 'unavailable');
+    this.serverChange.emit(server);
   }
 
   private clearTimer(): void {
@@ -177,7 +184,7 @@ export class SignInFormComponent {
   }
 
   protected async submit(): Promise<void> {
-    const server = this.withServer() ? this.typedOrigin() : this.connection.serverUrl();
+    const server = this.withServer() ? this.server : this.connection.serverUrl();
     if (this.saving() || !this.serverReady() || !server) {
       return;
     }

@@ -3,7 +3,8 @@
 	email {$ACME_EMAIL}
 }
 
-# The web client; /api and /health lead to the API as well.
+# The web client and the API on one address: /api and /health lead to the API, and that is where
+# the web client finds it.
 {$CRM_DOMAIN} {
 	handle /api/* {
 		reverse_proxy api:8080
@@ -16,7 +17,8 @@
 	}
 }
 
-# The API where the web client looks for it: port 5065 of the same domain.
+# The API on port 5065 of the same domain as well: web clients up to v1.1 looked for it only
+# there, and the accounts they saved in browsers still connect to this address.
 {$CRM_DOMAIN}:5065 {
 	reverse_proxy api:8080
 }

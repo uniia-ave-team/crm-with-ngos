@@ -1,13 +1,26 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { AccountsService } from '../accounts/accounts.service';
-import { ConnectionService, parseServerAddress } from './connection.service';
-
+import { ConnectionService, parseServerAddress, serverAddressCandidates } from './connection.service';
 
 describe('ConnectionService', () => {
   let http: HttpTestingController;
+
+  /** Origin самої сторінки: тут API шукаємо першим (зворотний проксі). */
+  const sameOrigin = location.origin;
+  /** Той самий домен із портом API за замовчуванням (локальний `docker compose`). */
+  const apiPort = `${location.protocol}//${location.hostname}:5065`;
+  const health = (server: string) => `${server}/health`;
+  const statusUrl = (server: string) => `${server}/api/v1/system/status`;
+  const status = { hasAdmin: true, hasNgo: true, isSetupComplete: true, version: '1.0.0', notice: null };
+
+  /** Відповіді «тут нашого API нема». */
+  const noResponse = (request: TestRequest) => request.error(new ProgressEvent('error'));
+  const notFound = (request: TestRequest) => request.flush('Not found', { status: 404, statusText: 'Not Found' });
+  /** SPA-фолбек веб-контейнера: `index.html` зі статусом 200 — як JSON він не розбирається. */
+  const appShell = (request: TestRequest) => request.error(new ProgressEvent('error'), { status: 200, statusText: 'OK' });
 
   beforeEach(() => {
     localStorage.clear();
@@ -24,77 +37,176 @@ describe('ConnectionService', () => {
     localStorage.clear();
   });
 
-  // Сервіс сам стартує перевірку в конструкторі, тож запит з'являється одразу.
+  // Сервіс сам стартує пошук у конструкторі: обидва кандидати домену сторінки запитуються одразу.
   function create() {
     const service = TestBed.inject(ConnectionService);
-    const request = http.expectOne(service.apiHealthUrl());
-    return { service, request };
+    const origin = http.expectOne(health(sameOrigin));
+    const port = http.expectOne(health(apiPort));
+    return { service, origin, port };
+  }
+
+  /** За origin сторінки нічого нашого (404), тож лишається кандидат із портом 5065. */
+  function createOnApiPort() {
+    const { service, origin, port } = create();
+    notFound(origin);
+    return { service, request: port };
+  }
+
+  /** API знайдено на порту 5065, і воно здорове. */
+  function connect() {
+    const { service, request } = createOnApiPort();
+    request.flush({ status: 'Healthy' });
+    return service;
+  }
+
+  /** Жодного API за доменом сторінки. */
+  function createDisconnected() {
+    const { service, origin, port } = create();
+    noResponse(origin);
+    noResponse(port);
+    return service;
   }
 
   describe('without a provided server address', () => {
-    it('takes the domain from the current page and targets port 5065 /health', () => {
-      const { service, request } = create();
+    it('takes the domain from the current page and looks for the API on the page origin and on port 5065', () => {
+      const { service, origin, port } = create();
       expect(service.domain).toBe(location.hostname);
-      expect(service.apiHealthUrl()).toBe(`${location.protocol}//${location.hostname}:5065/health`);
-      expect(request.request.method).toBe('GET');
+      expect(origin.request.method).toBe('GET');
+      expect(port.request.method).toBe('GET');
+      // Поки нічого не знайдено, ціль — перший кандидат.
+      expect(service.serverUrl()).toBe(sameOrigin);
+      expect(service.apiHealthUrl()).toBe(health(sameOrigin));
     });
 
-    it('is "checking" until the response arrives', () => {
+    it('is "checking" until the responses arrive', () => {
       const { service } = create();
       expect(service.apiStatus()).toBe('checking');
       expect(service.connected()).toBe(false);
     });
 
-    it('reports "healthy" when /health answers Healthy', () => {
-      const { service, request } = create();
-      request.flush({ status: 'Healthy' });
+    it('finds the API on the origin of the page itself: it becomes the server and the page server', () => {
+      const { service, origin, port } = create();
+      origin.flush({ status: 'Healthy' });
+
       expect(service.apiStatus()).toBe('healthy');
       expect(service.connected()).toBe(true);
+      expect(service.serverUrl()).toBe(sameOrigin);
+      expect(service.pageServerUrl).toBe(sameOrigin);
+      // Менш пріоритетний кандидат більше не потрібен.
+      expect(port.cancelled).toBe(true);
+    });
+
+    it('uses port 5065 when the page origin answers with the app shell (HTML, 200)', () => {
+      const { service, origin, port } = create();
+      appShell(origin);
+      expect(service.apiStatus()).toBe('checking');
+      port.flush({ status: 'Healthy' });
+
+      expect(service.apiStatus()).toBe('healthy');
+      expect(service.serverUrl()).toBe(apiPort);
+      expect(service.pageServerUrl).toBe(apiPort);
+      expect(service.apiHealthUrl()).toBe(health(apiPort));
+    });
+
+    it.each<[string, (request: TestRequest) => void]>([
+      ['a 404', notFound],
+      ['a 404 with problem JSON (its numeric "status" is not ours)', (request) =>
+        request.flush({ title: 'Not Found', status: 404 }, { status: 404, statusText: 'Not Found' })],
+      ['text that is not JSON', (request) => request.flush('OK')],
+      ['JSON without a status field', (request) => request.flush({ ok: true })],
+      ['JSON with a status that is not a string', (request) => request.flush({ status: 200 })],
+      ['an HTML error page', (request) => request.flush('<html></html>', { status: 502, statusText: 'Bad Gateway' })],
+      ['no response', noResponse],
+    ])('moves on to port 5065 when the page origin answers with %s', (_name, answer) => {
+      const { service, origin, port } = create();
+      answer(origin);
+      expect(service.apiStatus()).toBe('checking');
+      port.flush({ status: 'Healthy' });
+
+      expect(service.apiStatus()).toBe('healthy');
+      expect(service.serverUrl()).toBe(apiPort);
+    });
+
+    it('respects the priority: a faster answer from port 5065 waits for the page origin', () => {
+      const { service, origin, port } = create();
+      port.flush({ status: 'Healthy' });
+      expect(service.apiStatus()).toBe('checking');
+
+      origin.flush({ status: 'Healthy' });
+      expect(service.apiStatus()).toBe('healthy');
+      expect(service.serverUrl()).toBe(sameOrigin);
+    });
+
+    it('takes the answer port 5065 gave earlier once the page origin turns out not to be the API', () => {
+      const { service, origin, port } = create();
+      port.flush({ status: 'Healthy' });
+      notFound(origin);
+
+      expect(service.apiStatus()).toBe('healthy');
+      expect(service.serverUrl()).toBe(apiPort);
     });
 
     it('reports "unhealthy" when /health answers 200 but not Healthy', () => {
-      const { service, request } = create();
+      const { service, request } = createOnApiPort();
       request.flush({ status: 'Degraded' });
       expect(service.apiStatus()).toBe('unhealthy');
+      expect(service.serverUrl()).toBe(apiPort);
       expect(console.warn).toHaveBeenCalled();
     });
 
     it('reports "unhealthy" when /health answers an HTTP error such as 503', () => {
-      const { service, request } = create();
+      const { service, request } = createOnApiPort();
       request.flush({ status: 'Unhealthy' }, { status: 503, statusText: 'Service Unavailable' });
       expect(service.apiStatus()).toBe('unhealthy');
       expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('HTTP 503'));
     });
 
-    it('reports "unhealthy" when something else answers on the port (404)', () => {
-      const { service, request } = create();
-      request.flush('Not found', { status: 404, statusText: 'Not Found' });
+    it('lets an unhealthy API on the page origin win: it is still our API', () => {
+      const { service, origin, port } = create();
+      origin.flush({ status: 'Unhealthy' }, { status: 503, statusText: 'Service Unavailable' });
+
       expect(service.apiStatus()).toBe('unhealthy');
+      expect(service.serverUrl()).toBe(sameOrigin);
+      expect(port.cancelled).toBe(true);
     });
 
-    it('reports "unreachable" when there is no response at all', () => {
-      const { service, request } = create();
-      request.error(new ProgressEvent('error'));
+    it('reports "unhealthy" when something else answers on the last candidate (404)', () => {
+      const { service, request } = createOnApiPort();
+      notFound(request);
+      expect(service.apiStatus()).toBe('unhealthy');
+      // Нічого не знайдено — ціль лишається першим кандидатом.
+      expect(service.serverUrl()).toBe(sameOrigin);
+      expect(service.pageServerUrl).toBe(sameOrigin);
+    });
+
+    it('reports "unreachable" when the last candidate gives no response at all', () => {
+      const { service, origin, port } = create();
+      appShell(origin);
+      noResponse(port);
       expect(service.apiStatus()).toBe('unreachable');
       expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('API недоступне'));
     });
 
     it('can re-check the API on demand', () => {
-      const { service, request } = create();
-      request.flush({ status: 'Healthy' });
+      const service = connect();
       expect(service.apiStatus()).toBe('healthy');
 
       service.checkApi();
       expect(service.apiStatus()).toBe('checking');
-      http.expectOne(service.apiHealthUrl()).error(new ProgressEvent('error'));
+      // Знайдений сервер лишається ціллю, поки нова перевірка не скаже інше.
+      expect(service.serverUrl()).toBe(apiPort);
+      noResponse(http.expectOne(health(sameOrigin)));
+      noResponse(http.expectOne(health(apiPort)));
       expect(service.apiStatus()).toBe('unreachable');
+      // Сервер, що замовк, нікуди не переїхав: ціль — там, де його знаходили.
+      expect(service.serverUrl()).toBe(apiPort);
+      expect(service.pageServerUrl).toBe(apiPort);
     });
   });
 
-  describe('the server of the page domain and the one-off probe', () => {
+  describe('the server of the page domain and the one-off probes', () => {
     it('keeps the server of the page domain even when an active account points elsewhere', () => {
-      const { service, request } = create();
-      request.flush({ status: 'Healthy' });
+      const service = connect();
       TestBed.inject(AccountsService).add({
         server: 'https://other.example:5065',
         accessToken: 'a',
@@ -103,61 +215,168 @@ describe('ConnectionService', () => {
       });
 
       expect(service.serverUrl()).toBe('https://other.example:5065');
-      expect(service.pageServerUrl).toBe(`${location.protocol}//${location.hostname}:5065`);
+      expect(service.pageServerUrl).toBe(apiPort);
     });
 
     it('probes the given server without touching the state of the service', async () => {
-      const { service, request } = create();
-      request.flush({ status: 'Healthy' });
+      const service = connect();
 
       const probe = service.probeApi('https://invited.example:5065');
-      http.expectOne('https://invited.example:5065/health').error(new ProgressEvent('error'));
+      noResponse(http.expectOne('https://invited.example:5065/health'));
 
       expect(await probe).toBe(false);
       expect(service.apiStatus()).toBe('healthy');
+      expect(service.serverUrl()).toBe(apiPort);
+    });
+
+    it('probes the current server by default', async () => {
+      const service = connect();
+
+      const probe = service.probeApi();
+      http.expectOne(health(apiPort)).flush({ status: 'Healthy' });
+      expect(await probe).toBe(true);
+    });
+
+    it('finds the server of the page domain for an invitation while an account of another server is active', async () => {
+      TestBed.inject(AccountsService).add({
+        server: 'https://other.example:5065',
+        accessToken: 'a',
+        refreshToken: 'r',
+        identity: 'someone',
+      });
+      const service = TestBed.inject(ConnectionService);
+      const accountCheck = http.expectOne('https://other.example:5065/health');
+
+      const found = service.findPageServer();
+      appShell(http.expectOne(health(sameOrigin)));
+      http.expectOne(health(apiPort)).flush({ status: 'Healthy' });
+
+      expect(await found).toBe(apiPort);
+      expect(service.pageServerUrl).toBe(apiPort);
+      expect(service.serverUrl()).toBe('https://other.example:5065');
+      expect(service.apiStatus()).toBe('checking');
+      noResponse(accountCheck);
+    });
+
+    it('finds the page server on the origin of the page when the API answers there', async () => {
+      const service = createDisconnected();
+
+      const found = service.findPageServer();
+      http.expectOne(health(sameOrigin)).flush({ status: 'Healthy' });
+      expect(http.expectOne(health(apiPort)).cancelled).toBe(true);
+
+      expect(await found).toBe(sameOrigin);
+      expect(service.pageServerUrl).toBe(sameOrigin);
+      // Стан сервісу не змінився.
+      expect(service.apiStatus()).toBe('unreachable');
+    });
+
+    it('finds no page server when neither candidate is a healthy API', async () => {
+      const service = createDisconnected();
+
+      const found = service.findPageServer();
+      notFound(http.expectOne(health(sameOrigin)));
+      http.expectOne(health(apiPort)).flush({ status: 'Unhealthy' }, { status: 503, statusText: 'Service Unavailable' });
+      expect(await found).toBeNull();
+    });
+
+    it('resolves a manual address without a port: as typed first', async () => {
+      const service = createDisconnected();
+
+      const resolved = service.resolveServer('https://crm.example.org');
+      http.expectOne('https://crm.example.org/health').flush({ status: 'Healthy' });
+      expect(http.expectOne('https://crm.example.org:5065/health').cancelled).toBe(true);
+
+      expect(await resolved).toBe('https://crm.example.org');
+      // Стан сервісу не змінився.
+      expect(service.apiStatus()).toBe('unreachable');
+      expect(service.serverAddress()).toBeNull();
+    });
+
+    it('resolves a manual address without a port: then with port 5065', async () => {
+      const service = createDisconnected();
+
+      const resolved = service.resolveServer('https://crm.example.org');
+      appShell(http.expectOne('https://crm.example.org/health'));
+      http.expectOne('https://crm.example.org:5065/health').flush({ status: 'Healthy' });
+
+      expect(await resolved).toBe('https://crm.example.org:5065');
+    });
+
+    it('resolves a manual address with a port: only that port is tried', async () => {
+      const service = createDisconnected();
+
+      const resolved = service.resolveServer('https://crm.example.org:8443');
+      noResponse(http.expectOne('https://crm.example.org:8443/health'));
+
+      expect(await resolved).toBeNull();
+      http.expectNone('https://crm.example.org:5065/health');
+    });
+
+    it('resolves nothing, without a request, for something that is not an address', async () => {
+      const service = createDisconnected();
+      expect(await service.resolveServer('not a host')).toBeNull();
     });
   });
 
   describe('with a provided server address', () => {
     it('re-runs the whole check against the provided address, not the page domain', () => {
-      const { service, request } = create();
-      request.error(new ProgressEvent('error'));
+      const service = createDisconnected();
       expect(service.apiStatus()).toBe('unreachable');
 
       expect(service.setServerAddress('crm.example.org')).toBe(true);
       expect(service.serverAddress()).toBe('crm.example.org');
       expect(service.apiStatus()).toBe('checking');
 
-      const retry = http.expectOne(`${location.protocol}//crm.example.org:5065/health`);
-      retry.flush({ status: 'Healthy' });
+      // Без порту: спершу адреса як введена (стандартний порт).
+      const typed = `${location.protocol}//crm.example.org`;
+      http.expectOne(health(typed)).flush({ status: 'Healthy' });
+      expect(http.expectOne(health(`${typed}:5065`)).cancelled).toBe(true);
       expect(service.apiStatus()).toBe('healthy');
       expect(service.connected()).toBe(true);
+      expect(service.serverUrl()).toBe(typed);
+      // Сервер домену сторінки від наданої адреси не залежить.
+      expect(service.pageServerUrl).toBe(sameOrigin);
       // Надана адреса живе лише в памʼяті: у сховище вона потрапляє разом з акаунтом.
       expect(localStorage.length).toBe(0);
     });
 
-    it('keeps an explicit scheme and port and drops the path', () => {
-      const { service, request } = create();
-      request.error(new ProgressEvent('error'));
+    it('falls back to port 5065 of the provided address when nothing of ours answers as typed', () => {
+      const service = createDisconnected();
+
+      service.setServerAddress('crm.example.org');
+      const typed = `${location.protocol}//crm.example.org`;
+      expect(service.serverUrl()).toBe(typed);
+      noResponse(http.expectOne(health(typed)));
+      http.expectOne(health(`${typed}:5065`)).flush({ status: 'Healthy' });
+
+      expect(service.apiStatus()).toBe('healthy');
+      expect(service.serverUrl()).toBe(`${typed}:5065`);
+    });
+
+    it('keeps an explicit scheme and port and drops the path: only that port is tried', () => {
+      const service = createDisconnected();
 
       service.setServerAddress('https://crm.example.org:8443/some/path?x=1');
       expect(service.serverUrl()).toBe('https://crm.example.org:8443');
-      http.expectOne('https://crm.example.org:8443/health').error(new ProgressEvent('error'));
+      noResponse(http.expectOne('https://crm.example.org:8443/health'));
+      expect(service.apiStatus()).toBe('unreachable');
     });
 
     it('accepts a bare IP address', () => {
-      const { service, request } = create();
-      request.error(new ProgressEvent('error'));
+      const service = createDisconnected();
 
       service.setServerAddress('192.168.0.5');
-      http.expectOne(`${location.protocol}//192.168.0.5:5065/health`).error(new ProgressEvent('error'));
+      noResponse(http.expectOne(`${location.protocol}//192.168.0.5/health`));
+      noResponse(http.expectOne(`${location.protocol}//192.168.0.5:5065/health`));
+      expect(service.apiStatus()).toBe('unreachable');
+      expect(service.serverUrl()).toBe(`${location.protocol}//192.168.0.5`);
     });
 
     it.each(['', '   ', 'http://', 'ftp://crm.example.org', 'not a host'])(
       'rejects "%s" without any request and without changing state',
       (value) => {
-        const { service, request } = create();
-        request.error(new ProgressEvent('error'));
+        const service = createDisconnected();
 
         expect(service.setServerAddress(value)).toBe(false);
         expect(service.serverAddress()).toBeNull();
@@ -166,7 +385,7 @@ describe('ConnectionService', () => {
       },
     );
 
-    it('uses the connection address of the active account from the very first check', () => {
+    it('uses only the saved connection address of the active account (an old account with :5065 keeps working)', () => {
       TestBed.inject(AccountsService).add({
         server: 'http://192.168.0.7:5065',
         accessToken: 'a',
@@ -175,46 +394,67 @@ describe('ConnectionService', () => {
       });
       const service = TestBed.inject(ConnectionService);
       expect(service.serverUrl()).toBe('http://192.168.0.7:5065');
-      http.expectOne('http://192.168.0.7:5065/health');
+
+      // Жодних інших кандидатів: ні origin сторінки, ні адреси без порту.
+      const requests = http.match(() => true);
+      expect(requests.map((request) => request.request.url)).toEqual(['http://192.168.0.7:5065/health']);
+      requests[0].flush({ status: 'Healthy' });
+
+      expect(service.apiStatus()).toBe('healthy');
+      expect(service.serverUrl()).toBe('http://192.168.0.7:5065');
+    });
+
+    it('learns the page server from an active account that lives on it, and stays there when the account is gone', () => {
+      const accounts = TestBed.inject(AccountsService);
+      const account = accounts.add({ server: apiPort, accessToken: 'a', refreshToken: 'r', identity: 'user-1' });
+      const service = TestBed.inject(ConnectionService);
+      http.expectOne(health(apiPort)).flush({ status: 'Healthy' });
+      expect(service.pageServerUrl).toBe(apiPort);
+
+      accounts.remove(account.id);
+      expect(service.serverUrl()).toBe(apiPort);
     });
 
     it('prefers the active account over a typed address, and falls back to the typed one without an account', () => {
-      const service = TestBed.inject(ConnectionService);
-      http.expectOne(`${location.protocol}//${location.hostname}:5065/health`);
+      const { service } = create();
       service.setServerAddress('typed.example.org');
-      expect(service.serverUrl()).toBe(`${location.protocol}//typed.example.org:5065`);
-      http.expectOne(`${location.protocol}//typed.example.org:5065/health`);
+      const typed = `${location.protocol}//typed.example.org`;
+      expect(service.serverUrl()).toBe(typed);
+      http.expectOne(health(typed));
+      http.expectOne(health(`${typed}:5065`));
 
       const accounts = TestBed.inject(AccountsService);
       accounts.add({ server: 'http://account.example.org:5065', accessToken: 'a', refreshToken: 'r', identity: 'u' });
       expect(service.serverUrl()).toBe('http://account.example.org:5065');
 
       accounts.setActive(null);
-      expect(service.serverUrl()).toBe(`${location.protocol}//typed.example.org:5065`);
+      expect(service.serverUrl()).toBe(typed);
     });
 
     it('returns the final status of the check from checkApi()', async () => {
-      const { service } = create();
+      const service = createDisconnected();
       const result = service.checkApi();
-      http.expectOne(`${location.protocol}//${location.hostname}:5065/health`).flush({ status: 'Healthy' });
+      notFound(http.expectOne(health(sameOrigin)));
+      http.expectOne(health(apiPort)).flush({ status: 'Healthy' });
       expect(await result).toBe('healthy');
     });
 
     it('cancels a check still in flight when a new address is provided', () => {
-      const { service, request } = create();
-      service.setServerAddress('crm.example.org');
-      expect(request.cancelled).toBe(true);
+      const { service, origin, port } = create();
+      service.setServerAddress('crm.example.org:5065');
+      expect(origin.cancelled).toBe(true);
+      expect(port.cancelled).toBe(true);
       http.expectOne(`${location.protocol}//crm.example.org:5065/health`);
     });
 
     it('gives the one who waited for a cancelled check the result of the check that replaced it, not "checking"', async () => {
-      const { service, request } = create();
-      request.flush({ status: 'Healthy' });
+      const service = createDisconnected();
 
       const first = service.checkApi();
       const second = service.checkApi();
-      const requests = http.match(service.apiHealthUrl());
+      const requests = http.match(health(sameOrigin));
       expect(requests.map((r) => r.cancelled)).toEqual([true, false]);
+      expect(http.match(health(apiPort)).map((r) => r.cancelled)).toEqual([true, false]);
       requests[1].flush({ status: 'Healthy' });
 
       expect(await second).toBe('healthy');
@@ -222,41 +462,45 @@ describe('ConnectionService', () => {
     });
 
     it('goes back to the page domain when the address is cleared', () => {
-      const { service, request } = create();
-      request.error(new ProgressEvent('error'));
-      service.setServerAddress('crm.example.org');
-      http.expectOne(`${location.protocol}//crm.example.org:5065/health`).error(new ProgressEvent('error'));
+      const service = createDisconnected();
+      service.setServerAddress('crm.example.org:5065');
+      noResponse(http.expectOne(`${location.protocol}//crm.example.org:5065/health`));
 
       service.clearServerAddress();
       expect(service.serverAddress()).toBeNull();
-      http.expectOne(`${location.protocol}//${location.hostname}:5065/health`);
+      expect(service.serverUrl()).toBe(sameOrigin);
+      http.expectOne(health(sameOrigin));
+      http.expectOne(health(apiPort));
     });
   });
 
   describe('system status', () => {
-    const statusUrl = (base: string) => `${base}/api/v1/system/status`;
-
     it('requests /api/v1/system/status on the connected server', () => {
-      const { service, request } = create();
-      request.flush({ status: 'Healthy' });
+      const service = connect();
+      // Сам сервіс статусу не запитує: це робить той, кому він потрібен.
+      expect(service.systemStatusState()).toBe('idle');
 
       service.loadSystemStatus();
-      const status = http.expectOne(statusUrl(service.serverUrl()));
-      expect(status.request.method).toBe('GET');
-      status.flush({ hasAdmin: true, hasNgo: true, isSetupComplete: true, version: '1.0.0', notice: null });
+      expect(service.systemStatusState()).toBe('loading');
+      const request = http.expectOne(statusUrl(apiPort));
+      expect(request.request.method).toBe('GET');
+      request.flush(status);
 
-      expect(service.systemStatus()).toEqual({
-        hasAdmin: true,
-        hasNgo: true,
-        isSetupComplete: true,
-        version: '1.0.0',
-        notice: null,
-      });
+      expect(service.systemStatus()).toEqual(status);
+      expect(service.systemStatusState()).toBe('loaded');
+    });
+
+    it('requests the status on the origin of the page when the API was found there', () => {
+      const { service, origin } = create();
+      origin.flush({ status: 'Healthy' });
+
+      service.loadSystemStatus();
+      http.expectOne(statusUrl(sameOrigin)).flush(status);
+      expect(service.systemStatus()).toEqual(status);
     });
 
     it('uses the provided server address for the request', () => {
-      const { service, request } = create();
-      request.error(new ProgressEvent('error'));
+      const service = createDisconnected();
       service.setServerAddress('https://crm.example.org:8443');
       http.expectOne('https://crm.example.org:8443/health').flush({ status: 'Healthy' });
 
@@ -272,13 +516,13 @@ describe('ConnectionService', () => {
     });
 
     it('warns and keeps no status when the request fails', () => {
-      const { service, request } = create();
-      request.flush({ status: 'Healthy' });
+      const service = connect();
 
       service.loadSystemStatus();
-      http.expectOne(statusUrl(service.serverUrl())).flush('boom', { status: 500, statusText: 'Server Error' });
+      http.expectOne(statusUrl(apiPort)).flush('boom', { status: 500, statusText: 'Server Error' });
 
       expect(service.systemStatus()).toBeNull();
+      expect(service.systemStatusState()).toBe('failed');
       expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('HTTP 500'));
     });
 
@@ -290,11 +534,10 @@ describe('ConnectionService', () => {
       ['has invalid notice', { hasAdmin: true, hasNgo: true, isSetupComplete: true, version: '1.0.0', notice: { message: 'x' } }],
       ['is not an object', null],
     ])('fails when the answer %s: it is not the status of the contract, and nothing may be decided by it', async (_name, body) => {
-      const { service, request } = create();
-      request.flush({ status: 'Healthy' });
+      const service = connect();
 
       const result = service.loadSystemStatus();
-      http.expectOne(statusUrl(service.serverUrl())).flush(body);
+      http.expectOne(statusUrl(apiPort)).flush(body);
 
       expect(await result).toBeNull();
       expect(service.systemStatus()).toBeNull();
@@ -302,12 +545,11 @@ describe('ConnectionService', () => {
     });
 
     it('gives the one who waited for a cancelled request the answer of the request that replaced it', async () => {
-      const { service, request } = create();
-      request.flush({ status: 'Healthy' });
+      const service = connect();
 
       const first = service.loadSystemStatus();
       const second = service.loadSystemStatus();
-      const requests = http.match(statusUrl(service.serverUrl()));
+      const requests = http.match(statusUrl(apiPort));
       expect(requests.map((r) => r.cancelled)).toEqual([true, false]);
       requests[1].flush({ hasAdmin: true, hasNgo: false, isSetupComplete: false, version: '1.0.0', notice: null });
 
@@ -316,42 +558,66 @@ describe('ConnectionService', () => {
     });
 
     it('gives null for a request that a new check of the connection has cancelled: the target has changed', async () => {
-      const { service, request } = create();
-      request.flush({ status: 'Healthy' });
+      const service = connect();
 
       const result = service.loadSystemStatus();
       service.checkApi();
 
       expect(await result).toBeNull();
-      expect(http.match(statusUrl(service.serverUrl())).map((r) => r.cancelled)).toEqual([true]);
-      http.expectOne(service.apiHealthUrl());
+      expect(http.match(statusUrl(apiPort)).map((r) => r.cancelled)).toEqual([true]);
+      http.expectOne(health(sameOrigin));
+      http.expectOne(health(apiPort));
     });
 
     it('forgets a stale status when the connection is checked again', () => {
-      const { service, request } = create();
-      request.flush({ status: 'Healthy' });
+      const service = connect();
       service.loadSystemStatus();
-      http.expectOne(statusUrl(service.serverUrl())).flush({
-        hasAdmin: true,
-        hasNgo: true,
-        isSetupComplete: true,
-        version: '1.0.0',
-        notice: null,
-      });
+      http.expectOne(statusUrl(apiPort)).flush(status);
       expect(service.systemStatus()).not.toBeNull();
 
       service.checkApi();
       expect(service.systemStatus()).toBeNull();
-      http.expectOne(service.apiHealthUrl());
+      expect(service.systemStatusState()).toBe('idle');
+      http.expectOne(health(sameOrigin));
+      http.expectOne(health(apiPort));
     });
   });
 });
 
-describe('parseServerAddress', () => {
-  it('takes a Cyrillic domain (the .укр zone): the requests go to its Latin record, with the default port', () => {
+describe('parseServerAddress and serverAddressCandidates', () => {
+  it('keeps the address as typed: no port is added', () => {
+    expect(parseServerAddress('crm.example.org')?.origin).toBe(`${location.protocol}//crm.example.org`);
+    expect(parseServerAddress('https://crm.example.org:8443/some/path?x=1')?.origin).toBe('https://crm.example.org:8443');
+  });
+
+  it('without a port tries the address as typed first, then port 5065', () => {
+    expect(serverAddressCandidates('https://crm.example.org')).toEqual(['https://crm.example.org', 'https://crm.example.org:5065']);
+    expect(serverAddressCandidates('192.168.0.5')).toEqual([
+      `${location.protocol}//192.168.0.5`,
+      `${location.protocol}//192.168.0.5:5065`,
+    ]);
+  });
+
+  it('with an explicit port tries only that one, also when it is the default port of the scheme', () => {
+    expect(serverAddressCandidates('http://192.168.0.7:5065')).toEqual(['http://192.168.0.7:5065']);
+    expect(serverAddressCandidates('crm.example.org:8443/path')).toEqual([`${location.protocol}//crm.example.org:8443`]);
+    expect(serverAddressCandidates('https://crm.example.org:443')).toEqual(['https://crm.example.org']);
+    expect(serverAddressCandidates('http://crm.example.org:80/')).toEqual(['http://crm.example.org']);
+  });
+
+  it.each(['', '   ', 'http://', 'ftp://crm.example.org', 'not a host', null])('gives nothing for "%s"', (value) => {
+    expect(parseServerAddress(value)).toBeNull();
+    expect(serverAddressCandidates(value)).toEqual([]);
+  });
+
+  it('takes a Cyrillic domain (the .укр zone): the requests go to its Latin record, as typed and then with port 5065', () => {
     const url = parseServerAddress('приклад.укр');
     expect(url?.hostname).toBe('xn--80aikifvh.xn--j1amh');
-    expect(url?.port).toBe('5065');
+    expect(url?.port).toBe('');
+    expect(serverAddressCandidates('приклад.укр')).toEqual([
+      `${location.protocol}//xn--80aikifvh.xn--j1amh`,
+      `${location.protocol}//xn--80aikifvh.xn--j1amh:5065`,
+    ]);
     expect(parseServerAddress('https://Приклад.укр:8443/path?x=1')?.origin).toBe('https://xn--80aikifvh.xn--j1amh:8443');
   });
 });
