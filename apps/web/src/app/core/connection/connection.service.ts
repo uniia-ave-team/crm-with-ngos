@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, Signal, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, firstValueFrom, map, of, timeout } from 'rxjs';
+import { Observable, Subscription, catchError, firstValueFrom, map, of, timeout } from 'rxjs';
 
 import { MaintenanceNoticeDto, SystemStatusDto } from '../../api/generated/models';
 import { AccountsService } from '../accounts/accounts.service';
@@ -16,8 +16,8 @@ const API_CHECK_TIMEOUT_MS = 5000;
  * - `unknown` — перевірку ще не запускали;
  * - `checking` — запит до /health у процесі;
  * - `healthy` — API відповіло зі статусом `Healthy`;
- * - `unhealthy` — щось відповіло, але не «Healthy» (помилковий HTTP-статус,
- *   `Degraded`/`Unhealthy` у тілі або там взагалі не наше API);
+ * - `unhealthy` — щось відповіло, але не «Healthy» (наше API з `Degraded`/`Unhealthy` або
+ *   там взагалі не наше API: HTML, 404, не JSON);
  * - `unreachable` — відповіді немає (порт закритий, домен не резолвиться,
  *   таймаут, запит заблоковано CORS/mixed content): API там не існує.
  */
@@ -33,9 +33,20 @@ export type SystemStatusState = 'idle' | 'loading' | 'loaded' | 'failed';
  */
 export type SystemStatus = SystemStatusDto;
 
-/** Чим закінчилася перевірка `/health`: стан і, для невдачі, пояснення в консоль. */
-interface HealthResult {
-  readonly status: 'healthy' | 'unhealthy' | 'unreachable';
+/**
+ * Що відповіло на `GET <origin>/health`:
+ * - `healthy` / `unhealthy` — наше API (JSON із рядковим полем `status`; HTTP-статус будь-який,
+ *   крім 404), здорове чи ні;
+ * - `not-api` — щось відповіло, але це не наше API: HTML (веб-контейнер віддає `index.html` на
+ *   будь-який шлях), 404, не JSON або JSON без рядкового `status`;
+ * - `unreachable` — відповіді нема (сервера не існує, порт закритий, таймаут, CORS).
+ */
+type ProbeOutcome = 'healthy' | 'unhealthy' | 'not-api' | 'unreachable';
+
+/** Чим закінчилась перевірка одного origin: що відповіло і, для невдачі, пояснення в консоль. */
+interface ProbeResult {
+  readonly origin: string;
+  readonly outcome: ProbeOutcome;
   readonly message: string;
 }
 
@@ -45,31 +56,68 @@ interface HealthResult {
  */
 type Supersede<T> = (next: Promise<T> | null) => void;
 
+const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
+/** Після хоста явно стоїть `:порт` (також стандартний, який `URL` відкидає). */
+const EXPLICIT_PORT = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*:\d+(?:[/?#]|$)/i;
+
+function withScheme(address: string): string {
+  return HAS_SCHEME.test(address) ? address : `${location.protocol}//${address}`;
+}
+
 /**
  * Розбирає адресу сервера, введену користувачем (домен, IP або повне
  * посилання), у URL. Правила: без протоколу береться протокол поточної
- * сторінки; без порту — порт API за замовчуванням (5065); шлях, query й
- * hash відкидаються — береться лише origin. Повертає `null`, якщо це не
- * схоже на адресу http(s)-сервера.
+ * сторінки; порт лишається таким, як введено (без нього — стандартний для
+ * протоколу); шлях, query й hash відкидаються — береться лише origin. Де саме
+ * за цією адресою шукати API, каже `serverAddressCandidates`. Повертає `null`,
+ * якщо це не схоже на адресу http(s)-сервера.
  */
 export function parseServerAddress(raw: string | null): URL | null {
   const trimmed = raw?.trim();
   if (!trimmed) {
     return null;
   }
-  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `${location.protocol}//${trimmed}`;
   try {
-    const url = new URL(withScheme);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-      return null;
-    }
-    if (!url.port) {
-      url.port = String(API_PORT);
-    }
-    return url;
+    const url = new URL(withScheme(trimmed));
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * Де шукати API за введеною адресою (origin-и за пріоритетом): порт вказано — лише він; не
+ * вказано — спершу адреса як є (стандартний порт 443/80: API за зворотним проксі), далі з портом
+ * API за замовчуванням (5065: локальний `docker compose`). Порожній список — це не адреса
+ * http(s)-сервера.
+ */
+export function serverAddressCandidates(raw: string | null): string[] {
+  const url = parseServerAddress(raw);
+  if (!url) {
+    return [];
+  }
+  // `URL` ховає стандартний порт (`https://host:443` → порт ''), тож явний порт шукаємо у введеному.
+  if (url.port || EXPLICIT_PORT.test(withScheme((raw ?? '').trim()))) {
+    return [url.origin];
+  }
+  const withApiPort = new URL(url.origin);
+  withApiPort.port = String(API_PORT);
+  return [url.origin, withApiPort.origin];
+}
+
+function healthUrl(origin: string): string {
+  return `${origin}${API_HEALTH_PATH}`;
+}
+
+/** Відповідь — наше API (здорове чи ні). */
+function isOurApi(result: ProbeResult): boolean {
+  return result.outcome === 'healthy' || result.outcome === 'unhealthy';
+}
+
+/** Поле `status` відповіді /health, якщо тіло — JSON-обʼєкт із рядковим `status`. */
+function reportedStatus(body: Untrusted<{ status: string }>): string | null {
+  const status = body !== null && typeof body === 'object' ? body.status : undefined;
+  return typeof status === 'string' ? status : null;
 }
 
 /**
@@ -78,10 +126,13 @@ export function parseServerAddress(raw: string | null): URL | null {
  * бачать ту саму адресу й той самий стан: це треба знати кожній, що звертається до API, а не
  * лише сторінці входу.
  *
- * Ціль (`serverUrl`) визначається за пріоритетом: сервер активного акаунта → адреса, надана
- * на кроці 1 сторінки входу → `<протокол>://<домен сторінки>:5065`. Перевірка (`checkApi`)
- * питає в цілі `GET /health`; результат — в `apiStatus` (невдача ще й у консолі). Змінилася
- * ціль (надано нову адресу, перемкнувся акаунт) — перевірку запускає той, хто її змінив.
+ * Де шукати API (`checkApi`) — кандидати за пріоритетом: сервер активного акаунта (лише його
+ * збережена адреса) → адреса, надана на кроці 1 сторінки входу (`serverAddressCandidates`) →
+ * origin самої сторінки (за зворотним проксі API й веб-клієнт на одному origin), далі
+ * `<протокол>://<домен сторінки>:5065` (локальний `docker compose`). Кандидатів питаємо
+ * `GET /health` одночасно; перший за пріоритетом, що відповів як наше API, і є сервером
+ * (`serverUrl`). Результат — в `apiStatus` (невдача ще й у консолі). Змінилася ціль (надано
+ * нову адресу, перемкнувся акаунт) — перевірку запускає той, хто її змінив.
  *
  * Сервіс не відповідає за вхід (сесію, токени) і сам не стежить за сервером: стан — це
  * результат останньої перевірки.
@@ -94,6 +145,11 @@ export class ConnectionService {
   /** Домен (hostname, без протоколу й порту), з якого відкрито сторінку. */
   readonly domain: string = location.hostname;
 
+  /** Де шукати API, коли адреси не надано: origin сторінки, далі той самий домен із портом 5065. */
+  private readonly pageCandidates: readonly string[] = [
+    ...new Set([location.origin, `${location.protocol}//${this.domain}:${API_PORT}`]),
+  ];
+
   /**
    * Адреса сервера, надана користувачем на кроці 1 (як введена), або `null`, якщо
    * її не надавали. Діє, поки нема активного акаунта (у акаунта своя адреса
@@ -104,25 +160,46 @@ export class ConnectionService {
   readonly serverAddress: Signal<string | null> = this.serverAddressSignal.asReadonly();
 
   /**
-   * Ціль перевірки (origin сервера): адреса підключення активного акаунта; без
-   * нього — надана адреса, а без неї — домен сторінки. Протокол сторінки
-   * використовується за замовчуванням: з https-сторінки запит на http браузер
-   * заблокує як mixed content.
+   * Що знайшов останній пошук без акаунта: для якої наданої адреси (`null` — домен сторінки) і
+   * за яким origin відповіло наше API.
    */
-  readonly serverUrl: Signal<string> = computed(
-    () =>
-      this.accounts.active()?.server ??
-      parseServerAddress(this.serverAddressSignal())?.origin ??
-      this.pageServerUrl,
-  );
+  private readonly foundSignal = signal<{ readonly address: string | null; readonly origin: string } | null>(null);
+
+  /** Origin, за яким знайшлося API домену сторінки (`null` — ще не знайдено). */
+  private readonly pageServerSignal = signal<string | null>(null);
 
   /**
-   * Сервер за доменом сторінки (`<протокол>://<домен>:5065`) — незалежно від акаунтів і
-   * наданої адреси. Це сервер, на який веде посилання-запрошення (`/join`): колега може
-   * вже мати акаунт на іншому сервері, але запрошення стосується саме цього.
+   * Сервер (origin), з яким працює застосунок: адреса підключення активного акаунта; без нього —
+   * те, що знайшов пошук за наданою адресою чи доменом сторінки. Поки пошук ще нічого не
+   * знаходив — перший кандидат (адреса як введена або origin сторінки). Протокол сторінки
+   * використовується за замовчуванням: з https-сторінки запит на http браузер заблокує як mixed
+   * content.
    */
-  readonly pageServerUrl: string = `${location.protocol}//${this.domain}:${API_PORT}`;
-  readonly apiHealthUrl: Signal<string> = computed(() => `${this.serverUrl()}${API_HEALTH_PATH}`);
+  readonly serverUrl: Signal<string> = computed(() => {
+    const account = this.accounts.active();
+    if (account) {
+      return account.server;
+    }
+    const address = this.serverAddressSignal();
+    const found = this.foundSignal();
+    if (found && found.address === address) {
+      return found.origin;
+    }
+    return serverAddressCandidates(address)[0] ?? this.pageServerUrl;
+  });
+
+  /**
+   * Сервер за доменом сторінки — незалежно від акаунтів і наданої адреси: origin сторінки або
+   * `<протокол>://<домен>:5065`, залежно від того, де відповіло API (поки не знайдено — origin
+   * сторінки). Це сервер, на який веде посилання-запрошення (`/join`): колега може вже мати
+   * акаунт на іншому сервері, але запрошення стосується саме цього. Щоб дочекатися пошуку —
+   * `findPageServer`.
+   */
+  get pageServerUrl(): string {
+    return this.pageServerSignal() ?? this.pageCandidates[0];
+  }
+
+  readonly apiHealthUrl: Signal<string> = computed(() => healthUrl(this.serverUrl()));
 
   private readonly apiStatusSignal = signal<ApiStatus>('unknown');
   readonly apiStatus: Signal<ApiStatus> = this.apiStatusSignal.asReadonly();
@@ -148,10 +225,12 @@ export class ConnectionService {
   }
 
   /**
-   * Перевіряє API за поточною ціллю; результат — в `apiStatus` (невдача ще й у консолі). Повертає
-   * остаточний стан. Нова перевірка скасовує попередню, що ще триває (відповідь зі старої
-   * адреси не має перезаписати результат нової), і той, хто чекав на скасовану, отримує
-   * результат нової.
+   * Шукає й перевіряє API за поточною ціллю (усі кандидати одночасно, перемагає перший за
+   * пріоритетом); результат — в `apiStatus` і `serverUrl` (невдача ще й у консолі). Жоден
+   * кандидат не є нашим API — стан за останнім із них, а `serverUrl` лишається там, де API
+   * знаходили раніше: сервер, що тимчасово мовчить, не переїхав. Повертає остаточний стан. Нова
+   * перевірка скасовує попередню, що ще триває (відповідь зі старої адреси не має перезаписати
+   * результат нової), і той, хто чекав на скасовану, отримує результат нової.
    */
   checkApi(): Promise<ApiStatus> {
     const supersede = this.supersedeCheck;
@@ -162,15 +241,25 @@ export class ConnectionService {
     this.systemStatusSignal.set(null);
     this.systemStatusStateSignal.set('idle');
 
-    const url = this.apiHealthUrl();
+    const account = this.accounts.active();
+    const address = this.serverAddressSignal();
+    const candidates = account ? [account.server] : address ? serverAddressCandidates(address) : this.pageCandidates;
     this.apiStatusSignal.set('checking');
 
     const check = new Promise<ApiStatus>((resolve) => {
-      const subscription = this.requestHealth(url).subscribe(({ status, message }) => {
+      const subscription = this.discover(candidates).subscribe((result) => {
         this.supersedeCheck = null;
+        if (!account) {
+          this.rememberFound(address, result);
+        } else if (isOurApi(result) && this.pageServerSignal() === null && this.pageCandidates.includes(result.origin)) {
+          // Акаунт живе на сервері домену сторінки — отже, відомо, де він: туди й повернеться
+          // застосунок, коли акаунта не стане (вихід), без нового пошуку.
+          this.pageServerSignal.set(result.origin);
+        }
+        const status = apiStatusOf(result);
         this.apiStatusSignal.set(status);
         if (status !== 'healthy') {
-          console.warn(`[ConnectionService] ${message} — ${url}`);
+          console.warn(`[ConnectionService] ${result.message} — ${healthUrl(result.origin)}`);
         }
         resolve(status);
       });
@@ -184,46 +273,31 @@ export class ConnectionService {
   }
 
   /**
-   * Одноразова перевірка сервера (`GET /health`, відповідь «Healthy»), що не чіпає стан
+   * Одноразова перевірка одного сервера (`GET /health`, відповідь «Healthy»), що не чіпає стан
    * сервісу (`apiStatus`, статус системи): сторінка лишається такою, як була, поки триває
    * запит. `server` — origin, який перевіряти (за замовчуванням поточний сервер).
    */
-  async probeApi(server?: string): Promise<boolean> {
-    const url = server ? `${server}${API_HEALTH_PATH}` : this.apiHealthUrl();
-    const { status, message } = await firstValueFrom(this.requestHealth(url));
-    if (status !== 'healthy') {
-      console.warn(`[ConnectionService] Одноразова перевірка: ${message} — ${url}`);
-    }
-    return status === 'healthy';
+  async probeApi(server: string = this.serverUrl()): Promise<boolean> {
+    return (await this.discoverOnce([server])) !== null;
   }
 
   /**
-   * `GET <сервер>/health` з таймаутом; не кидає помилок — невдача теж результат:
-   * - `healthy` — API відповіло зі статусом `Healthy`;
-   * - `unhealthy` — щось відповіло, але не так (помилковий HTTP-статус, інший `status` у тілі);
-   * - `unreachable` — відповіді нема (сервера не існує, порт закритий, таймаут, CORS).
+   * Одноразовий пошук API за введеною адресою (`serverAddressCandidates`: без порту — адреса як
+   * є, далі порт 5065), що не чіпає стан сервісу. Повертає origin, за яким відповіло здорове
+   * API, — саме його зберігає акаунт як адресу підключення, — або `null`: адреса не схожа на
+   * адресу сервера чи API там нема.
    */
-  private requestHealth(url: string): Observable<HealthResult> {
-    return this.http.get<Untrusted<{ status: string }>>(url).pipe(
-      timeout(API_CHECK_TIMEOUT_MS),
-      map((body): HealthResult => {
-        const reported = typeof body?.status === 'string' ? body.status : 'немає';
-        return reported === 'Healthy'
-          ? { status: 'healthy', message: '' }
-          : { status: 'unhealthy', message: `API відповіло, але не «Healthy» (status: ${reported})` };
-      }),
-      catchError((error: unknown) => {
-        if (error instanceof HttpErrorResponse && error.status > 0) {
-          const reported = (error.error as Untrusted<{ status: string }>)?.status;
-          const details = typeof reported === 'string' ? `, status: ${reported}` : '';
-          return of<HealthResult>({ status: 'unhealthy', message: `Щось відповіло, але не здорове API: HTTP ${error.status}${details}` });
-        }
-        return of<HealthResult>({
-          status: 'unreachable',
-          message: 'API недоступне: відповіді немає (не існує, закрите порт/мережа або CORS)',
-        });
-      }),
-    );
+  resolveServer(address: string): Promise<string | null> {
+    return this.discoverOnce(serverAddressCandidates(address));
+  }
+
+  /**
+   * Одноразовий пошук API за доменом сторінки (ті самі кандидати, що й у `checkApi` без акаунта
+   * й наданої адреси), що не чіпає `apiStatus`: знайдений origin стає `pageServerUrl`. Повертає
+   * його, якщо API там здорове, інакше `null`.
+   */
+  findPageServer(): Promise<string | null> {
+    return this.discoverOnce(this.pageCandidates, (origin) => this.pageServerSignal.set(origin));
   }
 
   /**
@@ -318,6 +392,130 @@ export class ConnectionService {
   clearServerAddress(): void {
     this.serverAddressSignal.set(null);
     void this.checkApi();
+  }
+
+  /**
+   * Пошук без акаунта завершено: де API цієї адреси (`address`; `null` — домен сторінки).
+   * Нічого не знайдено — лишається знайдене раніше: сервер, що тимчасово мовчить, не переїхав.
+   */
+  private rememberFound(address: string | null, result: ProbeResult): void {
+    if (!isOurApi(result)) {
+      return;
+    }
+    this.foundSignal.set({ address, origin: result.origin });
+    if (address === null) {
+      this.pageServerSignal.set(result.origin);
+    }
+  }
+
+  /**
+   * Одноразовий пошук серед кандидатів, що не чіпає стан сервісу: origin першого за
+   * пріоритетом, що є нашим API, якщо воно здорове; інакше `null`. `onFound` дізнається, де
+   * знайшлося наше API (навіть нездорове).
+   */
+  private async discoverOnce(candidates: readonly string[], onFound?: (origin: string) => void): Promise<string | null> {
+    if (candidates.length === 0) {
+      return null;
+    }
+    const result = await firstValueFrom(this.discover(candidates));
+    if (isOurApi(result)) {
+      onFound?.(result.origin);
+    }
+    if (result.outcome === 'healthy') {
+      return result.origin;
+    }
+    console.warn(`[ConnectionService] Одноразова перевірка: ${result.message} — ${healthUrl(result.origin)}`);
+    return null;
+  }
+
+  /**
+   * Перевіряє всіх кандидатів одночасно й видає одного: першого за пріоритетом, що відповів як
+   * наше API (здорове чи ні), — решту запитів тоді скасовано; жоден — останнього (його відповідь
+   * і пояснює, чому API не знайдено). Швидша відповідь менш пріоритетного кандидата чекає, поки
+   * відповість чи відпаде пріоритетніший. Відписка скасовує всі запити.
+   */
+  private discover(candidates: readonly string[]): Observable<ProbeResult> {
+    return new Observable<ProbeResult>((subscriber) => {
+      const results: (ProbeResult | undefined)[] = candidates.map(() => undefined);
+      const probes = new Subscription();
+      let done = false;
+
+      // Перший кандидат без відповіді зупиняє вибір: менш пріоритетні чекають на нього.
+      const settle = (): void => {
+        for (const [index, result] of results.entries()) {
+          if (!result) {
+            return;
+          }
+          if (isOurApi(result) || index === results.length - 1) {
+            done = true;
+            probes.unsubscribe();
+            subscriber.next(result);
+            subscriber.complete();
+            return;
+          }
+        }
+      };
+
+      candidates.forEach((origin, index) => {
+        if (done) {
+          return;
+        }
+        probes.add(
+          this.probe(origin).subscribe((result) => {
+            results[index] = result;
+            if (!done) {
+              settle();
+            }
+          }),
+        );
+      });
+      return () => probes.unsubscribe();
+    });
+  }
+
+  /** Один запит `GET <origin>/health` і що він означає (`ProbeOutcome`); помилкою не завершується. */
+  private probe(origin: string): Observable<ProbeResult> {
+    return this.http.get<Untrusted<{ status: string }>>(healthUrl(origin)).pipe(
+      timeout(API_CHECK_TIMEOUT_MS),
+      map((body): ProbeResult => {
+        const reported = reportedStatus(body);
+        if (reported === null) {
+          return { origin, outcome: 'not-api', message: 'Щось відповіло, але це не наше API (нема поля status)' };
+        }
+        return reported === 'Healthy'
+          ? { origin, outcome: 'healthy', message: '' }
+          : { origin, outcome: 'unhealthy', message: `API відповіло, але не «Healthy» (status: ${reported})` };
+      }),
+      catchError((error: unknown) => {
+        if (!(error instanceof HttpErrorResponse) || error.status === 0) {
+          return of<ProbeResult>({
+            origin,
+            outcome: 'unreachable',
+            message: 'API недоступне: відповіді немає (не існує, закрите порт/мережа або CORS)',
+          });
+        }
+        // Тіло помилки HttpClient розбирає як JSON, коли може; нерозібране (HTML, текст) — не обʼєкт.
+        // 404 — це завжди «тут API нема», навіть із JSON (problem details теж має поле `status`).
+        const reported = error.status === 404 ? null : reportedStatus(error.error as Untrusted<{ status: string }>);
+        return of<ProbeResult>(
+          reported === null
+            ? { origin, outcome: 'not-api', message: `Щось відповіло, але це не наше API: HTTP ${error.status}` }
+            : { origin, outcome: 'unhealthy', message: `Щось відповіло, але не здорове API: HTTP ${error.status}, status: ${reported}` },
+        );
+      }),
+    );
+  }
+}
+
+/** Стан підключення за відповіддю кандидата, що переміг: не наше API — те саме, що нездорове. */
+function apiStatusOf(result: ProbeResult): ApiStatus {
+  switch (result.outcome) {
+    case 'healthy':
+      return 'healthy';
+    case 'unreachable':
+      return 'unreachable';
+    default:
+      return 'unhealthy';
   }
 }
 

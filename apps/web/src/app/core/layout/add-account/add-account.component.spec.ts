@@ -50,10 +50,11 @@ describe('AddAccountComponent', () => {
     TestBed.inject(TranslateService).setTranslation('uk', uk);
     http = TestBed.inject(HttpTestingController);
     connection = TestBed.inject(ConnectionService);
-    http.expectOne(connection.apiHealthUrl());
+    // Пошук API на старті (origin сторінки й порт 5065): обидва запити забираємо без відповіді.
+    http.match((request) => request.url.endsWith('/health'));
     current = connection.serverUrl();
     // Сервер перевіряє сама форма входу (її спек); тут він «недоступний», щоб не було запитів.
-    vi.spyOn(connection, 'probeApi').mockResolvedValue(false);
+    vi.spyOn(connection, 'resolveServer').mockResolvedValue(null);
     navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     // Анімацію закриття в jsdom ніхто не завершить: вікно «закривається» одразу.
     openModal = vi.spyOn(ModalComponent.prototype, 'open').mockImplementation(() => undefined);
@@ -78,7 +79,7 @@ describe('AddAccountComponent', () => {
     it('does not exist until the window is opened', () => {
       const { page } = create();
       expect(page.forms()).toEqual([]);
-      expect(connection.probeApi).not.toHaveBeenCalled();
+      expect(connection.resolveServer).not.toHaveBeenCalled();
     });
 
     it('is drawn for the current server, with no e-mail and no key, when the window is opened', () => {

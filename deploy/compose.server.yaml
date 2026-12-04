@@ -1,6 +1,8 @@
 # A server with a domain name. Caddy gets a Let's Encrypt certificate for CRM_DOMAIN and serves
-# the web client on https://<domain> and the API on https://<domain>:5065: the web client looks
-# for the API on port 5065 of the domain it was opened from. Ports 80, 443 and 5065 must be open.
+# the web client and the API on https://<domain>: the web client looks for the API on the address
+# it was opened from first. The API also stays on https://<domain>:5065, where web clients up to
+# v1.1 looked for it and where the accounts they saved still connect. Ports 80, 443 and 5065 must
+# be open.
 
 x-logging: &logging
   driver: json-file
@@ -11,7 +13,9 @@ x-logging: &logging
 services:
   api:
     environment:
-      FileStorage__BaseUrl: https://${CRM_DOMAIN:?Set CRM_DOMAIN in .env}:5065
+      # File links must lead to the address where the web client finds the API: it sends the
+      # sign-in token only there.
+      FileStorage__BaseUrl: https://${CRM_DOMAIN:?Set CRM_DOMAIN in .env}
       CorsSettings__AllowedOrigins__0: https://${CRM_DOMAIN}
       Bootstrap__AllowAnonymousFirstAdmin: "false"
 

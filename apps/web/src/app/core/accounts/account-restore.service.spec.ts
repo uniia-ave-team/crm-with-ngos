@@ -36,6 +36,11 @@ describe('AccountRestoreService', () => {
   });
 
   const idOf = (server: string) => accounts.accounts().find((account) => account.server === server)!.id;
+  /**
+   * Запити, на які ще можна відповісти. Скасовані (новий пошук API скасовує попередній, а знайдене
+   * здорове API — менш пріоритетних кандидатів) лишаються в списку, але відповісти на них не можна.
+   */
+  const openRequests = () => http.match(() => true).filter((request) => !request.cancelled);
   const waitFor = (url: string) => vi.waitFor(() => http.expectOne(url));
 
   describe('the search and the switch by a tile go one at a time', () => {
@@ -153,7 +158,7 @@ describe('AccountRestoreService', () => {
     let done = false;
     void result.then(() => (done = true));
     await vi.waitFor(() => {
-      http.match(() => true).forEach((request) => request.error(new ProgressEvent('error')));
+      openRequests().forEach((request) => request.error(new ProgressEvent('error')));
       expect(done).toBe(true);
     });
 
@@ -179,7 +184,7 @@ describe('AccountRestoreService', () => {
       let done = false;
       void promise.then(() => (done = true));
       await vi.waitFor(() => {
-        for (const request of http.match(() => true)) {
+        for (const request of openRequests()) {
           urls.push(request.request.url);
           request.error(fail());
         }
@@ -301,7 +306,7 @@ describe('AccountRestoreService', () => {
     /** Відповідає помилкою на всі запити, що ще висять, поки не станеться перехід. */
     async function failTheRestUntilNavigation(): Promise<void> {
       await vi.waitFor(() => {
-        http.match(() => true).forEach((request) => request.error(new ProgressEvent('error')));
+        openRequests().forEach((request) => request.error(new ProgressEvent('error')));
         expect(navigate).toHaveBeenCalled();
       });
     }
@@ -366,7 +371,7 @@ describe('AccountRestoreService', () => {
       expect(accounts.switching()).toBe(true);
 
       health.error(new ProgressEvent('error'));
-      http.match(() => true).forEach((request) => request.error(new ProgressEvent('error')));
+      openRequests().forEach((request) => request.error(new ProgressEvent('error')));
       await result;
       await failTheRestUntilNavigation();
       expect(accounts.switching()).toBe(false);

@@ -10,7 +10,7 @@ import { ConnectionService } from '../core/connection/connection.service';
 import { RequestFailure } from '../core/http/request-failure';
 import { SuccessNoticeService } from '../core/notice/success-notice.service';
 import { UsersService } from '../core/users/users.service';
-import { isPasswordTooLong, isStrongPassword } from '../shared/password-fields/password-rules';
+import { DEFAULT_PASSWORD_POLICY, isPasswordTooLong, isStrongPassword } from '../shared/password-fields/password-rules';
 import { PasswordFieldsComponent } from '../shared/password-fields/password-fields.component';
 import { tokenFromFragment } from '../core/auth/link-token';
 
@@ -18,12 +18,14 @@ import { tokenFromFragment } from '../core/auth/link-token';
  * Сторінка нового пароля за посиланням (`/reset-password#token=…`): колега переходить за
  * посиланням із вікна «Посилання для скидання пароля створено» й задає новий пароль. Без стражів
  * і без бічного меню, вигляд — картка, як на `/join` (стилі спільні з нею). Сервер — той, на домен
- * якого веде посилання (`ConnectionService.pageServerUrl`), а не сервер активного акаунта.
+ * якого веде посилання (`ConnectionService.findPageServer`: origin сторінки, далі порт 5065), а не
+ * сервер активного акаунта.
  *
- * Спершу — перевірка токена (`GET /api/v1/users/reset-password/validate`, «Перевіряємо посилання…»):
- * сервер відхилив токен (400: строк минув, ним уже скористалися чи він пошкоджений) або токена в
- * посиланні нема — замість форми «Посилання неактивне…» з «Назад»; інша невдача (сервер не відповів,
- * помилка сервера) — «Не вдалося перевірити посилання…» з «Спробувати ще раз».
+ * Спершу — пошук сервера й перевірка токена (`GET /api/v1/users/reset-password/validate`,
+ * «Перевіряємо посилання…»): сервер відхилив токен (400: строк минув, ним уже скористалися чи він
+ * пошкоджений) або токена в посиланні нема — замість форми «Посилання неактивне…» з «Назад»; інша
+ * невдача (API за доменом сторінки не знайшлося, сервер не відповів, помилка сервера) — «Не вдалося
+ * перевірити посилання…» з «Спробувати ще раз».
  *
  * Форма: пошта акаунта, пароль якого скидають (з перевірки, змінити не можна — як на `/join`),
  * «Пароль» і «Повторити пароль» (`app-password-fields`, умови сервера, щонайбільше 128
@@ -45,9 +47,20 @@ export class ResetPasswordPage {
   private readonly users = inject(UsersService);
   private readonly router = inject(Router);
   private readonly successNotice = inject(SuccessNoticeService);
+  private readonly passwordPolicies = inject(PasswordPolicyService);
 
-  /** Умови до пароля сервера, на якому задають пароль (`PasswordPolicyService`). */
-  protected readonly passwordPolicy = inject(PasswordPolicyService).policy(this.connection.pageServerUrl);
+  /** Сервер посилання: де знайшлося API домену сторінки (`null` — ще шукаємо чи не знайшли). */
+  private readonly server = signal<string | null>(null);
+
+  /**
+   * Умови до пароля сервера, на якому задають пароль (`PasswordPolicyService`); поки сервер не
+   * знайдено — умови за замовчуванням.
+   */
+  protected readonly passwordPolicy = computed(() => {
+    const server = this.server();
+    // Сам виклик (кеш і запит) — не частина обчислення: стежимо лише за сигналом умов.
+    return server ? untracked(() => this.passwordPolicies.policy(server))() : DEFAULT_PASSWORD_POLICY;
+  });
 
   /** Фрагмент адреси сторінки (`#token=…`). */
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
@@ -133,11 +146,12 @@ export class ResetPasswordPage {
       return;
     }
     this.submitted.set(true);
-    if (this.passwordError() || this.passwordRepeatError()) {
+    const server = this.server();
+    if (this.passwordError() || this.passwordRepeatError() || !server) {
       return;
     }
     this.saving.set(true);
-    const result = await this.users.resetPassword(this.connection.pageServerUrl, this.token() ?? '', this.password());
+    const result = await this.users.resetPassword(server, this.token() ?? '', this.password());
     this.saving.set(false);
     if (result === 'passwordRejected') {
       this.passwordRejected.set(true);
@@ -152,7 +166,10 @@ export class ResetPasswordPage {
     void this.router.navigateByUrl(RELOGIN_URL, { replaceUrl: true });
   }
 
-  /** Перевіряє токен посилання й бере з відповіді пошту акаунта; без токена — «неактивне». */
+  /**
+   * Шукає сервер за доменом сторінки, перевіряє на ньому токен посилання й бере з відповіді пошту
+   * акаунта; без токена — «неактивне» (сервер тоді не потрібен).
+   */
   private async validate(token: string | undefined): Promise<void> {
     const id = ++this.checkId;
     if (!token) {
@@ -160,7 +177,16 @@ export class ResetPasswordPage {
       return;
     }
     this.check.set('loading');
-    const details = await this.users.validatePasswordReset(this.connection.pageServerUrl, token);
+    const server = await this.connection.findPageServer();
+    if (id !== this.checkId) {
+      return;
+    }
+    if (!server) {
+      this.check.set('failed');
+      return;
+    }
+    this.server.set(server);
+    const details = await this.users.validatePasswordReset(server, token);
     if (id !== this.checkId) {
       return;
     }

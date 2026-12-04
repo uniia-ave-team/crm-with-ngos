@@ -61,9 +61,23 @@ describe('ResetPasswordPage', () => {
     return opened;
   }
 
-  /** Відповідь на перевірку посилання (тіло або помилка зі статусом `status`). */
+  /**
+   * Сервер посилання шукається за доменом сторінки: спершу її origin, далі порт 5065. У цих тестах
+   * сторінку віддає веб-контейнер (на /health — 404), а API — на порту 5065.
+   */
+  function answerHealth(): void {
+    for (const request of http.match(`${location.origin}/health`).filter((r) => !r.cancelled)) {
+      request.flush('Not found', { status: 404, statusText: 'Not Found' });
+    }
+    for (const request of http.match(`${server}/health`).filter((r) => !r.cancelled)) {
+      request.flush({ status: 'Healthy' });
+    }
+  }
+
+  /** Сервер знайдено; відповідь на перевірку посилання (тіло або помилка зі статусом `status`). */
   async function answerCheck(fixture: { detectChanges(): void }, body: object | null, status = 200) {
-    const request = http.expectOne((candidate) => candidate.url === validateUrl);
+    answerHealth();
+    const request = await vi.waitFor(() => http.expectOne((candidate) => candidate.url === validateUrl));
     request.flush(body, { status, statusText: 'x' });
     await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
@@ -213,6 +227,21 @@ describe('ResetPasswordPage', () => {
     expect(element.querySelector('app-password-fields')).toBeNull();
     buttonByText(element, uk.common.back).click();
     expect(navigate).toHaveBeenCalledWith(RELOGIN_URL);
+  });
+
+  it('offers to check again when no API answers on the domain of the page', async () => {
+    const { fixture, element } = open('tok');
+    for (const request of http.match(`${location.origin}/health`).filter((r) => !r.cancelled)) {
+      request.flush('Not found', { status: 404, statusText: 'Not Found' });
+    }
+    for (const request of http.match(`${server}/health`).filter((r) => !r.cancelled)) {
+      request.error(new ProgressEvent('error'));
+    }
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('.auth-error')?.textContent).toContain(uk.resetPassword.checkFailed);
+    });
+    http.expectNone((candidate) => candidate.url === validateUrl);
   });
 
   it('offers to check again when the check failed for another reason, and shows the form after that', async () => {
