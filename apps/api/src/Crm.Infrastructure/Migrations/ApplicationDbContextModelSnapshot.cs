@@ -87,7 +87,7 @@ namespace Crm.Infrastructure.Migrations
                     b.Property<NpgsqlTsVector>("SearchVector")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("tsvector")
-                        .HasComputedColumnSql("jsonb_to_tsvector('simple', \"Data\", '[\"string\"]')", true);
+                        .HasComputedColumnSql("jsonb_to_tsvector('simple', crm_plain_text_values(\"Data\"), '[\"string\"]')", true);
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");

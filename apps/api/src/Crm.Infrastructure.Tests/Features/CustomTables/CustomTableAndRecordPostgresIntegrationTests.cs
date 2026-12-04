@@ -1102,11 +1102,17 @@ public class CustomTableAndRecordPostgresIntegrationTests(
         var ostap = Row("<b>Остап Гончар</b>");
         var hanna = Row("Ганна Вишиванка");
         var lesia = Row("<div style=\"background-color: #fde2e4\"><i>Леся</i> Медяник</div>");
-        AssignPositions(ostap, hanna, lesia);
+
+        // Words formatted only in part, a line break between words, block markup, and an escaped ampersand.
+        var marko = Row("<b>Ма</b>рко Свіч<u>кар</u>");
+        var daryna = Row("<div style=\"background-color: #cdeaf5\">Дарина<br><s>Лис</s>енко</div>");
+        var bohdan = Row("<p>Богдан</p><p>Коваль</p>");
+        var andrii = Row("<b>Андрій &amp; Ко</b>");
+        AssignPositions(ostap, hanna, lesia, marko, daryna, bohdan, andrii);
 
         await using (var setupCtx = fixture.CreateDbContext())
         {
-            setupCtx.AddRange(ngo, table, nameField, ostap, hanna, lesia);
+            setupCtx.AddRange(ngo, table, nameField, ostap, hanna, lesia, marko, daryna, bohdan, andrii);
             await setupCtx.SaveChangesAsync(ct);
         }
 
@@ -1115,18 +1121,36 @@ public class CustomTableAndRecordPostgresIntegrationTests(
             await using var readCtx = fixture.CreateDbContext();
             var repo = new CustomRecordRepository(readCtx);
 
-            foreach (var (term, expected) in new[] { ("Остап", ostap), ("Гонч", ostap), ("Леся", lesia), ("Медяник", lesia), ("Леся Мед", lesia), ("Ганна", hanna) })
+            var expectations = new[]
+            {
+                ("Остап", ostap), ("Гонч", ostap), ("Леся", lesia), ("Медяник", lesia), ("Леся Мед", lesia), ("Ганна", hanna),
+
+                // A word is found whole even when only part of it is formatted.
+                ("Марко", marko), ("Мар", marko), ("Свічкар", marko), ("Марко Свічкар", marko),
+                ("Лисенко", daryna), ("Дарина Лис", daryna),
+
+                // A line break and block markup keep the words apart.
+                ("Дарина", daryna), ("Богдан", bohdan), ("Коваль", bohdan),
+                ("Андрій Ко", andrii),
+            };
+
+            foreach (var (term, expected) in expectations)
             {
                 var matched = await repo.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: term, cancellationToken: ct);
                 matched.Items.Select(r => r.Id).ShouldBe([expected.Id], $"Expected search term '{term}' to match one record.");
             }
 
-            // The markup itself is not indexed: tag names, attributes, and colours never match.
-            foreach (string term in new[] { "div", "style", "background", "fde2e4" })
+            // The markup itself is not indexed (tag names, attributes, colours, entity names), and neither are
+            // the pieces of a word that formatting used to split off or words glued across a line break.
+            foreach (string term in new[] { "div", "style", "background", "fde2e4", "cdeaf5", "amp", "рко", "кар", "енко", "ДаринаЛисенко", "БогданКоваль" })
             {
                 var matched = await repo.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: term, cancellationToken: ct);
-                matched.TotalCount.ShouldBe(0, $"Expected markup term '{term}' to match nothing.");
+                matched.TotalCount.ShouldBe(0, $"Expected term '{term}' to match nothing.");
             }
+
+            // Indexing plain text never changes what is stored or returned.
+            var found = await repo.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: "Марко", cancellationToken: ct);
+            found.Items.Single().Data[nameKey]!.GetValue<string>().ShouldBe("<b>Ма</b>рко Свіч<u>кар</u>");
         }
         finally
         {
