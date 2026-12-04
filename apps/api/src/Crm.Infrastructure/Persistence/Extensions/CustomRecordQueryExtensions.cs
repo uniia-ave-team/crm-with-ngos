@@ -91,7 +91,17 @@ public static class CustomRecordQueryExtensions
     }
 
     /// <summary>
-    /// Applies smart NULLS-LAST ordering against a pre-normalized JSONB field ID key within <see cref="CustomRecord.Data"/>.
+    /// Builds the SQL-translatable selector of the text a person sees in a cell: the JSONB value at
+    /// <paramref name="normalizedFieldId"/> within <see cref="CustomRecord.Data"/> without its formatting markup
+    /// (inline tags, line breaks, and the cell background wrapper), so formatting never affects ordering.
+    /// </summary>
+    /// <param name="normalizedFieldId">The canonical lowercase GUID string matching the JSONB property key.</param>
+    /// <returns>The plain-text cell value selector.</returns>
+    public static Expression<Func<CustomRecord, string?>> PlainFieldTextSelector(string normalizedFieldId)
+        => r => PostgresTextFunctions.PlainText(JsonbFunctionsExtensions.JsonbExtractPathText(r.Data, normalizedFieldId));
+
+    /// <summary>
+    /// Applies smart NULLS-LAST ordering against the plain text of a pre-normalized JSONB field ID key within <see cref="CustomRecord.Data"/>.
     /// </summary>
     /// <param name="query">The input <see cref="IQueryable{CustomRecord}"/> sequence to be sorted.</param>
     /// <param name="normalizedFieldId">The canonical lowercase GUID string matching the JSONB property key.</param>
@@ -104,7 +114,7 @@ public static class CustomRecordQueryExtensions
         InferredSortKind sortKind,
         bool isDescending)
         => query.ApplySmartNullsLastOrdering(
-            r => JsonbFunctionsExtensions.JsonbExtractPathText(r.Data, normalizedFieldId),
+            PlainFieldTextSelector(normalizedFieldId),
             sortKind,
             IdSelector,
             isDescending);

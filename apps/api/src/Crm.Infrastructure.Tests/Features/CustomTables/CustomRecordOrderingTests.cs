@@ -114,6 +114,46 @@ public class CustomRecordOrderingTests
     }
 
     [Theory]
+    [InlineData(SortOrderConstants.Ascending, InferredSortKind.Text)]
+    [InlineData(SortOrderConstants.Descending, InferredSortKind.Text)]
+    [InlineData(SortOrderConstants.Ascending, InferredSortKind.Number)]
+    [InlineData(SortOrderConstants.Descending, InferredSortKind.Date)]
+    public void OrderByCustomRecordWhenOrderByFieldIdShouldSortByPlainTextOfTheStoredValue(string sortOrder, InferredSortKind sortKind)
+    {
+        using var context = CreateContext();
+        var baseQuery = context.Set<CustomRecord>().Where(r => r.CustomTableId == Guid.NewGuid());
+
+        var orderedQuery = baseQuery.OrderByCustomRecord(SampleFieldId, sortOrder, sortKind);
+        var sql = orderedQuery.ProjectToType<CustomRecordDto>().ToQueryString();
+        string orderByClause = sql[sql.IndexOf("ORDER BY", StringComparison.Ordinal)..];
+
+        const string plainTextCall = PostgresConstants.PlainTextFunction + "(jsonb_extract_path_text(";
+        orderByClause.ShouldContain(plainTextCall);
+        orderByClause.Replace(plainTextCall, string.Empty).ShouldNotContain("jsonb_extract_path_text");
+    }
+
+    [Fact]
+    public void BuildSampleQueryWithPlainFieldTextSelectorShouldSamplePlainTextValues()
+    {
+        using var context = CreateContext();
+        var tableId = Guid.CreateVersion7();
+
+        IOrderedQueryable<CustomRecord> ordered = context.Set<CustomRecord>()
+            .AsNoTracking()
+            .Where(r => r.CustomTableId == tableId)
+            .OrderBy(r => r.Position)
+            .ThenBy(r => r.Id);
+
+        string sql = ordered
+            .BuildSampleQuery(CustomRecordQueryExtensions.PlainFieldTextSelector(SampleFieldId))
+            .ToQueryString();
+
+        sql.ShouldContain($"SELECT {PostgresConstants.PlainTextFunction}(jsonb_extract_path_text(");
+        sql.ShouldContain("IS NOT NULL");
+        sql.ShouldContain("LIMIT");
+    }
+
+    [Theory]
     [InlineData(InferredSortKind.Number, PostgresConstants.TryNumericFunction)]
     [InlineData(InferredSortKind.Boolean, PostgresConstants.TryBooleanFunction)]
     [InlineData(InferredSortKind.Date, PostgresConstants.TryDateFunction)]

@@ -242,7 +242,7 @@ public sealed class CustomRecordRepository(
             .ThenBy(r => r.Id);
 
         InferredSortKind sortKind = await tableOrderedQuery.DetectSortKindAsync(
-            r => JsonbFunctionsExtensions.JsonbExtractPathText(r.Data, normalizedFieldId),
+            CustomRecordQueryExtensions.PlainFieldTextSelector(normalizedFieldId),
             cancellationToken);
 
         return filteredQuery.OrderByNormalizedFieldId(normalizedFieldId, sortKind, isDescending);

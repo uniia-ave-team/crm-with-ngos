@@ -63,6 +63,12 @@ internal static class PostgresConstants
     public const string SyncJsonbKeysFunction = "crm_sync_jsonb_keys";
 
     /// <summary>
+    /// Custom PostgreSQL function reducing a stored rich-text value to the plain text a person sees
+    /// (formatting tags and the cell background wrapper removed, HTML entities decoded).
+    /// </summary>
+    public const string PlainTextFunction = "crm_plain_text";
+
+    /// <summary>
     /// Custom PostgreSQL function safely casting text to <c>numeric</c> (excluding NaN and Infinity).
     /// </summary>
     public const string TryNumericFunction = "crm_try_numeric";

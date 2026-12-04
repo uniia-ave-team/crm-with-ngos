@@ -23,6 +23,7 @@ public static class ModelBuilderDbFunctionsExtensions
         RegisterJsonbExtractPathText(modelBuilder, typeof(JsonDocument));
         RegisterSyncJsonbKeys(modelBuilder);
         RegisterTsVectorHelpers(modelBuilder);
+        RegisterPlainText(modelBuilder);
 
         RegisterSafeCast(modelBuilder, nameof(PostgresCastFunctions.SafeCastNumber), PostgresConstants.TryNumericFunction, PostgresConstants.Numeric);
         RegisterSafeCast(modelBuilder, nameof(PostgresCastFunctions.SafeCastBoolean), PostgresConstants.TryBooleanFunction, PostgresConstants.Boolean);
@@ -86,6 +87,20 @@ public static class ModelBuilderDbFunctionsExtensions
             .HasStoreType(PostgresConstants.Text)
             .HasParameter("values", p => p.HasStoreType(PostgresConstants.TextArray))
             .HasParameter("delimiter", p => p.HasStoreType(PostgresConstants.Text));
+    }
+
+    private static void RegisterPlainText(ModelBuilder modelBuilder)
+    {
+        var method = typeof(PostgresTextFunctions).GetMethod(
+            nameof(PostgresTextFunctions.PlainText),
+            [typeof(string)])
+            ?? throw new InvalidOperationException($"{nameof(PostgresTextFunctions.PlainText)} registration failed.");
+
+        modelBuilder.HasDbFunction(method)
+            .HasName(PostgresConstants.PlainTextFunction)
+            .HasSchema(null)
+            .HasStoreType(PostgresConstants.Text)
+            .HasParameter("value", p => p.HasStoreType(PostgresConstants.Text));
     }
 
     private static void RegisterSafeCast(
