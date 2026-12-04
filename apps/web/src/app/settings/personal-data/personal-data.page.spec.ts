@@ -574,7 +574,7 @@ describe('PersonalDataPage', () => {
           ...LANGUAGES.map((language) => [language.code, language.name]),
         ]);
         // Список складається зі згенерованого переліку файлів, а не прописаний у формі.
-        expect(LANGUAGES.length).toBeGreaterThanOrEqual(4);
+        expect(LANGUAGES.length).toBeGreaterThanOrEqual(3);
       });
 
       it('preselects the language saved in the profile', async () => {

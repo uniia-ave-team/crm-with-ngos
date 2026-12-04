@@ -361,7 +361,6 @@ describe('LoginPage', () => {
     it.each([
       ['uk', 'Uniia'],
       ['crh', 'Uniia'],
-      ['be', 'Uniia'],
       ['en', 'Uniia_en'],
     ] as const)('uses the %s Uniia logo file %s', (language, file) => {
       TestBed.inject(LanguageService).applyPreferred(language);

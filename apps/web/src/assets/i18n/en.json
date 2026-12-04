@@ -1,3 +1,1052 @@
 {
-  "name": "English"
+  "name": "English",
+  "common": {
+    "appName": "Yavir",
+    "pageTitle": "{{ngo}} — {{app}}",
+    "emptyState": "It is empty here for now",
+    "mainNav": "Main Navigation",
+    "collapsePanel": "Collapse panel",
+    "expandPanel": "Expand panel",
+    "back": "Back",
+    "empty": "—",
+    "close": "Close",
+    "yes": "Yes",
+    "no": "No",
+    "cancel": "Cancel",
+    "storageFull": "Browser storage is full: account changes will not be saved after the page reload. Free up space in website data in your browser's settings.",
+    "maintenance": {
+      "scheduled": "Maintenance scheduled: from {{start}} to {{end}}",
+      "ongoing": "Maintenance ongoing (till {{end}})"
+    },
+    "pleaseWait": "Please wait...",
+    "passwordRequirements": {
+      "length": "At least {{count}} characters",
+      "lowercase": "At least one lowercase",
+      "uppercase": "At least one uppercase",
+      "digit": "At least one number",
+      "special": "At least one special character",
+      "match": "Passwords match"
+    },
+    "required": "Required field",
+    "list": {
+      "separator": ", ",
+      "and": " and ",
+      "or": " or "
+    },
+    "home": "Home",
+    "sort": {
+      "open": "Sort",
+      "by": "Sort order",
+      "asc": "Ascending (A–Z)",
+      "desc": "Descending (Z–A)"
+    },
+    "search": "Search",
+    "searchClose": "Close search"
+  },
+  "nav": {
+    "calendar": "Calendar",
+    "planner": "Planner",
+    "knowledgeBase": "Knowledge Base",
+    "colleagues": "Colleagues",
+    "adminPanel": "Admin",
+    "profile": "Profile and Settings",
+    "zorya": "Zoria",
+    "logo": "Yavir Planner",
+    "account": {
+      "menu": "Accounts Menu",
+      "accounts": "Accounts",
+      "account": "Account",
+      "add": "Add account",
+    "signIn": "Sign in",
+    "remove": "Delete account",
+      "settings": "Settings",
+      "signOut": "Sign out",
+      "outdated": "Session expired",
+      "unavailable": "Server not responding"
+    }
+  },
+  "page": {
+    "calendar": "Calendar",
+    "planner": "Planner",
+    "knowledgeBase": "Knowledge Base",
+    "colleagues": "Colleagues",
+    "settings": "Settings"
+  },
+  "admin": {
+    "title": "Admin",
+    "name": "Name",
+    "logo": "Logo",
+    "chooseFile": "Select file...",
+    "noFile": "No file selected",
+    "logoHint": "{{types}}, up to {{size}} MB.",
+    "logoSaveHint": "Press Save button below to update your logo",
+    "save": "Save",
+    "saving": "Saving…",
+    "result": {
+      "name": "Organization's name changed.",
+      "logo": "Organization's logo changed.",
+      "images": "Sign-in screen image changed.",
+      "ngoFailed": {
+        "invalid": "Could not change organization's name and logo: data server did not accept data. Check your input and try again.",
+        "unauthorized": "Could not change organization's name and logo: session expired. Sign in again.",
+        "forbidden": "Could not change organization's name and logo: access forbidden.",
+        "unreachable": "Could not change organization's name and logo: server not responding. Please try again.",
+        "error": "Could not change organization's name and logo: something went wrong. Please try again."
+      },
+      "logoFailed": {
+        "invalid": "Could not change organization's logo: data server did not accept data. Select another file and try again.",
+        "unauthorized": "Could not change organization's logo: session expired. Sign in again.",
+        "forbidden": "Could not change organization's logo: access forbidden.",
+        "unreachable": "Could not change organization's logo: server not responding. Please try again.",
+        "error": "Could not change organization's logo: something went wrong. Please try again.",
+        "quotaExceeded": "Could not change organization's logo: ran out of space for files on the server. Contact the server's admin."
+      },
+      "imagesFailed": {
+        "invalid": "Could not fully change the sign-in screen image: data server did not accept data. Check your files and try again.",
+        "unauthorized": "Could not fully change the sign-in screen image: session expired. Log in again.",
+        "forbidden": "Could not fully change the sign-in screen image: access forbidden.",
+        "unreachable": "Could not fully change the sign-in screen image: server not responding. Please try again.",
+        "error": "Could not fully change the sign-in screen image: something went wrong. Please try again.",
+        "quotaExceeded": "Could not fully change the sign-in screen image: ran out of space for files on the server. Contact the server's admin."
+      }
+    },
+    "images": {
+      "title": "Sign-in screen image",
+      "empty": "Sign-in screen image is empty",
+      "loading": "Loading…",
+      "saving": "Saving…",
+      "alt": "Sign-in screen image {{number}}",
+      "add": "Add image",
+      "remove": "Remove image",
+      "error": {
+        "type": "Only {{types}} supported.",
+        "size": "Could not upload. Maximum file size: {{size}} MB.",
+        "load": "Failed to retrieve the sign-in screen image. Please try again."
+      }
+    },
+    "error": {
+      "nameRequired": "Name required.",
+      "logoType": "Only {{types}} supported.",
+      "logoSize": "Could not upload: maximum file size: {{size}} MB."
+    }
+  },
+  "colleagues": {
+    "roles": "Roles",
+    "add": "Add",
+    "searchPlaceholder": "Search: name, email, or phone number",
+    "disabled": "Account disabled",
+    "columns": {
+      "name": "Full name",
+      "position": "Position",
+      "email": "Email",
+      "phone": "Phone number",
+      "emergencyContact": "Emergency contact"
+    },
+    "colleagueForm": {
+      "title": "Add colleague",
+      "email": "Email",
+      "roles": "Roles",
+      "submit": "Submit",
+      "error": {
+        "emailRequired": "Email required.",
+        "emailInvalid": "Email invalid.",
+        "rolesRequired": "Select at least one role."
+      },
+      "saveError": {
+        "invalid": "Could not create the invitation: data server did not accept data.",
+        "exists": "Could not create the invitation: colleague with this email already exists.",
+        "unauthorized": "Could not create the invitation: session expired. Sign in again.",
+        "forbidden": "Could not create the invitation: access forbidden.",
+        "unreachable": "Could not create the invitation: server not responding. Please try again.",
+        "error": "Could not create the invitation. Please try again."
+      }
+    },
+    "passwordReset": {
+      "title": "Password reset link created",
+      "hint": "Share this link with your colleague for them to set a new password.",
+      "link": "Password reset link",
+      "shareTitle": "Password reset in Yavir system",
+      "shareIntro": "Set a new password to Yavir system used by {{ngo}}.",
+      "shareIntroNoNgo": "Set a new password to Yavir system.",
+      "shareOutro": "The link below is valid till {{date}}.",
+      "shareOutroNoDate": "Please use the link below."
+    },
+    "invitation": {
+      "title": "Invitation created",
+      "hint": "Share this link with your colleague for them to complete registration.",
+      "link": "Link for colleague",
+      "forEmail": "For email",
+      "expires": "Valid till",
+      "copy": "Copy link",
+      "share": "Share",
+      "shareTitle": "Invitation to Yavir system",
+      "shareIntro": "You received an invitation to join Yavir system used by {{ngo}}.",
+      "shareIntroNoNgo": "You received an invitation to join Yavir system.",
+      "shareOutro": "You may registrate via the link below till {{date}}.",
+      "shareOutroNoDate": "You may registrate via the link below.",
+      "shareFailed": "Could not share: copy and send the link manually.",
+      "copied": "Link copied",
+      "copyFailed": "Could not copy. Select the link and copy manually.",
+      "close": "Close"
+    },
+    "profileForm": {
+      "title": "Colleague's data",
+      "loading": "Loading…",
+      "pronounOtherInput": "Colleague's pronouns",
+      "loadError": {
+        "invalid": "Could not receive colleague's data: data server did not accept the request.",
+        "unauthorized": "Could not receive colleague's data: session expired. Sign in again.",
+        "forbidden": "Could not receive colleague's data: access forbidden.",
+        "unreachable": "Could not receive colleague's data: server not responding. Please try again.",
+        "error": "Could not receive colleague's data. Please try again."
+      },
+      "saveError": {
+        "invalid": "Could not save colleague's data: data server did not accept data. Check your input.",
+        "unauthorized": "Could not save colleague's data: session expired. Sign in again.",
+        "forbidden": "Could not save colleague's data: access forbidden.",
+        "unreachable": "Could not save colleague's data: server not responding. Please try again.",
+        "error": "Could not save colleague's data. Please try again."
+      },
+      "avatarError": {
+        "invalid": "Data saved, but avatar not changed: data server did not accept the file. Select another file and try again.",
+        "unauthorized": "Data saved, but avatar not changed: session expired. Sign in again.",
+        "forbidden": "Data saved, but avatar not changed: access forbidden.",
+        "unreachable": "Data saved, but avatar not changed: server not responding. Please try again.",
+        "error": "Data saved, but avatar not changed. Please try again.",
+        "quotaExceeded": "Data saved, but avatar not changed: ran out of space for files on the server. Contact the server's admin."
+      },
+      "rolesError": {
+        "invalid": "Data saved, but not all role changes applied: data server did not accept the request.",
+        "unauthorized": "Data saved, but not all role changes applied: session expired. Sign in again.",
+        "forbidden": "Data saved, but not all role changes applied: access forbidden.",
+        "unreachable": "Data saved, but not all role changes applied: server not responding. Please try again.",
+        "error": "Data saved, but not all role changes applied. Please try again."
+      }
+    },
+    "roleForm": {
+      "title": "New Role",
+      "editTitle": "Edit Role",
+      "loading": "Loading…",
+      "loadError": {
+        "invalid": "Could not receive the role: data server did not accept data.",
+        "unauthorized": "Could not receive the role: session expired. Sign in again.",
+        "forbidden": "Could not receive the role: access forbidden.",
+        "unreachable": "Could not receive the role: server not responding. Please try again.",
+        "error": "Could not receive the role. Please try again."
+      },
+      "name": "Name",
+      "feminitive": "Feminitive",
+      "plural": "Plural",
+      "saveError": {
+        "invalid": "Could not create the role: data server did not accept data. Check the name.",
+        "unauthorized": "Could not create the role: session expired. Sign in again.",
+        "forbidden": "Could not create the role: access forbidden.",
+        "unreachable": "Could not create the role: server not responding. Please try again.",
+        "error": "Could not create the role. Please try again."
+      },
+      "updateError": {
+        "invalid": "Could not save the role: data server did not accept data. Check the name.",
+        "unauthorized": "Could not save the role: session expired. Sign in again.",
+        "forbidden": "Could not save the role: access forbidden.",
+        "unreachable": "Could not save the role: server not responding. Please try again.",
+        "error": "Could not save the role. Please try again."
+      },
+      "permissionsTitle": "Permissions",
+      "partialTitle": "Problem with this role: it includes only partial permissions of this point.",
+      "partialNote": "The problem will be fixed automatically after role update.",
+      "permissionLocked": "Access forbidden: you can only change permissions which you also have.",
+      "permissionNeedsParent": "Available only when «{{parent}}» is on.",
+      "permissions": {
+        "viewUsers": "View colleagues",
+        "editUsers": "Create and edit colleagues",
+        "disableUsers": "Disable and delete colleagues",
+        "resetPasswords": "Reset colleagues' passwords",
+        "manageRoles": "Manage roles",
+        "viewCustomFields": "View colleagues' custom fields",
+        "viewEmergencyContacts": "View emergency contacts",
+        "editNgo": "Edit organization",
+        "viewTables": "View tables",
+        "manageTables": "Manage tables",
+        "accessPlanner": "View planner",
+        "manageProjects": "Manage available projects",
+        "manageTasks": "Manage tasks"
+      },
+      "submit": "Submit",
+      "save": "Save",
+      "error": {
+        "nameRequired": "Name required."
+      }
+    },
+    "rolesPanel": {
+      "title": "Roles",
+      "noticePartial": "Role created, but failed to add all permissions.",
+      "noticePartialUpdate": "Role saved, but failed to apply all permission changes.",
+      "add": "Add role",
+      "edit": "Edit role",
+      "delete": "Delete role",
+      "deleteConfirm": "{{role}} will be deleted.",
+      "deleteError": {
+        "invalid": "Could not delete role: it belongs to one of your colleagues or is a system role.",
+        "unauthorized": "Could not delete role: session expired. Sign in again.",
+        "forbidden": "Could not delete role: access forbidden.",
+        "unreachable": "Could not delete role: server not responding. Please try again.",
+        "error": "Could not delete role. Please try again."
+      },
+      "loading": "Loading…",
+      "empty": "There are no roles yet.",
+      "error": {
+        "invalid": "Could not receive roles: data server did not accept the request.",
+        "unauthorized": "Could not receive roles: session expired. Sign in again.",
+        "forbidden": "Could not receive roles: access forbidden.",
+        "unreachable": "Could not receive roles: server not responding. Please try again.",
+        "error": "Could not receive roles. Please try again."
+      }
+    },
+    "actions": {
+      "edit": "Edit",
+      "resetPassword": "Reset password",
+      "disable": "Disable account",
+      "enable": "Enable account",
+      "delete": "Delete"
+    },
+    "confirm": {
+      "resetPassword": "{{name}} will be able to set new password via the link you share. Current password will remain valid until changed. Create link?",
+      "disable": "{{name}} will lose access to the platform. If necessary, you may enable account again.",
+      "delete": "{{name}} will lose access to the platform. Colleague's data will be lost permanently."
+    },
+    "actionError": {
+      "resetPassword": {
+        "invalid": "Could not create link: data server did not accept the request.",
+        "unauthorized": "Could not create link: session expired. Sign in again.",
+        "forbidden": "Could not create link: access forbidden.",
+        "unreachable": "Could not create link: server not responding. Please try again.",
+        "error": "Could not create link. Please try again."
+      },
+      "disable": {
+        "invalid": "Could not disable account: this is the last admin or your own account.",
+        "unauthorized": "Could not disable account: session expired. Sign in again.",
+        "forbidden": "Could not disable account: access forbidden.",
+        "unreachable": "Could not disable account: server not responding. Please try again.",
+        "error": "Could not disable account. Please try again."
+      },
+      "enable": {
+        "invalid": "Could not enable account: data server did not accept the request.",
+        "unauthorized": "Could not enable account: session expired. Sign in again.",
+        "forbidden": "Could not enable account: access forbidden.",
+        "unreachable": "Could not enable account: server not responding. Please try again.",
+        "error": "Could not enable account. Please try again."
+      },
+      "delete": {
+        "invalid": "Could not delete colleague: this is the last admin.",
+        "unauthorized": "Could not delete colleague: session expired. Sign in again.",
+        "forbidden": "Could not delete colleague: access forbidden.",
+        "unreachable": "Could not delete colleague: server not responding. Please try again.",
+        "error": "Could not delete colleague. Please try again."
+      }
+    },
+    "sample": {
+      "line": "Project — Role"
+    },
+    "list": {
+      "loading": "Loading…",
+      "empty": "There are no colleagues yet.",
+      "notFound": "No colleagues found at this request.",
+      "retry": "Retry",
+      "error": {
+        "invalid": "Could not receive colleagues: data server did not accept the request.",
+        "unauthorized": "Could not receive colleagues: session expired. Sign in again.",
+        "forbidden": "Could not receive colleagues: access forbidden.",
+        "unreachable": "Could not receive colleagues: server not responding.",
+        "error": "Could not receive colleagues."
+      }
+    }
+  },
+  "colorPicker": {
+    "label": "Background color",
+    "none": "None",
+    "hex": "Color in HEX format",
+    "apply": "Apply",
+    "invalid": "Specify color in #RRGGBB format.",
+    "colors": {
+      "pink": "Pink",
+      "rose": "Rose",
+      "peach": "Peach",
+      "yellow": "Yellow",
+      "lime": "Lime",
+      "mint": "Mint",
+      "sky": "Sky",
+      "periwinkle": "Periwinkle",
+      "lavender": "Lavender",
+      "sand": "Sand",
+      "red": "Red"
+    }
+  },
+  "table": {
+    "rowMenu": "Row menu",
+    "addColumn": "Add column",
+    "sortBy": "Sort by «{{name}}»"
+  },
+  "settings": {
+    "menu": {
+      "title": "My Settings",
+      "personal": "Personal Data",
+      "password": "Change Password",
+      "notifications": "Notifications"
+    },
+    "personal": {
+      "title": "Profile Data",
+      "lastName": "Last Name",
+      "firstName": "First Name",
+      "patronymic": "Patronymic",
+      "newAvatar": "Upload new avatar",
+      "chooseFile": "Select file...",
+      "noFile": "No file selected.",
+      "avatarHint": "{{types}}, up to {{size}} MB.",
+      "avatarSaveHint": "Press Save button below to update your avatar",
+      "pronouns": "Pronouns",
+      "pronounShe": "She/her",
+      "pronounHe": "He/him",
+      "pronounThey": "They/them",
+      "pronounOther": "Other",
+      "pronounOtherInput": "Your pronouns",
+      "phone": "Phone number",
+      "emergencyContact": "Emergency contact",
+      "country": "Country of residence",
+      "preferredLanguage": "Preferred language",
+      "languageNone": "Not selected",
+      "save": "Save",
+      "saving": "Saving…",
+      "error": {
+        "required": "This is required field.",
+        "pronounsRequired": "Select your pronouns.",
+        "pronounOtherRequired": "Add your pronouns.",
+        "phoneInvalid": "Input valid phone number, e. g. +380501112233.",
+        "avatarType": "Only {{types}} supported.",
+        "avatarSize": "Could not upload. Maximum file size: {{size}} MB."
+      },
+      "result": {
+        "success": "Changes saved.",
+        "invalid": "Data server did not accept data. Check your input and try again.",
+        "forbidden": "Profile not changed: access forbidden.",
+        "unreachable": "Server not responding. Please try again.",
+        "error": "Something went wrong. Please try again.",
+        "avatar": {
+          "invalid": "Data saved, but avatar not changed: data server did not accept the file. Select another file and try again.",
+          "unauthorized": "Data saved, but avatar not changed: session expired. Sign in again.",
+          "forbidden": "Data saved, but avatar not changed: access forbidden.",
+          "unreachable": "Data saved, but avatar not changed: server not responding. Please try again.",
+          "error": "Data saved, but avatar not changed. Please try again.",
+          "quotaExceeded": "Data saved, but avatar not changed: ran out of space for files on the server. Contact the server's admin."
+        }
+      }
+    },
+    "password": {
+      "title": "Change Password",
+      "current": "Current password",
+      "new": "New password",
+      "repeat": "Confirm new password",
+      "submit": "Submit",
+      "saving": "Saving…",
+      "error": {
+        "currentRequired": "Current password required.",
+        "passwordRequired": "New password required.",
+        "passwordWeak": "Your password is weak. Password should comply with all requirements below.",
+        "passwordTooLong": "Your password is long: maximum 128 characters.",
+        "sameAsCurrent": "New password cannot be same as current password.",
+        "passwordRepeatRequired": "Confirm new password.",
+        "passwordMismatch": "Passwords do not match."
+      },
+      "result": {
+        "success": "Successfully saved.",
+        "failed": "Failed attempt, please check the current password.",
+        "unreachable": "Server not responding. Please try again.",
+        "error": "Could not change the password. Try again."
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "organization": "Notify about the organization's events",
+      "tasksStart": "Notify when tasks execution starts",
+      "deadlines": "Notify about deadlines",
+      "calendar": "Notify about events from my personal calendar",
+      "submit": "Submit",
+      "when": {
+        "none": "None",
+        "dayBefore": "1 day before",
+        "fiveDays": "5 days before",
+        "week": "1 week before",
+        "month": "1 month before"
+      }
+    }
+  },
+  "login": {
+    "loading": "Checking the connection…",
+    "setupError": "System setup error occured.",
+    "admin": {
+      "title": "Set Admin",
+      "description": "Set system's first administrator's data.",
+      "email": "Email",
+      "lastName": "Last Name",
+      "firstName": "First Name",
+      "patronymic": "Patronymic",
+      "password": "Password",
+      "passwordRepeat": "Confirm password",
+      "submit": "Submit",
+      "error": {
+        "emailRequired": "Email required.",
+        "emailInvalid": "This does not look like email.",
+        "lastNameRequired": "Last name required.",
+        "firstNameRequired": "First name required.",
+        "passwordRequired": "Password required.",
+        "passwordWeak": "Your password is weak. Password should comply with all requirements below.",
+        "passwordTooLong": "Your password is long: maximum 128 characters.",
+        "passwordRepeatRequired": "Confirm your password.",
+        "passwordMismatch": "Passwords do not match."
+      },
+      "saving": "Saving…",
+      "saveError": {
+        "createInvalid": "Data server did not accept admin's data. Check your input and try again.",
+        "createUnreachable": "Server not responding. Please try again.",
+        "createError": "Something went wrong. Please try again.",
+        "loginInvalid": "Admin created, but data server did not accept the sign-in data. Please try again.",
+        "loginUnauthorized": "Admin created, but failed to sign in: wrong email or password.",
+        "loginUnreachable": "Admin created, but server did not respond when signing in. Please try again.",
+        "loginError": "Admin created, but failed to sign in. Please try again.",
+      "loginStorageFull": "Admin created, but your browser does not allow to save the account due to full storage. Free up space in your browser and try again."
+      }
+    },
+    "ngo": {
+      "title": "Create your organization",
+      "description": "There is no NGO yet. Enter name and, optionally, upload logo.",
+      "namePlaceholder": "Organization's Name",
+      "nameLabel": "Organization's name",
+      "nameRequired": "Organization's name required.",
+      "nameTooLong": "The name cannot be longer than 200 characters.",
+      "logoAlt": "Organization's Logo",
+      "logoLabel": "Organization's logo",
+      "logoUploadLabel": "Upload organization's logo",
+      "logoReplaceLabel": "Replace organization's logo",
+      "dropText": "Drop your file here",
+      "dropHint": "or click to upload",
+      "dropReplaceHint": "Click here or drag another file to replace",
+      "remove": "Remove Logo",
+      "formatHint": "{{types}}, up to {{size}} MB.",
+      "logoTypeError": "Only {{types}} supported.",
+      "logoSizeError": "Could not upload. Maximum file size: {{size}} MB.",
+      "submit": "Submit",
+      "saving": "Saving…",
+      "logoUploadError": {
+        "invalid": "Organization created, but data server did not accept the logo. Select another file or proceed without logo.",
+        "unauthorized": "Organization created, but failed to upload logo: session expired. Sign in again.",
+        "forbidden": "Organization created, but failed to upload logo: access forbidden.",
+        "unreachable": "Organization created, but server did not respond when uploading logo. Please try again.",
+        "error": "Organization created, but failed to upload logo. Please try again or proceed without logo.",
+        "quotaExceeded": "Organization created, but failed to upload logo: ran out of space for files on the server. Proceed without logo and contact the server's admin."
+      },
+      "saveError": {
+        "invalid": "Data server did not accept data. Check your organization's name.",
+        "unauthorized": "Authorize to create organization.",
+        "forbidden": "Failed to create organization: access forbidden.",
+        "unreachable": "Server not responding. Please try again.",
+        "error": "Something went wrong. Please try again."
+      }
+    },
+    "step1": {
+      "title": "Enter server address",
+      "description": "Please enter the server address where a copy of your organization's system is hosted. You can obtain the address from the designated person within your organization.",
+      "placeholder": "For example, crm.organization.org or 192.168.0.1",
+      "label": "Server Address",
+      "submit": "Submit",
+      "checking": "Checking…",
+      "error": {
+        "invalid": "This does not look like server address. Enter domain or IP address, for example crm.organization.org or 192.168.0.1.",
+        "unreachable": "API at {{url}} not found: server is not responding. Check address and try again.",
+        "unhealthy": "Unknown system at {{url}}. Check address and try again."
+      }
+    },
+    "form": {
+      "title": "Sign in",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "forgot": "Forgot password?",
+      "codeveloped": "Co-developed by",
+      "supported": "Supported by",
+      "logoAlt": "Yavir",
+      "partners": {
+        "uniia": "Uniia",
+        "aveTeam": "Ave Team",
+        "ned": "National Endowment for Democracy",
+        "pd": "NGO Ukrainian Professional Development",
+        "letsNgo": "Let's NGO"
+      },
+      "saving": "Signing in…",
+      "error": {
+        "emailRequired": "Email required.",
+        "passwordRequired": "Password required.",
+        "invalid": "Data server did not accept the sign-in data. Check your email and password.",
+        "unauthorized": "Wrong email or password.",
+        "unreachable": "Server not responding. Please try again.",
+        "error": "Could not sign-in. Please try again.",
+        "statusFailed": "Failed to obtain the system's status. Please try again.",
+      "storageFull": "Your browser does not allow to save the account due to full storage. Free up space (e. g., sign out from the unnecessary accounts) and try again."
+      }
+    },
+    "changeServer": "Change Server Address"
+  },
+  "relogin": {
+    "title": "Select account to sign in",
+    "form": {
+      "title": "Sign in"
+    }
+  },
+  "planner": {
+    "addProject": "Add Project",
+    "tabs": {
+      "label": "Planner Type",
+      "my": "My Tasks",
+      "board": "Board",
+      "about": "About Project"
+    },
+    "topicActions": {
+      "label": "Column menu",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "claims": {
+      "0": "Viewer",
+      "1": "Editor",
+      "2": "Manager"
+    },
+    "access": {
+      "loading": "Loading participants…",
+      "searchPlaceholder": "Search colleagues",
+      "suggestions": {
+        "label": "Colleagues",
+        "loading": "Searching colleagues…",
+        "empty": "None found.",
+        "error": "Could not find colleagues.",
+        "deselect": "Unselect «{{name}}»"
+      },
+      "rolePlaceholder": "Role in the project",
+      "roleLabel": "Role in the project: {{name}}",
+      "resetChoice": "Reset choice",
+      "adding": "Adding participants…",
+      "added": "Added to project: {{names}}.",
+      "addFailed": "Could not add {{name}}: {{reason}}",
+      "addFailure": {
+        "invalid": "data server did not accept (account may be disabled)",
+        "exists": "this colleague had already been added",
+        "gone": "this colleague or project has been deleted",
+        "unauthorized": "session expired, sign in again",
+        "forbidden": "access forbidden — only project manager can add participants",
+        "unreachable": "server not responding",
+        "error": "something went wrong"
+      },
+      "whoHasAccess": "Who has access to the project",
+      "changeVisibility": "Visibility: {{visibility}}. Change",
+      "searchLabel": "Find colleague to add to the project",
+      "newClaim": "Access for a new participant",
+      "add": "Add",
+      "empty": "There are no participants in this project yet.",
+      "claimOf": "Access: {{name}}",
+      "remove": "Remove from the project: {{name}}",
+      "disabled": "Account disabled",
+      "failure": {
+        "invalid": "Data server did not accept the change: at least one active manager should remain in project.",
+        "unauthorized": "Session expired. Sign in again.",
+        "forbidden": "Access forbidden: only project manager can change access.",
+        "unreachable": "Server not responding. Please try again.",
+        "error": "Something went wrong. Please try again.",
+        "gone": "Gone: this participant or project has been deleted."
+      }
+    },
+    "members": {
+      "label": "Project Participants",
+      "more": "More participants: {{count}}",
+      "moreMark": "..."
+    },
+    "createTask": "Create",
+    "board": {
+      "label": "Project Board",
+      "addTask": "Add task to «{{title}}»",
+      "topicActions": "{{title}} column menu",
+      "loading": "Loading board…",
+      "error": "Could not load the board.",
+      "retry": "Retry"
+    },
+    "searchPlaceholder": "Search tasks",
+    "projectActions": "«{{title}}» project menu",
+    "actions": {
+      "label": "Project menu",
+      "edit": "Edit",
+      "access": "Edit access",
+      "viewAccess": "View access",
+      "topic": "New column",
+      "delete": "Delete"
+    },
+    "visibility": {
+      "0": "Private",
+      "1": "Public view",
+      "2": "Public"
+    },
+    "visibilityHint": {
+      "0": "Only project participants can see and edit.",
+      "1": "Everyone in the oerganization can see, project participants can edit.",
+      "2": "Everyone in the organization can see and edit."
+    },
+    "dialogs": {
+      "edit": {
+        "loading": "Loading…",
+        "save": "Save"
+      },
+      "delete": "«{{title}}» will be deleted. All tasks, topics, tags, and project participants will be lost.",
+      "deleteTopic": "{{title}} column will be deleted.",
+      "failure": {
+        "invalid": "Data server did not accept data. Check your input and try again.",
+        "unauthorized": "Session expired. Sign in again.",
+        "forbidden": "Access forbidden: role in the project with the respective access required.",
+        "unreachable": "Server not responding. Please try again.",
+        "error": "Something went wrong. Please try again.",
+        "gone": "This project is gone: it has been deleted.",
+        "exists": "Column with this name already exists. Choose another name.",
+        "topicGone": "This column is gone: it has been deleted.",
+        "hasTasks": "{{title}} column cannot be deleted: it contains tasks. Move or delete them first."
+      },
+      "topic": {
+        "name": "Column's name",
+        "submit": "Submit"
+      },
+      "add": {
+        "title": "New project",
+        "name": "Name",
+        "description": "Description",
+        "visibility": "Visibility",
+        "startDate": "Start date",
+        "endDate": "End date",
+        "endBeforeStart": "End date cannot be earlier than start date.",
+        "clearEndDate": "Clear end date",
+        "submit": "Submit",
+        "failure": {
+          "invalid": "Data server did not accept data. Check your input and try again.",
+          "unauthorized": "Session expired. Sign in again.",
+          "forbidden": "Access forbidden.",
+          "unreachable": "Server not responding. Please try again.",
+          "error": "Could not create project. Please try again."
+        }
+      },
+      "deleteTask": "Delete «{{title}}»?",
+      "checkingTopic": "Checking the column for tasks"
+    },
+    "projects": {
+      "label": "Projects",
+      "empty": "It is empty for now.",
+      "error": "Could not load projects.",
+      "retry": "Retry"
+    },
+    "tasks": {
+      "add": {
+        "title": "New task in «{{title}}»",
+        "name": "Title",
+        "description": "Description",
+        "status": "Status",
+        "priority": "Priority",
+        "assignees": "Assignees",
+        "assigneesPlaceholder": "Find colleague",
+        "removeAssignee": "Remove «{{name}}»",
+        "submit": "Submit"
+      },
+      "edit": {
+        "title": "Edit task"
+      },
+      "failure": {
+        "invalid": "Data server did not accept the task. Check your input: only private project's participant with enabled account can be its assignee.",
+        "unauthorized": "Session expired. Sign in again.",
+        "forbidden": "Access to this action with task forbidden (to create new tags, access to editing the project is also necessary).",
+        "unreachable": "Server not responding. Please try again.",
+        "error": "Something went wrong. Please try again.",
+        "gone": "This task, project, column, or colleague is gone."
+      },
+      "tags": {
+        "label": "Tags",
+        "placeholder": "Tags should be separated by commas",
+        "suggestions": "Suggestions",
+        "remove": "Remove «{{title}}»",
+        "onlyExisting": "Only role with access to editing the project can create new tags — there are only existing tags in suggestions."
+      }
+    },
+    "taskStatus": {
+      "0": "To be executed",
+      "1": "In the process",
+      "2": "Blocked",
+      "3": "Ready",
+      "4": "Completed"
+    },
+    "taskStatusPromote": "Status «{{from}}»: raise to «{{to}}»",
+    "taskPriority": {
+      "0": "Low",
+      "1": "Middle",
+      "2": "High",
+      "3": "Critical"
+    },
+    "taskPriorityLabel": {
+      "0": "Low Priority",
+      "1": "Middle Priority",
+      "2": "High Priority",
+      "3": "Critical Priority"
+    },
+    "task": {
+      "dates": "{{start}} - {{end}}",
+      "from": "From {{start}}",
+      "comments": "Comments",
+      "unreadComments": "{{count}} new comments",
+      "assignees": "Assignees",
+      "actions": "Actions with «{{title}}»",
+      "noAssignees": "No assignees"
+    },
+    "taskActions": {
+      "label": "Actions with task",
+      "details": "Details",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "myTasks": {
+      "columns": {
+        "title": "Title",
+        "status": "Status",
+        "assignees": "Assignees",
+        "dates": "Dates",
+        "priority": "Priority",
+        "tags": "Tags"
+      },
+      "loading": "Loading task…",
+      "error": "Could not load the task.",
+      "notFound": "No task found."
+    },
+    "details": {
+      "period": "Period",
+      "priority": "Priority",
+      "description": "Description",
+      "assignees": "Assignees",
+      "tags": "Tags",
+      "comments": "Comments",
+      "noComments": "There are no comments yet.",
+      "loadingComments": "Loading comments…",
+      "commentsError": "Could not load the comments.",
+      "commentPlaceholder": "Write a comment…",
+      "send": "Send",
+      "justNow": "just now",
+      "unknownAuthor": "Colleague",
+      "sendFailure": {
+        "invalid": "Data server did not acceot your comment. Check your input and try again.",
+        "unauthorized": "Session expired. Sign in again.",
+        "forbidden": "Access to commenting this task forbidden.",
+        "unreachable": "Server not responding. Please try again.",
+        "error": "Could not send your comment. Please try again.",
+        "gone": "This task is gone."
+      },
+      "commentActions": {
+        "label": "Action with comment",
+        "edit": "Edit",
+        "delete": "Delete"
+      }
+    }
+  },
+  "knowledgeBase": {
+    "guide": "Guide",
+    "intro": "Greetings! On this page you will find all necessary information to start working.",
+    "loading": "Loading contents…",
+    "error": "Could not load knowledge base's contents.",
+    "retry": "Retry",
+    "pageActions": "Actions with «{{title}}»",
+    "groupActions": "Actions with «{{title}}»",
+    "addToFolder": "Add to «{{title}}»",
+    "addHere": "Add to knowledge base",
+    "actions": {
+      "label": "Actions",
+      "add": "Add to folder",
+      "edit": "Edit",
+      "move": "Move",
+      "delete": "Delete"
+    },
+    "dialogs": {
+      "form": {
+        "type": "Type",
+        "template": "Template",
+        "noTemplate": "No template",
+        "title": "Title",
+        "description": "Description"
+      },
+      "add": {
+        "title": "Add",
+        "titleInFolder": "Add to «{{title}}»",
+        "submit": "Submit",
+        "emptyTableField": "Title"
+      },
+      "edit": {
+        "loading": "Loading…",
+        "save": "Save"
+      },
+      "delete": {
+        "page": "«{{title}}» will be deleted.",
+        "folder": "«{{title}}» will be deleted. The folder's contents will be lost forever."
+      },
+      "move": {
+        "from": "From",
+        "to": "To",
+        "noFolder": "No folder",
+        "same": "Material is already in this folder. Select another one.",
+        "submit": "Submit"
+      }
+    },
+    "openTemplates": "Open templates",
+    "table": {
+      "loading": "Loading table…",
+      "error": "Could not load the table.",
+      "recordsError": "Could not load the records.",
+      "saved": "Saved",
+      "createTemplate": "Create template",
+      "export": "Export",
+      "searchPlaceholder": "Search in table",
+      "saving": "Saving changes",
+      "syncing": "Updating data",
+      "columnName": "Column name",
+      "saveFailed": "Saving failed",
+      "saveNow": "Save",
+      "saveFailedRetry": "Saving failed. Press here to retry",
+      "addDescription": "Add description",
+      "cellActions": {
+        "label": "Cell menu",
+        "background": "Background color",
+        "bold": "Bold",
+        "italic": "Italics",
+        "underline": "Underline",
+        "strikethrough": "Strikethrough",
+        "addRowBelow": "Add row below",
+        "deleteRow": "Delete row",
+        "addColumnRight": "Add column right",
+        "addColumnLeft": "Add column left",
+        "deleteColumn": "Delete column",
+        "insertCheckbox": "Insert checkbox",
+        "removeCheckbox": "Remove checkbox",
+        "clear": "Clear",
+        "copy": "Copy"
+      },
+      "newColumn": "New column",
+      "deleteDialog": {
+        "title": "Delete",
+        "row": "This row and all its content will be deleted.",
+        "column": "{{name}} column and all its content will be deleted."
+      },
+      "exportError": "Could not export the table.",
+      "exportFileName": "Table",
+      "leaveDialog": {
+        "title": "Changes not saved",
+        "message": "Data server did not accept some changes. If leave the page, they will be lost.",
+        "stay": "Stay on the page",
+        "leave": "Leave"
+      },
+      "templateDialog": {
+        "submit": "Submit",
+        "done": "Template created. Now it is displayed in the set of templates and template selection."
+      },
+      "checkboxDialog": {
+        "title": "Insert checkbox",
+        "message": "Cell content will be replaced by a checkbox."
+      }
+    },
+    "page": {
+      "planned": "For now, you cannot open these pages."
+    },
+    "templates": {
+      "title": "Open templates",
+      "loading": "Loading templates…",
+      "error": "Could not load the templates.",
+      "empty": "There are no templates yet.",
+      "system": "System",
+      "editTitle": "Edit template",
+      "columns": "Columns",
+      "columnActions": "Column menu",
+      "deleteTitle": "Delete template",
+      "deleteMessage": "«{{name}}» template will be deleted. Tables created via this template will remain."
+    },
+    "types": {
+      "customtable": "Table",
+      "page": "Page",
+      "folder": "Folder"
+    },
+    "failure": {
+      "invalid": "Data server did not accept data. Check your input and try again.",
+      "unauthorized": "Session expired. Sign in again.",
+      "forbidden": "Access forbidden.",
+      "unreachable": "Server not responding. Please try again.",
+      "error": "Something went wrong. Please try again.",
+      "unsupported": "This type is not supported yet.",
+      "gone": "Gone: it has been deleted."
+    }
+  },
+  "resetPassword": {
+    "title": "Reset Password",
+    "loading": "Checking the link…",
+    "inactive": "Link inactive: it has expired, it has already been used, or it is broken. Ask admin for a new one.",
+    "checkFailed": "Could not check the link: server did not respond or error occured.",
+    "retry": "Retry",
+    "email": "Email",
+    "password": "Password",
+    "passwordRepeat": "Confirm password",
+    "submit": "Submit",
+    "sending": "Sending…",
+    "done": "Password changed. Sign in with your new password.",
+    "error": {
+      "passwordRequired": "Password required.",
+      "passwordTooLong": "Your password is long: maximum 128 characters.",
+      "passwordWeak": "Your password is weak. Password should comply with all requirements below.",
+      "passwordRepeatRequired": "Confirm your password.",
+      "passwordMismatch": "Passwords do not match.",
+      "passwordRejected": "Data server did not accept this password. Select another one, meeting all the requirements below."
+    },
+    "failure": {
+      "invalid": "This link has already been used. Ask admin for a new one.",
+      "unauthorized": "Link inactive: it has expired or it is broken. Ask admin for a new one.",
+      "forbidden": "Could not change the password: server denied access.",
+      "unreachable": "Could not change the password: server not responding. Try again via your NGO's local network or come back later.",
+      "error": "Could not change the password. Try again later or ask admin for a new link."
+    }
+  },
+  "join": {
+    "loading": "Checking invitation…",
+    "noServer": "Could not find the server. Try again via your NGO's local network or contact the administrator.",
+    "invalid": "Invalid link. Contact the administrator.",
+    "exists": "Account with the email for this invitation already exists. Sign in.",
+    "signIn": "Sign in",
+    "checkFailed": "Could not check the invitation: server did not respond or some error occured.",
+    "retry": "Retry",
+    "home": "Home",
+    "title": "Complete registration",
+    "description": "You are invited to the system. Input your data to create account.",
+    "email": "Email",
+    "lastName": "Last Name",
+    "firstName": "First Name",
+    "patronymic": "Patronymic",
+    "password": "Password",
+    "passwordRepeat": "Confirm password",
+    "submit": "Submit",
+    "saving": "Saving…",
+    "error": {
+      "lastNameRequired": "Last name required.",
+      "firstNameRequired": "First name required.",
+      "passwordRequired": "Password required.",
+      "passwordWeak": "Your password is weak. Password should comply with all requirements below.",
+      "passwordTooLong": "Your password is long: maximum 128 characters.",
+      "passwordRepeatRequired": "Confirm your password.",
+      "passwordMismatch": "Passwords do not match."
+    },
+    "saveError": {
+      "invalid": "Data server did not accept registration data. Check your input and try again.",
+      "exists": "Account with the email for this invitation already exists. Sign in on the sign-in page.",
+      "unreachable": "Server not responding. Please try again.",
+      "error": "Could not complete registration. Please try again.",
+      "storageFull": "Registration completed, but your browser does not allow to save account due to full storage. Free up space in your browser and sign in via your email and password on the sign-in page."
+    }
+  }
 }
