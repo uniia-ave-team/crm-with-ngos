@@ -1002,6 +1002,163 @@ public class CustomTableAndRecordPostgresIntegrationTests(
         }
     }
 
+    [Fact]
+    public async Task GetPagedAsyncOrderingShouldSortFormattedCellsByTheirPlainTextInPostgres()
+    {
+        if (!fixture.EnsureDockerOrSkip())
+        {
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        var ngo = new Ngo { Id = Guid.CreateVersion7(), Name = $"NGO-FormattedSort-{Guid.NewGuid():N}", CreatedAt = DateTime.UtcNow };
+        var table = new CustomTable { Id = Guid.CreateVersion7(), NgoId = ngo.Id, Name = "FormattedSort" };
+        var nameField = new CustomField { CustomTableId = table.Id, Name = "Name", Order = 0 };
+        var amountField = new CustomField { CustomTableId = table.Id, Name = "Amount", Order = 1 };
+        string nameKey = nameField.Id.ToString();
+        string amountKey = amountField.Id.ToString();
+
+        CustomRecord Row(string name, string amount) => new()
+        {
+            Id = Guid.CreateVersion7(),
+            CustomTableId = table.Id,
+            Data = new JsonObject { [nameKey] = name, [amountKey] = amount },
+        };
+
+        // Plain, bold, background colour, both, nested inline tags, an escaped ampersand, the old colour marker,
+        // and a coloured cell with no text (blank: last in both directions).
+        var ostap = Row("<b>Остап Гончар</b>", "10");
+        var hanna = Row("Ганна Вишиванка", "<b>2</b>");
+        var lesia = Row("<div style=\"background-color: #fde2e4\">Леся Медяник</div>", "<div style=\"background-color: #fde2e4\">100</div>");
+        var marko = Row("Марко Свічкар", "-5");
+        var bohdan = Row("<div style=\"background-color: #cdeaf5\"><b>Богдан</b> Коваль</div>", "<div style=\"background-color: #cdeaf5\"><i>1 000</i></div>");
+        var daryna = Row("<i><u>Дарина</u></i> <s>Лисенко</s>", "<u>12,5</u>");
+        var andrii = Row("<b>Андрій &amp; Ко</b>", "<s>3</s>");
+        var yana = Row("<!--bg:#fde2e4-->Яна Мельник", "7");
+        var blank = Row("<div style=\"background-color: #fde2e4\"></div>", "<div style=\"background-color: #fde2e4\"></div>");
+        AssignPositions(ostap, hanna, blank, lesia, marko, bohdan, daryna, andrii, yana);
+
+        await using (var setupCtx = fixture.CreateDbContext())
+        {
+            setupCtx.AddRange(ngo, table, nameField, amountField, ostap, hanna, blank, lesia, marko, bohdan, daryna, andrii, yana);
+            await setupCtx.SaveChangesAsync(ct);
+        }
+
+        try
+        {
+            await using var readCtx = fixture.CreateDbContext();
+            var repo = new CustomRecordRepository(readCtx);
+
+            Guid[] byName = [andrii.Id, bohdan.Id, hanna.Id, daryna.Id, lesia.Id, marko.Id, ostap.Id, yana.Id];
+            Guid[] byAmount = [marko.Id, hanna.Id, andrii.Id, yana.Id, ostap.Id, daryna.Id, lesia.Id, bohdan.Id];
+
+            var nameAsc = await repo.GetPagedAsync<CustomRecordDto>(table.Id, orderBy: nameKey, sortOrder: SortOrderConstants.Ascending, cancellationToken: ct);
+            nameAsc.Items.Select(r => r.Id).ShouldBe([.. byName, blank.Id]);
+
+            var nameDesc = await repo.GetPagedAsync<CustomRecordDto>(table.Id, orderBy: nameKey, sortOrder: SortOrderConstants.Descending, cancellationToken: ct);
+            nameDesc.Items.Select(r => r.Id).ShouldBe([.. byName.Reverse(), blank.Id]);
+
+            // Formatted numbers still count as numbers: the column sorts numerically, not as text.
+            var amountAsc = await repo.GetPagedAsync<CustomRecordDto>(table.Id, orderBy: amountKey, sortOrder: SortOrderConstants.Ascending, cancellationToken: ct);
+            amountAsc.Items.Select(r => r.Id).ShouldBe([.. byAmount, blank.Id]);
+
+            var amountDesc = await repo.GetPagedAsync<CustomRecordDto>(table.Id, orderBy: amountKey, sortOrder: SortOrderConstants.Descending, cancellationToken: ct);
+            amountDesc.Items.Select(r => r.Id).ShouldBe([.. byAmount.Reverse(), blank.Id]);
+
+            // Ordering never changes what is stored or returned.
+            nameAsc.Items.Single(r => r.Id == lesia.Id).Data[nameKey]!.GetValue<string>()
+                .ShouldBe("<div style=\"background-color: #fde2e4\">Леся Медяник</div>");
+            nameAsc.Items.Single(r => r.Id == ostap.Id).Data[nameKey]!.GetValue<string>()
+                .ShouldBe("<b>Остап Гончар</b>");
+        }
+        finally
+        {
+            await using var cleanupCtx = fixture.CreateDbContext();
+            await cleanupCtx.Set<Ngo>().Where(n => n.Id == ngo.Id).ExecuteDeleteAsync(ct);
+        }
+    }
+
+    [Fact]
+    public async Task GetPagedAsyncSearchShouldFindFormattedCellsByTheirWordsAndIgnoreMarkupInPostgres()
+    {
+        if (!fixture.EnsureDockerOrSkip())
+        {
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        var ngo = new Ngo { Id = Guid.CreateVersion7(), Name = $"NGO-FormattedSearch-{Guid.NewGuid():N}", CreatedAt = DateTime.UtcNow };
+        var table = new CustomTable { Id = Guid.CreateVersion7(), NgoId = ngo.Id, Name = "FormattedSearch" };
+        var nameField = new CustomField { CustomTableId = table.Id, Name = "Name", Order = 0 };
+        string nameKey = nameField.Id.ToString();
+
+        CustomRecord Row(string name) => new()
+        {
+            Id = Guid.CreateVersion7(),
+            CustomTableId = table.Id,
+            Data = new JsonObject { [nameKey] = name },
+        };
+
+        var ostap = Row("<b>Остап Гончар</b>");
+        var hanna = Row("Ганна Вишиванка");
+        var lesia = Row("<div style=\"background-color: #fde2e4\"><i>Леся</i> Медяник</div>");
+
+        // Words formatted only in part, a line break between words, block markup, and an escaped ampersand.
+        var marko = Row("<b>Ма</b>рко Свіч<u>кар</u>");
+        var daryna = Row("<div style=\"background-color: #cdeaf5\">Дарина<br><s>Лис</s>енко</div>");
+        var bohdan = Row("<p>Богдан</p><p>Коваль</p>");
+        var andrii = Row("<b>Андрій &amp; Ко</b>");
+        AssignPositions(ostap, hanna, lesia, marko, daryna, bohdan, andrii);
+
+        await using (var setupCtx = fixture.CreateDbContext())
+        {
+            setupCtx.AddRange(ngo, table, nameField, ostap, hanna, lesia, marko, daryna, bohdan, andrii);
+            await setupCtx.SaveChangesAsync(ct);
+        }
+
+        try
+        {
+            await using var readCtx = fixture.CreateDbContext();
+            var repo = new CustomRecordRepository(readCtx);
+
+            var expectations = new[]
+            {
+                ("Остап", ostap), ("Гонч", ostap), ("Леся", lesia), ("Медяник", lesia), ("Леся Мед", lesia), ("Ганна", hanna),
+
+                // A word is found whole even when only part of it is formatted.
+                ("Марко", marko), ("Мар", marko), ("Свічкар", marko), ("Марко Свічкар", marko),
+                ("Лисенко", daryna), ("Дарина Лис", daryna),
+
+                // A line break and block markup keep the words apart.
+                ("Дарина", daryna), ("Богдан", bohdan), ("Коваль", bohdan),
+                ("Андрій Ко", andrii),
+            };
+
+            foreach (var (term, expected) in expectations)
+            {
+                var matched = await repo.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: term, cancellationToken: ct);
+                matched.Items.Select(r => r.Id).ShouldBe([expected.Id], $"Expected search term '{term}' to match one record.");
+            }
+
+            // The markup itself is not indexed (tag names, attributes, colours, entity names), and neither are
+            // the pieces of a word that formatting used to split off or words glued across a line break.
+            foreach (string term in new[] { "div", "style", "background", "fde2e4", "cdeaf5", "amp", "рко", "кар", "енко", "ДаринаЛисенко", "БогданКоваль" })
+            {
+                var matched = await repo.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: term, cancellationToken: ct);
+                matched.TotalCount.ShouldBe(0, $"Expected term '{term}' to match nothing.");
+            }
+
+            // Indexing plain text never changes what is stored or returned.
+            var found = await repo.GetPagedAsync<CustomRecordDto>(table.Id, searchTerm: "Марко", cancellationToken: ct);
+            found.Items.Single().Data[nameKey]!.GetValue<string>().ShouldBe("<b>Ма</b>рко Свіч<u>кар</u>");
+        }
+        finally
+        {
+            await using var cleanupCtx = fixture.CreateDbContext();
+            await cleanupCtx.Set<Ngo>().Where(n => n.Id == ngo.Id).ExecuteDeleteAsync(ct);
+        }
+    }
+
     private static void AssignPositions(params CustomRecord[] records)
     {
         var ranks = FractionalIndex.GenerateEvenlySpaced(records.Length);

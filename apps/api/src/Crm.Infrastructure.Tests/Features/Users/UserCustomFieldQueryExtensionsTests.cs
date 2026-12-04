@@ -208,7 +208,7 @@ public class UserCustomFieldQueryExtensionsTests
             && idx.Properties.Select(p => p.Name).SequenceEqual([nameof(CustomRecord.CustomTableId), nameof(CustomRecord.Position)]))
             .ShouldBeTrue();
 
-        searchVectorProp.GetComputedColumnSql().ShouldBe("jsonb_to_tsvector('simple', \"Data\", '[\"string\"]')");
+        searchVectorProp.GetComputedColumnSql().ShouldBe("jsonb_to_tsvector('simple', crm_plain_text_values(\"Data\"), '[\"string\"]')");
 
         customRecordEntity.FindProperty(nameof(CustomRecord.Data))!
             .GetDefaultValueSql()
