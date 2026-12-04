@@ -1,3 +1,4 @@
+using Crm.Application.Common.Consts;
 using Crm.Application.Interfaces;
 using Crm.Domain.Exceptions;
 using Microsoft.Extensions.Options;
@@ -102,6 +103,6 @@ public sealed partial class DemoSandboxFileStorageService(
         }
     }
 
-    [LoggerMessage(EventId = DemoLogEventIds.SandboxUploadQuotaExceeded, Level = LogLevel.Warning, Message = "Demo sandbox {SandboxId} reached its upload quota.")]
+    [LoggerMessage(EventId = LogEventIds.SandboxUploadQuotaExceeded, Level = LogLevel.Warning, Message = "Demo sandbox {SandboxId} reached its upload quota.")]
     private static partial void LogUploadQuotaExceeded(ILogger logger, string sandboxId);
 }

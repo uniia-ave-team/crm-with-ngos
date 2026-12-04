@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Crm.Api.DemoMode.Sandbox;
+using Crm.Application.Common.Consts;
 using Crm.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -269,9 +270,9 @@ public sealed partial class DemoModeMiddleware(
         return tokenService.GetPrincipalFromExpiredToken(accessToken)?.FindFirst(DemoClaimTypes.SandboxId)?.Value;
     }
 
-    [LoggerMessage(EventId = DemoLogEventIds.DemoModeWriteBlocked, Level = LogLevel.Warning, Message = "Demo mode blocked a restricted write request: {Method} {Path}")]
+    [LoggerMessage(EventId = LogEventIds.DemoModeWriteBlocked, Level = LogLevel.Warning, Message = "Demo mode blocked a restricted write request: {Method} {Path}")]
     private static partial void LogDemoModeWriteBlocked(ILogger logger, string method, PathString path);
 
-    [LoggerMessage(EventId = DemoLogEventIds.SandboxSessionExpired, Level = LogLevel.Information, Message = "Demo mode rejected {Path}: the sandbox of the request no longer exists.")]
+    [LoggerMessage(EventId = LogEventIds.SandboxSessionExpired, Level = LogLevel.Information, Message = "Demo mode rejected {Path}: the sandbox of the request no longer exists.")]
     private static partial void LogSessionExpired(ILogger logger, PathString path);
 }

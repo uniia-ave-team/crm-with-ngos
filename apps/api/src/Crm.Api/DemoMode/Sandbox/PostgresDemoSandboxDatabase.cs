@@ -1,3 +1,4 @@
+using Crm.Application.Common.Consts;
 using Crm.Infrastructure.Persistence.Extensions;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -193,12 +194,12 @@ public sealed partial class PostgresDemoSandboxDatabase : IDemoSandboxDatabase
         return connection;
     }
 
-    [LoggerMessage(EventId = DemoLogEventIds.SandboxLeftoverDropped, Level = LogLevel.Information, Message = "Demo mode dropped the leftover database '{Database}'.")]
+    [LoggerMessage(EventId = LogEventIds.SandboxLeftoverDropped, Level = LogLevel.Information, Message = "Demo mode dropped the leftover database '{Database}'.")]
     private static partial void LogLeftoverDropped(ILogger logger, string database);
 
-    [LoggerMessage(EventId = DemoLogEventIds.SandboxTemplatePrepared, Level = LogLevel.Information, Message = "Demo mode built the template database '{Template}' from '{Source}'.")]
+    [LoggerMessage(EventId = LogEventIds.SandboxTemplatePrepared, Level = LogLevel.Information, Message = "Demo mode built the template database '{Template}' from '{Source}'.")]
     private static partial void LogTemplatePrepared(ILogger logger, string template, string source);
 
-    [LoggerMessage(EventId = DemoLogEventIds.SandboxTemplateRetry, Level = LogLevel.Warning, Message = "Demo mode could not copy the application database (attempt {Attempt}): {Reason}")]
+    [LoggerMessage(EventId = LogEventIds.SandboxTemplateRetry, Level = LogLevel.Warning, Message = "Demo mode could not copy the application database (attempt {Attempt}): {Reason}")]
     private static partial void LogTemplateRetry(ILogger logger, int attempt, string reason);
 }

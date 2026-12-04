@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using Crm.Application.Common.Consts;
 using Crm.Domain.Constants;
 using Crm.Infrastructure.Services.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -94,6 +95,6 @@ public sealed partial class DemoSandboxJwtBearerEvents(
             ? new DateTimeOffset(DateTime.SpecifyKind(jsonWebToken.IssuedAt, DateTimeKind.Utc))
             : null;
 
-    [LoggerMessage(EventId = DemoLogEventIds.SandboxRevokedUserRejected, Level = LogLevel.Warning, Message = "Access token rejected because user ID '{UserId}' was deactivated, deleted or given other roles in demo sandbox {SandboxId}.")]
+    [LoggerMessage(EventId = LogEventIds.SandboxRevokedUserRejected, Level = LogLevel.Warning, Message = "Access token rejected because user ID '{UserId}' was deactivated, deleted or given other roles in demo sandbox {SandboxId}.")]
     private static partial void LogRevokedUserRejected(ILogger logger, Guid userId, string sandboxId);
 }

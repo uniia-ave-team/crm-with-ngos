@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
+using Crm.Application.Common.Consts;
 using Crm.Application.Dtos.TableTemplates;
 using Crm.Application.Interfaces;
 using Crm.Domain.Common;
@@ -53,8 +54,6 @@ public sealed partial class DemoDataSeeder(
     TimeProvider timeProvider,
     ILogger<DemoDataSeeder> logger)
 {
-    private const int EventIdBase = 99100;
-
     // Long enough to satisfy any configurable RequiredLength (the options allow up to 100 characters).
     private const int UnusablePasswordHexLength = 128;
 
@@ -559,36 +558,36 @@ public sealed partial class DemoDataSeeder(
         LogDemoTableCreated(logger, table.Name, table.Id, fields.Count, records.Count);
     }
 
-    [LoggerMessage(EventId = EventIdBase + 1, Level = LogLevel.Information, Message = "Demo data seeding skipped: the database already contains users.")]
+    [LoggerMessage(EventId = LogEventIds.DemoDataAlreadySeeded, Level = LogLevel.Information, Message = "Demo data seeding skipped: the database already contains users.")]
     private static partial void LogDemoDataAlreadySeeded(ILogger logger);
 
-    [LoggerMessage(EventId = EventIdBase + 2, Level = LogLevel.Information, Message = "Seeding demo data with {AccountCount} demo account(s).")]
+    [LoggerMessage(EventId = LogEventIds.SeedingDemoData, Level = LogLevel.Information, Message = "Seeding demo data with {AccountCount} demo account(s).")]
     private static partial void LogSeedingDemoData(ILogger logger, int accountCount);
 
-    [LoggerMessage(EventId = EventIdBase + 3, Level = LogLevel.Information, Message = "Demo organisation created with ID: {NgoId}")]
+    [LoggerMessage(EventId = LogEventIds.DemoNgoCreated, Level = LogLevel.Information, Message = "Demo organisation created with ID: {NgoId}")]
     private static partial void LogDemoNgoCreated(ILogger logger, Guid ngoId);
 
-    [LoggerMessage(EventId = EventIdBase + 4, Level = LogLevel.Information, Message = "Demo role '{RoleName}' already exists and is left unchanged.")]
+    [LoggerMessage(EventId = LogEventIds.DemoRoleAlreadyExists, Level = LogLevel.Information, Message = "Demo role '{RoleName}' already exists and is left unchanged.")]
     private static partial void LogDemoRoleAlreadyExists(ILogger logger, string roleName);
 
-    [LoggerMessage(EventId = EventIdBase + 5, Level = LogLevel.Information, Message = "Demo role '{RoleName}' created with ID: {RoleId} and {PermissionCount} permission(s).")]
+    [LoggerMessage(EventId = LogEventIds.DemoRoleCreated, Level = LogLevel.Information, Message = "Demo role '{RoleName}' created with ID: {RoleId} and {PermissionCount} permission(s).")]
     private static partial void LogDemoRoleCreated(ILogger logger, string roleName, Guid roleId, int permissionCount);
 
-    [LoggerMessage(EventId = EventIdBase + 6, Level = LogLevel.Information, Message = "Created {AccountCount} demo account user(s) and {ColleagueCount} fictional colleague(s).")]
+    [LoggerMessage(EventId = LogEventIds.DemoUsersCreated, Level = LogLevel.Information, Message = "Created {AccountCount} demo account user(s) and {ColleagueCount} fictional colleague(s).")]
     private static partial void LogDemoUsersCreated(ILogger logger, int accountCount, int colleagueCount);
 
-    [LoggerMessage(EventId = EventIdBase + 7, Level = LogLevel.Information, Message = "Demo table '{TableName}' created with ID: {TableId} containing {FieldCount} field(s) and {RecordCount} record(s).")]
+    [LoggerMessage(EventId = LogEventIds.DemoTableCreated, Level = LogLevel.Information, Message = "Demo table '{TableName}' created with ID: {TableId} containing {FieldCount} field(s) and {RecordCount} record(s).")]
     private static partial void LogDemoTableCreated(ILogger logger, string tableName, Guid tableId, int fieldCount, int recordCount);
 
-    [LoggerMessage(EventId = EventIdBase + 8, Level = LogLevel.Information, Message = "Demo data seeded successfully.")]
+    [LoggerMessage(EventId = LogEventIds.DemoDataSeeded, Level = LogLevel.Information, Message = "Demo data seeded successfully.")]
     private static partial void LogDemoDataSeeded(ILogger logger);
 
-    [LoggerMessage(EventId = EventIdBase + 9, Level = LogLevel.Information, Message = "The user custom fields schema already has {FieldCount} field(s) and is left unchanged.")]
+    [LoggerMessage(EventId = LogEventIds.DemoUserCustomFieldsAlreadyExist, Level = LogLevel.Information, Message = "The user custom fields schema already has {FieldCount} field(s) and is left unchanged.")]
     private static partial void LogDemoUserCustomFieldsAlreadyExist(ILogger logger, int fieldCount);
 
-    [LoggerMessage(EventId = EventIdBase + 10, Level = LogLevel.Information, Message = "Demo user custom fields schema created with {FieldCount} field(s).")]
+    [LoggerMessage(EventId = LogEventIds.DemoUserCustomFieldsCreated, Level = LogLevel.Information, Message = "Demo user custom fields schema created with {FieldCount} field(s).")]
     private static partial void LogDemoUserCustomFieldsCreated(ILogger logger, int fieldCount);
 
-    [LoggerMessage(EventId = EventIdBase + 11, Level = LogLevel.Information, Message = "Demo project '{ProjectTitle}' created with ID: {ProjectId} containing {TopicCount} topic(s), {TaskCount} task(s) and {CommentCount} comment(s).")]
+    [LoggerMessage(EventId = LogEventIds.DemoProjectCreated, Level = LogLevel.Information, Message = "Demo project '{ProjectTitle}' created with ID: {ProjectId} containing {TopicCount} topic(s), {TaskCount} task(s) and {CommentCount} comment(s).")]
     private static partial void LogDemoProjectCreated(ILogger logger, string projectTitle, Guid projectId, int topicCount, int taskCount, int commentCount);
 }

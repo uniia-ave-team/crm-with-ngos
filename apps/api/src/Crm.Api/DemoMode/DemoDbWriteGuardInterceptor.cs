@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Text.RegularExpressions;
 using Crm.Api.DemoMode.Sandbox;
+using Crm.Application.Common.Consts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -117,7 +118,7 @@ public sealed partial class DemoDbWriteGuardInterceptor(
     private static partial Regex MutatingSqlRegex();
 
     [LoggerMessage(
-        EventId = DemoLogEventIds.UnguardedDbWriteBlocked,
+        EventId = LogEventIds.UnguardedDbWriteBlocked,
         Level = LogLevel.Warning,
         Message = "Demo mode blocked a database write ({Operation}) from a request without a sandbox.")]
     private static partial void LogUnguardedDbWriteBlocked(ILogger logger, string operation);

@@ -1,3 +1,4 @@
+using Crm.Application.Common.Consts;
 using Microsoft.Extensions.Options;
 
 namespace Crm.Api.DemoMode.Sandbox;
@@ -44,6 +45,6 @@ public sealed partial class DemoSandboxCleanupService(
         }
     }
 
-    [LoggerMessage(EventId = DemoLogEventIds.SandboxCleanupFailed, Level = LogLevel.Error, Message = "Demo sandbox cleanup failed.")]
+    [LoggerMessage(EventId = LogEventIds.SandboxCleanupFailed, Level = LogLevel.Error, Message = "Demo sandbox cleanup failed.")]
     private static partial void LogCleanupFailed(ILogger logger, Exception exception);
 }

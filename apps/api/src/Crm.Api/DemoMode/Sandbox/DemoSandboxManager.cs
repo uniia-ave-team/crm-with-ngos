@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Threading.RateLimiting;
+using Crm.Application.Common.Consts;
 using Crm.Infrastructure.Options;
 using Microsoft.Extensions.Options;
 
@@ -242,18 +243,18 @@ public sealed partial class DemoSandboxManager : IDisposable
         return true;
     }
 
-    [LoggerMessage(EventId = DemoLogEventIds.SandboxCreated, Level = LogLevel.Information, Message = "Demo sandbox {SandboxId} created ({Count} in use).")]
+    [LoggerMessage(EventId = LogEventIds.SandboxCreated, Level = LogLevel.Information, Message = "Demo sandbox {SandboxId} created ({Count} in use).")]
     private static partial void LogSandboxCreated(ILogger logger, string sandboxId, int count);
 
-    [LoggerMessage(EventId = DemoLogEventIds.SandboxRemoved, Level = LogLevel.Information, Message = "Demo sandbox {SandboxId} removed ({Count} in use).")]
+    [LoggerMessage(EventId = LogEventIds.SandboxRemoved, Level = LogLevel.Information, Message = "Demo sandbox {SandboxId} removed ({Count} in use).")]
     private static partial void LogSandboxRemoved(ILogger logger, string sandboxId, int count);
 
-    [LoggerMessage(EventId = DemoLogEventIds.SandboxRemovalFailed, Level = LogLevel.Error, Message = "Demo sandbox {SandboxId} could not be removed completely.")]
+    [LoggerMessage(EventId = LogEventIds.SandboxRemovalFailed, Level = LogLevel.Error, Message = "Demo sandbox {SandboxId} could not be removed completely.")]
     private static partial void LogSandboxRemovalFailed(ILogger logger, Exception exception, string sandboxId);
 
-    [LoggerMessage(EventId = DemoLogEventIds.SandboxCapacityReached, Level = LogLevel.Warning, Message = "Demo sandbox limit of {Limit} reached and nothing can be evicted.")]
+    [LoggerMessage(EventId = LogEventIds.SandboxCapacityReached, Level = LogLevel.Warning, Message = "Demo sandbox limit of {Limit} reached and nothing can be evicted.")]
     private static partial void LogCapacityReached(ILogger logger, int limit);
 
-    [LoggerMessage(EventId = DemoLogEventIds.SandboxCreationRateLimited, Level = LogLevel.Warning, Message = "Demo sandbox creation rate limit hit for {ClientAddress}.")]
+    [LoggerMessage(EventId = LogEventIds.SandboxCreationRateLimited, Level = LogLevel.Warning, Message = "Demo sandbox creation rate limit hit for {ClientAddress}.")]
     private static partial void LogCreationRateLimited(ILogger logger, string clientAddress);
 }

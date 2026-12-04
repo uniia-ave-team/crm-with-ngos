@@ -4,7 +4,7 @@ namespace Crm.Application.Common.Consts;
 /// Defines structured logging event identifiers grouped organically by functional domain
 /// in contiguous 1000-based ranges across the application.
 /// </summary>
-public static class LogEventIds
+public static partial class LogEventIds
 {
     // 1000s: System, Startup, Seeders, and Configuration
     public const int ApplyingDatabaseMigrations = 1001;
