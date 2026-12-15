@@ -4,7 +4,7 @@ import starlight from '@astrojs/starlight';
 
 export default defineConfig({
   site: 'https://uniia-ave-team.github.io',
-  base: '/crm-with-ngos',
+  base: '/yavir',
   integrations: [
     starlight({
       title: 'CRM для громадських організацій',
@@ -17,10 +17,10 @@ export default defineConfig({
         root: { label: 'Українська', lang: 'uk' },
       },
       social: [
-        { icon: 'github', label: 'GitHub', href: 'https://github.com/uniia-ave-team/crm-with-ngos' },
+        { icon: 'github', label: 'GitHub', href: 'https://github.com/uniia-ave-team/yavir' },
       ],
       editLink: {
-        baseUrl: 'https://github.com/uniia-ave-team/crm-with-ngos/edit/main/docs/',
+        baseUrl: 'https://github.com/uniia-ave-team/yavir/edit/main/docs/',
       },
       lastUpdated: true,
       sidebar: [

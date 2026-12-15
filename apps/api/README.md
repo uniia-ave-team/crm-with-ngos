@@ -105,7 +105,7 @@ dotnet --version   # should print 10.x.x
 
 ```bash
 git clone <repository-url>
-cd crm-with-ngos
+cd yavir
 ```
 
 ### 2. Configure user secrets

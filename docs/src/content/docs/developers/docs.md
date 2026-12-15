@@ -12,7 +12,7 @@ sidebar:
 ## Локально
 
 ```bash
-just docs          # http://localhost:4321/crm-with-ngos/
+just docs          # http://localhost:4321/yavir/
 just docs-build    # збірка, як у CI
 ```
 

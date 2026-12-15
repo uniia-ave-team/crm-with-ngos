@@ -12,7 +12,7 @@ sidebar:
 ## Повідомити про помилку
 
 Опишіть проблему в
-[GitHub Issues](https://github.com/uniia-ave-team/crm-with-ngos/issues):
+[GitHub Issues](https://github.com/uniia-ave-team/yavir/issues):
 що ви робили, що очікували побачити і що сталося натомість.
 
 ## Запропонувати покращення

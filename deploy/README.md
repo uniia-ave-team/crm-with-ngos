@@ -2,7 +2,7 @@
 
 Усе потрібне, щоб запустити CRM з готових образів у Docker: на сервері з
 доменом і HTTPS або на власному комп'ютері. Покрокові інструкції — у
-[документації](https://uniia-ave-team.github.io/crm-with-ngos/deployment/installation/).
+[документації](https://uniia-ave-team.github.io/yavir/deployment/installation/).
 
 ## Сервер (Linux)
 
