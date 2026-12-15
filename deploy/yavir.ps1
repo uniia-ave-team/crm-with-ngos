@@ -3,7 +3,7 @@ Manages Yavir CRM on this Windows computer with Docker Desktop. The .cmd files n
 start.cmd, stop.cmd, backup.cmd, update.cmd, restore.cmd. From a terminal:
   powershell -NoProfile -ExecutionPolicy Bypass -File yavir.ps1 <command> [argument]
 Commands: start, stop, status, backup, backups, restore [name|latest], update [version], logs [service].
-Documentation: https://uniia-ave-team.github.io/crm-with-ngos/deployment/laptop/
+Documentation: https://uniia-ave-team.github.io/yavir/deployment/laptop/
 This file is UTF-8 with a byte order mark: Windows PowerShell 5.1 reads Ukrainian text only then.
 #>
 param(
@@ -17,8 +17,8 @@ Set-StrictMode -Version 2
 $ErrorActionPreference = 'Continue'
 Set-Location -LiteralPath $PSScriptRoot
 
-$Repo = 'uniia-ave-team/crm-with-ngos'
-$Docs = 'https://uniia-ave-team.github.io/crm-with-ngos/deployment/laptop/'
+$Repo = 'uniia-ave-team/yavir'
+$Docs = 'https://uniia-ave-team.github.io/yavir/deployment/laptop/'
 $WebUrl = 'http://localhost:8080'
 # .env sets COMPOSE_PATH_SEPARATOR=":", the same as on Linux and macOS.
 $ComposeFiles = 'compose.yaml:compose.laptop.yaml'

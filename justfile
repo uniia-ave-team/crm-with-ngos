@@ -121,7 +121,7 @@ cli *args:
 cli-docker *args:
     {{compose}} exec api crm {{args}}
 
-# Run the documentation site on http://localhost:4321/crm-with-ngos/.
+# Run the documentation site on http://localhost:4321/yavir/.
 docs:
     npm --prefix {{docs_dir}} run dev
 

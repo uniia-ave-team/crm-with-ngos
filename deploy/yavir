@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Manages the Yavir CRM installation in this folder: ./yavir help lists the commands.
 # Needs Docker with Compose v2.20 or later. The documentation explains every step:
-# https://uniia-ave-team.github.io/crm-with-ngos/deployment/installation/
+# https://uniia-ave-team.github.io/yavir/deployment/installation/
 
 set -euo pipefail
 
@@ -10,8 +10,8 @@ cd "$(dirname "$0")"
 # Git Bash on Windows would turn paths inside containers into Windows paths.
 docker() { MSYS_NO_PATHCONV=1 command docker "$@"; }
 
-REPO=uniia-ave-team/crm-with-ngos
-DOCS=https://uniia-ave-team.github.io/crm-with-ngos/deployment
+REPO=uniia-ave-team/yavir
+DOCS=https://uniia-ave-team.github.io/yavir/deployment
 SERVER_FILES=compose.yaml:compose.server.yaml
 LAPTOP_FILES=compose.yaml:compose.laptop.yaml
 LAPTOP_URL=http://localhost:8080

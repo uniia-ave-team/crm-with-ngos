@@ -111,7 +111,7 @@ PR від Dependabot проходять ті самі перевірки. Зел
 
 ## Сторонні компоненти й ліцензії
 
-[`THIRD-PARTY-NOTICES.md`](https://github.com/uniia-ave-team/crm-with-ngos/blob/main/THIRD-PARTY-NOTICES.md)
+[`THIRD-PARTY-NOTICES.md`](https://github.com/uniia-ave-team/yavir/blob/main/THIRD-PARTY-NOTICES.md)
 перелічує сторонні компоненти API, його Docker-образу, CI і цього сайту з
 ліцензіями та перевіряє їхню сумісність з AGPL-3.0-or-later. Вебклієнт
 має власний перелік. Файл генерується, вручну його не редагують:

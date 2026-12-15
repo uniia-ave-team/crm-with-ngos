@@ -6,20 +6,20 @@ CRM з відкритим кодом для громадських органі�
 
 > **Статус: у розробці.**
 
-**Документація:** <https://uniia-ave-team.github.io/crm-with-ngos/>
+**Документація:** <https://uniia-ave-team.github.io/yavir/>
 — швидкий старт, розгортання, посібник користувача,
-[розділ для розробників](https://uniia-ave-team.github.io/crm-with-ngos/developers/setup/)
-і [довідник API](https://uniia-ave-team.github.io/crm-with-ngos/api/).
+[розділ для розробників](https://uniia-ave-team.github.io/yavir/developers/setup/)
+і [довідник API](https://uniia-ave-team.github.io/yavir/api/).
 
 ## Встановлення
 
 CRM запускається в Docker з готових образів. Кожен
-[реліз](https://github.com/uniia-ave-team/crm-with-ngos/releases) містить
+[реліз](https://github.com/uniia-ave-team/yavir/releases) містить
 набір для встановлення:
 
-- [на сервер](https://uniia-ave-team.github.io/crm-with-ngos/deployment/installation/)
+- [на сервер](https://uniia-ave-team.github.io/yavir/deployment/installation/)
   з доменом і HTTPS: `./yavir install`;
-- [на комп'ютер](https://uniia-ave-team.github.io/crm-with-ngos/deployment/laptop/)
+- [на комп'ютер](https://uniia-ave-team.github.io/yavir/deployment/laptop/)
   з Docker Desktop: `start.cmd` на Windows, `./yavir install --laptop` на
   macOS і Linux.
 
@@ -117,7 +117,7 @@ JWT-секрет. Наявні значення не перезаписують�
 ## Участь у проєкті
 
 Див. [CONTRIBUTING.md](CONTRIBUTING.md) і розділ
-[«Для розробників»](https://uniia-ave-team.github.io/crm-with-ngos/developers/workflow/)
+[«Для розробників»](https://uniia-ave-team.github.io/yavir/developers/workflow/)
 на сайті документації.
 
 ## Ліцензія
@@ -131,7 +131,7 @@ JWT-секрет. Наявні значення не перезаписують�
 
 Повний текст ліцензії — у файлі [LICENSE](LICENSE), пояснення простими
 словами — на сторінці
-[«Ліцензія»](https://uniia-ave-team.github.io/crm-with-ngos/start/license/)
+[«Ліцензія»](https://uniia-ave-team.github.io/yavir/start/license/)
 документації. Юридичну силу має лише англійський текст ліцензії й
 повідомлення нижче.
 
