@@ -28,7 +28,7 @@ const solution = 'apps/api/Crm.slnx';
 // The projects apps/api/Dockerfile publishes into the image.
 const imageProjects = ['Crm.Api', 'Crm.Cli'];
 const apiDockerfile = 'apps/api/Dockerfile';
-// The local stack and the deployment kit; the kit's own images (crm-api, crm-web) are skipped.
+// The local stack and the deployment kit; the kit's own images (yavir-api, yavir-web) are skipped.
 const composeFiles = ['compose.yaml', 'deploy/compose.yaml', 'deploy/compose.server.yaml'];
 const docsLockFile = 'docs/package-lock.json';
 const workflowsDir = '.github/workflows';
@@ -616,7 +616,7 @@ function render({ nuget, docker, docs, actions, tools }) {
 
   add(
     '## 1. Пакети NuGet в образі API',
-    `Бібліотеки, які ${code('dotnet publish')} кладе в образ разом із кодом API (${code('Crm.Api')}) і адміністративної утиліти ${code('crm')} (${code('Crm.Cli')}). Ліцензії: ${licenseSummary(nuget.image)}.`,
+    `Бібліотеки, які ${code('dotnet publish')} кладе в образ разом із кодом API (${code('Crm.Api')}) і адміністративної утиліти ${code('yavir')} (${code('Crm.Cli')}). Ліцензії: ${licenseSummary(nuget.image)}.`,
     nugetTable(nuget.image, nuget) + notesList(nuget.image, (p) => p.name),
   );
 

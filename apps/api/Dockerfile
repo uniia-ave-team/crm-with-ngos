@@ -49,9 +49,9 @@ ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
 RUN mkdir -p /data/uploads /data/logs /home/app/.aspnet/DataProtection-Keys \
     && chown -R "$APP_UID" /data /home/app/.aspnet
 
-# Admin CLI: `docker compose exec api crm reset-password -e <email>`.
-RUN printf '#!/bin/sh\nexec dotnet /app/cli/Crm.Cli.dll "$@"\n' > /usr/local/bin/crm \
-    && chmod +x /usr/local/bin/crm
+# Admin CLI: `docker compose exec api yavir reset-password -e <email>`.
+RUN printf '#!/bin/sh\nexec dotnet /app/cli/Crm.Cli.dll "$@"\n' > /usr/local/bin/yavir \
+    && chmod +x /usr/local/bin/yavir
 
 WORKDIR /app
 COPY --from=build /app ./

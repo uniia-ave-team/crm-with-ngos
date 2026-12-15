@@ -59,7 +59,7 @@ now() {
   fi
   cat > "$dir/meta.json" <<EOF
 {
-  "version": "${CRM_VERSION:-}",
+  "version": "${YAVIR_VERSION:-${CRM_VERSION:-}}",
   "created": "$(date '+%Y-%m-%dT%H:%M:%S%z')",
   "kind": "$kind"
 }

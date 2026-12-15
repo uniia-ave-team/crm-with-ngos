@@ -1,4 +1,4 @@
-# A server with a domain name. Caddy gets a Let's Encrypt certificate for CRM_DOMAIN and serves
+# A server with a domain name. Caddy gets a Let's Encrypt certificate for YAVIR_DOMAIN and serves
 # the web client and the API on https://<domain>: the web client looks for the API on the address
 # it was opened from first. The API also stays on https://<domain>:5065, where web clients up to
 # v1.0 looked for it and where the accounts they saved still connect. Ports 80, 443 and 5065 must
@@ -15,8 +15,8 @@ services:
     environment:
       # File links must lead to the address where the web client finds the API: it sends the
       # sign-in token only there.
-      FileStorage__BaseUrl: https://${CRM_DOMAIN:?Set CRM_DOMAIN in .env}
-      CorsSettings__AllowedOrigins__0: https://${CRM_DOMAIN}
+      FileStorage__BaseUrl: https://${YAVIR_DOMAIN:-${CRM_DOMAIN:-}}
+      CorsSettings__AllowedOrigins__0: https://${YAVIR_DOMAIN:-${CRM_DOMAIN:-}}
       Bootstrap__AllowAnonymousFirstAdmin: "false"
 
   caddy:
@@ -32,7 +32,7 @@ services:
       - "5065:5065"
       - "5065:5065/udp"
     environment:
-      CRM_DOMAIN: ${CRM_DOMAIN}
+      YAVIR_DOMAIN: ${YAVIR_DOMAIN:-${CRM_DOMAIN:-}}
       ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro

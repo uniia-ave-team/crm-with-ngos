@@ -72,6 +72,22 @@ env_set() {
   rm -f "$tmp"
 }
 
+# Up to v1.1.1 the settings were called CRM_VERSION, CRM_DOMAIN and so on. Renames them, commented
+# examples included, from one prefix to the other; a setting that already has the new name stays.
+env_rename() {
+  local from=$1 to=$2 key script= tmp
+  for key in VERSION IMAGES DOMAIN BIND WEB_URL API_URL; do
+    if grep -qE "^(# )?$from$key=" .env && ! grep -q "^$to$key=" .env; then
+      script="${script:+$script;}s/^$from$key=/$to$key=/;s/^# $from$key=/# $to$key=/"
+    fi
+  done
+  [ -n "$script" ] || return 0
+  tmp=$(mktemp)
+  sed "$script" .env > "$tmp"
+  cat "$tmp" > .env
+  rm -f "$tmp"
+}
+
 random_hex() {
   if command -v openssl > /dev/null 2>&1; then
     openssl rand -hex "$1"
@@ -91,7 +107,7 @@ site_url() {
   if [ "$(mode)" = laptop ]; then
     echo "$LAPTOP_URL"
   else
-    echo "https://$(env_get CRM_DOMAIN)"
+    echo "https://$(env_get YAVIR_DOMAIN)"
   fi
 }
 
@@ -108,6 +124,8 @@ require_docker() {
 
 require_installed() {
   [ -f .env ] || fail "у цій теці CRM ще не встановлено: спершу ./yavir install"
+  # The scripts up to v1.1.1 left the old names in .env.
+  env_rename CRM_ YAVIR_
 }
 
 ask() {
@@ -263,7 +281,7 @@ cmd_install() {
   info "Створюю .env із випадковими паролем бази й ключами підпису та шифрування…"
   (umask 077 && cp .env.example .env)
   trap install_failed EXIT
-  env_set CRM_VERSION "$version"
+  env_set YAVIR_VERSION "$version"
   env_set POSTGRES_PASSWORD "$(random_hex 24)"
   env_set JWT_SECRET "$(random_hex 32)"
   env_set ACTION_TOKEN_SECRET "$(random_hex 32)"
@@ -274,7 +292,7 @@ cmd_install() {
     env_set COMPOSE_FILE "$LAPTOP_FILES"
   else
     env_set COMPOSE_FILE "$SERVER_FILES"
-    env_set CRM_DOMAIN "$domain"
+    env_set YAVIR_DOMAIN "$domain"
     env_set ACME_EMAIL "$email"
   fi
   mkdir -p backups
@@ -300,7 +318,7 @@ cmd_install() {
   info "Запускаю базу й API…"
   docker compose up -d --wait db api
   info "Створюю адміністратора $admin_email…"
-  output=$(docker compose exec -T api crm create-admin \
+  output=$(docker compose exec -T api yavir create-admin \
     --email "$admin_email" --first-name "$first_name" --last-name "$last_name")
   password=$(printf '%s\n' "$output" | sed -n 's/^Generated password: //p')
   [ -n "$password" ] || fail "утиліта не повідомила пароль адміністратора"
@@ -347,7 +365,7 @@ cmd_status() {
   docker compose ps
   info ""
   info "Адреса: $(site_url)"
-  info "Версія: $(running_version || true) (у .env: $(env_get CRM_VERSION))"
+  info "Версія: $(running_version || true) (у .env: $(env_get YAVIR_VERSION))"
   info "Остання копія: $(latest_backup || true)"
 }
 
@@ -386,8 +404,8 @@ cmd_restore() {
   fi
 
   version=$(backup_version "$name")
-  if [ -n "$version" ] && [ "$version" != "$(env_get CRM_VERSION)" ]; then
-    warn "Копію зроблено у версії $version, а встановлено $(env_get CRM_VERSION). Новішу версію API"
+  if [ -n "$version" ] && [ "$version" != "$(env_get YAVIR_VERSION)" ]; then
+    warn "Копію зроблено у версії $version, а встановлено $(env_get YAVIR_VERSION). Новішу версію API"
     warn "на старішій копії оновить сама; якщо ж копія новіша, спершу: ./yavir update $version"
   fi
   [ "$yes" = true ] || confirm "Дані CRM буде замінено даними з копії $name. Продовжити?"
@@ -404,7 +422,7 @@ cmd_update() {
   require_installed
   require_docker
   command -v curl > /dev/null 2>&1 || fail "для оновлення потрібен curl"
-  current=$(env_get CRM_VERSION)
+  current=$(env_get YAVIR_VERSION)
   [ -n "$target" ] || target=$(latest_version)
   target=${target#v}
   [ -n "$target" ] || fail "не вдалося дізнатися найновішу версію: $REPO на GitHub"
@@ -439,7 +457,13 @@ cmd_update() {
       cp -p "$tmp/yavir/$f" "$f"
     fi
   done
-  env_set CRM_VERSION "$target"
+  if grep -q YAVIR_VERSION compose.yaml; then
+    env_set YAVIR_VERSION "$target"
+  else
+    # A kit up to v1.1.1 reads the settings under their old names.
+    env_rename YAVIR_ CRM_
+    env_set CRM_VERSION "$target"
+  fi
   [ -n "$(env_get ACTION_TOKEN_SECRET)" ] || env_set ACTION_TOKEN_SECRET "$(env_get JWT_SECRET)"
 
   if docker compose pull && docker compose up -d --wait --wait-timeout 300 --remove-orphans \
@@ -465,7 +489,7 @@ cmd_update() {
 cmd_admin() {
   require_installed
   require_docker
-  docker compose exec api crm "$@"
+  docker compose exec api yavir "$@"
 }
 
 command=${1:-help}

@@ -119,7 +119,7 @@ cli *args:
 
 # Run the admin CLI inside the Docker API container, e.g. `just cli-docker reset-password -e admin@example.org`.
 cli-docker *args:
-    {{compose}} exec api crm {{args}}
+    {{compose}} exec api yavir {{args}}
 
 # Run the documentation site on http://localhost:4321/yavir/.
 docs:
