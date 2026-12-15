@@ -359,10 +359,10 @@ dotnet publish src/Crm.Cli/Crm.Cli.csproj -c Release -o ./dist/cli
 
 **Inside a running Docker container:**
 
-The API image ships the CLI in `/app/cli` with a `crm` wrapper on `PATH`. It uses the container's connection string, so it works against the same database as the running API.
+The API image ships the CLI in `/app/cli` with a `yavir` wrapper on `PATH`. It uses the container's connection string, so it works against the same database as the running API.
 
 ```bash
-docker compose exec api crm reset-password -e admin@example.com
+docker compose exec api yavir reset-password -e admin@example.com
 # Or via just:
 just cli-docker reset-password -e admin@example.com
 ```
@@ -370,26 +370,26 @@ just cli-docker reset-password -e admin@example.com
 When standard input is redirected, the CLI reads the password and its confirmation from two lines of input instead of prompting. CI uses this to smoke-test the command:
 
 ```bash
-printf 'New-Passw0rd\nNew-Passw0rd\n' | docker compose exec -T api crm reset-password -e admin@example.com
+printf 'New-Passw0rd\nNew-Passw0rd\n' | docker compose exec -T api yavir reset-password -e admin@example.com
 ```
 
 ### CLI output and configuration
 
 The CLI logs only to the console; nothing is written to files. By default it prints its own messages (`Information` and above) and only warnings and errors from `Microsoft.*` and `System.*`. Errors go to standard error. Colors are used only in an interactive terminal. Expected failures (unknown email, not an administrator, password rejected by the policy) are printed as one line; unexpected ones include the exception details.
 
-Settings come from `appsettings.json`, then environment variables, then variables prefixed with `CRM_CLI_`. The prefixed ones apply to the CLI only, even inside the API container, which shares its environment with the API:
+Settings come from `appsettings.json`, then environment variables, then variables prefixed with `YAVIR_CLI_`. The prefixed ones apply to the CLI only, even inside the API container, which shares its environment with the API:
 
 ```bash
 # Show EF Core and other framework logs while diagnosing a failure
-docker compose exec -e CRM_CLI_Logging__LogLevel__Microsoft=Information api crm reset-password -e admin@example.com
+docker compose exec -e YAVIR_CLI_Logging__LogLevel__Microsoft=Information api yavir reset-password -e admin@example.com
 ```
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `CRM_CLI_Logging__LogLevel__Default` | `Information` | Level for the CLI's own messages |
-| `CRM_CLI_Logging__LogLevel__Microsoft` | `Warning` | Level for EF Core, Identity, Data Protection |
-| `CRM_CLI_Logging__Console__FormatterOptions__ColorBehavior` | `Default` | `Enabled` / `Disabled` to force colors on or off |
-| `CRM_CLI_ConnectionStrings__PostgreSqlConnection` | from the container | Point the CLI at a different database |
+| `YAVIR_CLI_Logging__LogLevel__Default` | `Information` | Level for the CLI's own messages |
+| `YAVIR_CLI_Logging__LogLevel__Microsoft` | `Warning` | Level for EF Core, Identity, Data Protection |
+| `YAVIR_CLI_Logging__Console__FormatterOptions__ColorBehavior` | `Default` | `Enabled` / `Disabled` to force colors on or off |
+| `YAVIR_CLI_ConnectionStrings__PostgreSqlConnection` | from the container | Point the CLI at a different database |
 
 ---
 
@@ -398,7 +398,7 @@ docker compose exec -e CRM_CLI_Logging__LogLevel__Microsoft=Information api crm 
 The `Dockerfile` is a multi-stage build targeting `aspnet:10.0-alpine`. It **must be built from the repository root** (the build context includes `global.json` and the full monorepo structure):
 
 ```bash
-docker build -f apps/api/Dockerfile -t crm-api .
+docker build -f apps/api/Dockerfile -t yavir-api .
 ```
 
 The image:
@@ -415,7 +415,7 @@ docker run \
   -e "ConnectionStrings__PostgreSqlConnection=Host=db;Database=crm;Username=postgres;Password=secret" \
   -e "JwtOptions__Secret=<your-secret>" \
   -p 8080:8080 \
-  crm-api
+  yavir-api
 ```
 
 > **Note:** .NET uses `__` (double underscore) as the hierarchy separator when overriding nested settings via environment variables.
@@ -586,32 +586,32 @@ dotnet ./dist/cli/Crm.Cli.dll reset-password -e admin@example.com
 ```
 
 #### У середовищі Docker / на сервері:
-Образ API містить CLI у `/app/cli` і обгортку `crm` у `PATH`. Вона бере рядок підключення контейнера, тобто працює з тією самою базою, що й запущений API:
+Образ API містить CLI у `/app/cli` і обгортку `yavir` у `PATH`. Вона бере рядок підключення контейнера, тобто працює з тією самою базою, що й запущений API:
 ```bash
-docker compose exec api crm reset-password -e admin@example.com
+docker compose exec api yavir reset-password -e admin@example.com
 # або через just:
 just cli-docker reset-password -e admin@example.com
 ```
 Якщо стандартний ввід перенаправлено, CLI не питає пароль, а читає його й підтвердження з двох рядків вводу. Так CI перевіряє команду:
 ```bash
-printf 'New-Passw0rd\nNew-Passw0rd\n' | docker compose exec -T api crm reset-password -e admin@example.com
+printf 'New-Passw0rd\nNew-Passw0rd\n' | docker compose exec -T api yavir reset-password -e admin@example.com
 ```
 
 #### Вивід і налаштування CLI
 CLI пише логи лише в консоль, у файли нічого не потрапляє. За замовчуванням видно власні повідомлення утиліти (`Information` і вище) та лише попередження й помилки `Microsoft.*` і `System.*`. Помилки йдуть у stderr. Кольори вмикаються тільки в інтерактивному терміналі. Очікувані невдачі (невідомий email, користувач не адміністратор, пароль не відповідає політиці) займають один рядок, неочікувані — з деталями винятку.
 
-Налаштування читаються з `appsettings.json`, потім зі змінних середовища, потім зі змінних з префіксом `CRM_CLI_`. Префіксні діють лише на CLI, навіть у контейнері API, який ділить з API змінні середовища:
+Налаштування читаються з `appsettings.json`, потім зі змінних середовища, потім зі змінних з префіксом `YAVIR_CLI_`. Префіксні діють лише на CLI, навіть у контейнері API, який ділить з API змінні середовища:
 ```bash
 # Показати логи EF Core та інших бібліотек, коли треба розібратися з помилкою
-docker compose exec -e CRM_CLI_Logging__LogLevel__Microsoft=Information api crm reset-password -e admin@example.com
+docker compose exec -e YAVIR_CLI_Logging__LogLevel__Microsoft=Information api yavir reset-password -e admin@example.com
 ```
 
 | Змінна | За замовчуванням | Призначення |
 |---|---|---|
-| `CRM_CLI_Logging__LogLevel__Default` | `Information` | Рівень власних повідомлень CLI |
-| `CRM_CLI_Logging__LogLevel__Microsoft` | `Warning` | Рівень EF Core, Identity, Data Protection |
-| `CRM_CLI_Logging__Console__FormatterOptions__ColorBehavior` | `Default` | `Enabled` / `Disabled` — примусово ввімкнути чи вимкнути кольори |
-| `CRM_CLI_ConnectionStrings__PostgreSqlConnection` | з контейнера | Підключити CLI до іншої бази |
+| `YAVIR_CLI_Logging__LogLevel__Default` | `Information` | Рівень власних повідомлень CLI |
+| `YAVIR_CLI_Logging__LogLevel__Microsoft` | `Warning` | Рівень EF Core, Identity, Data Protection |
+| `YAVIR_CLI_Logging__Console__FormatterOptions__ColorBehavior` | `Default` | `Enabled` / `Disabled` — примусово ввімкнути чи вимкнути кольори |
+| `YAVIR_CLI_ConnectionStrings__PostgreSqlConnection` | з контейнера | Підключити CLI до іншої бази |
 
 ---
 

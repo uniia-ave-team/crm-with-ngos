@@ -133,27 +133,27 @@ jobs:
 
       - name: Smoke test the admin CLI
         run: |
-          printf 'Initial-1a\n' | docker compose exec -T api crm create-admin \
+          printf 'Initial-1a\n' | docker compose exec -T api yavir create-admin \
             --email smoke@example.org --first-name Smoke --last-name Test --password-stdin
           curl -fsS -o /dev/null -X POST http://localhost:5065/api/v1/auth/login -H 'Content-Type: application/json' \
             -d '{"email":"smoke@example.org","password":"Initial-1a"}'
           # A plain `! command` never fails the step under `bash -e`: check the exit code explicitly.
-          if printf 'Initial-1a\n' | docker compose exec -T api crm create-admin \
+          if printf 'Initial-1a\n' | docker compose exec -T api yavir create-admin \
             --email second@example.org --first-name Second --last-name Admin --password-stdin; then
             echo "::error::create-admin created a second admin"
             exit 1
           fi
-          printf 'Changed-2b\nChanged-2b\n' | docker compose exec -T api crm reset-password -e smoke@example.org
+          printf 'Changed-2b\nChanged-2b\n' | docker compose exec -T api yavir reset-password -e smoke@example.org
           curl -fsS -o /dev/null -X POST http://localhost:5065/api/v1/auth/login -H 'Content-Type: application/json' \
             -d '{"email":"smoke@example.org","password":"Changed-2b"}'
-          docker compose exec -T api crm notice set \
+          docker compose exec -T api yavir notice set \
             --message "Scheduled maintenance" \
             --starts-at 2099-01-01T22:00:00Z \
             --ends-at 2099-01-01T23:00:00Z
           status=$(curl -fsS http://localhost:5065/api/v1/system/status)
           echo "$status"
           jq -e '.version == "dev" and .notice.message == "Scheduled maintenance"' <<<"$status" >/dev/null
-          docker compose exec -T api crm notice clear
+          docker compose exec -T api yavir notice clear
 
       # Raster validation loads a native library, and SVG uploads must come back sanitized.
       - name: Smoke test image uploads
@@ -181,8 +181,8 @@ jobs:
       - name: Smoke test the deployment kit
         run: |
           docker compose down
-          docker tag crm-dev-api ghcr.io/uniia-ave-team/crm-api:ci
-          docker tag crm-dev-web ghcr.io/uniia-ave-team/crm-web:ci
+          docker tag crm-dev-api ghcr.io/uniia-ave-team/yavir-api:ci
+          docker tag crm-dev-web ghcr.io/uniia-ave-team/yavir-web:ci
           ./deploy/yavir install --domain localhost --email ci@example.org --admin-email admin@example.org \
             --first-name Smoke --last-name Test --version ci --no-pull | tee install.log
           password=$(sed -n 's/^ *Пароль: *//p' install.log)
@@ -198,6 +198,11 @@ jobs:
           ./deploy/yavir restore latest --yes
           curl -fsSk https://localhost:5065/health
           ./deploy/yavir status
+          # A kit installed before v1.2 has the settings under their old names: the script renames them.
+          sed -i 's/^YAVIR_/CRM_/' deploy/.env
+          ./deploy/yavir status
+          grep -x 'YAVIR_VERSION=ci' deploy/.env
+          grep -x 'YAVIR_DOMAIN=localhost' deploy/.env
 
       - name: Container logs
         if: failure()
