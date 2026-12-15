@@ -1,10 +1,11 @@
-# Yavir CRM behind Caddy, with certificates from Let's Encrypt for CRM_DOMAIN (see compose.server.yaml).
+# Yavir CRM behind Caddy, with certificates from Let's Encrypt for YAVIR_DOMAIN (see compose.server.yaml).
 {
 	email {$ACME_EMAIL}
 }
 
-# The web client; /api and /health lead to the API as well.
-{$CRM_DOMAIN} {
+# The web client and the API on one address: /api and /health lead to the API, and that is where
+# the web client finds it.
+{$YAVIR_DOMAIN} {
 	handle /api/* {
 		reverse_proxy api:8080
 	}
@@ -16,7 +17,8 @@
 	}
 }
 
-# The API where the web client looks for it: port 5065 of the same domain.
-{$CRM_DOMAIN}:5065 {
+# The API on port 5065 of the same domain as well: web clients up to v1.0 looked for it only
+# there, and the accounts they saved in browsers still connect to this address.
+{$YAVIR_DOMAIN}:5065 {
 	reverse_proxy api:8080
 }

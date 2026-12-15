@@ -22,11 +22,10 @@ CRM складається з трьох контейнерів: база Postgr
 `FileStorage__BaseUrl`. Елементи списку нумеруються з нуля:
 `CorsSettings__AllowedOrigins__0`, `CorsSettings__AllowedOrigins__1`.
 
-Вебклієнт налаштувань не має: адресу API він визначає сам. Спершу він
-шукає API на тій самій адресі, з якої відкрито сторінку (так працює
-розгортання за зворотним проксі, де `/api` і `/health` ведуть до API),
-потім на порту 5065 того самого домену. Іншу адресу користувач може
-ввести на сторінці входу.
+Вебклієнт налаштувань не має: адресу API він визначає сам. Спершу шукає API
+за адресою, з якої відкрито сторінку (шляхи `/api` і `/health`), далі на
+порту 5065 того самого домену; іншу адресу користувач може ввести на сторінці
+входу.
 
 ## Обов'язкові параметри
 
@@ -35,7 +34,7 @@ CRM складається з трьох контейнерів: база Postgr
 | `ConnectionStrings__PostgreSqlConnection` | Підключення до бази: `Host=db;Port=5432;Database=crm;Username=crm;Password=...` |
 | `JwtOptions__Secret`                      | Ключ підпису токенів входу: випадковий рядок від 32 символів   |
 | `JwtOptions__ActionTokenSecret`           | Ключ шифрування токенів запрошень і скидання пароля: окремий випадковий рядок від 32 символів |
-| `FileStorage__BaseUrl`                    | Публічна адреса API, з якої браузер завантажує файли: `https://crm.example.org:5065` |
+| `FileStorage__BaseUrl`                    | Публічна адреса API, з якої браузер завантажує файли. Та сама, за якою API знаходить вебклієнт: `https://crm.example.org` |
 | `CorsSettings__AllowedOrigins__0`         | Адреса, з якої відкривають вебклієнт: `https://crm.example.org` |
 
 Без підключення до бази або ключів підпису/шифрування токенів API не запуститься. Без двох інших він запуститься із значеннями для локальної розробки
@@ -91,9 +90,9 @@ CRM складається з трьох контейнерів: база Postgr
 
 | Змінна              | Опис                                                         | За замовчуванням |
 | ------------------- | ------------------------------------------------------------ | ---------------- |
-| `CRM_VERSION`       | Версія CRM — номер релізу без «v», наприклад `1.0.0`. Змінює `./yavir update` | версія набору |
+| `YAVIR_VERSION`     | Версія CRM — номер релізу без «v», наприклад `1.0.0`. Змінює `./yavir update` | версія набору |
 | `COMPOSE_FILE`      | Режим: `compose.yaml:compose.server.yaml` — сервер, `compose.yaml:compose.laptop.yaml` — комп'ютер | задає скрипт |
-| `CRM_DOMAIN`        | Домен сервера                                                | —                |
+| `YAVIR_DOMAIN`      | Домен сервера                                                | —                |
 | `ACME_EMAIL`        | E-mail для сповіщень Let's Encrypt про сертифікат            | —                |
 | `POSTGRES_PASSWORD` | Пароль бази                                                  | випадковий       |
 | `JWT_SECRET`        | Ключ підпису токенів входу (`JwtOptions__Secret`)            | випадковий       |
@@ -101,8 +100,12 @@ CRM складається з трьох контейнерів: база Postgr
 | `BACKUP_TIME`, `TZ` | Час щоденної [резервної копії](../backup/) і часовий пояс    | `03:00`, `Europe/Kyiv` |
 | `BACKUP_KEEP_DAYS`, `BACKUP_KEEP_MIN` | Скільки днів зберігати копії і скільки найновіших лишати завжди | `14`, `3` |
 | `BACKUP_UID`, `BACKUP_GID` | Власник файлів копій на сервері                       | хто встановлював |
-| `CRM_BIND`, `CRM_WEB_URL`, `CRM_API_URL` | [Доступ до CRM на комп'ютері з інших пристроїв](../sharing/) | лише цей комп'ютер |
-| `CRM_IMAGES`        | Реєстр і простір образів `crm-api` і `crm-web`               | `ghcr.io/uniia-ave-team` |
+| `YAVIR_BIND`, `YAVIR_WEB_URL`, `YAVIR_API_URL` | [Доступ до CRM на комп'ютері з інших пристроїв](../sharing/) | лише цей комп'ютер |
+| `YAVIR_IMAGES`      | Реєстр і простір образів `yavir-api` і `yavir-web`           | `ghcr.io/uniia-ave-team` |
+
+До версії 1.1.1 включно ці змінні мали префікс `CRM_` (`CRM_VERSION`, `CRM_DOMAIN` тощо),
+а образи звалися `crm-api` і `crm-web`. Скрипти набору самі перейменовують
+змінні в `.env` під час першої команди після оновлення.
 
 Після зміни `.env` виконайте `./yavir start` (на Windows — `start.cmd`):
 Docker перезапустить сервіси, налаштування яких змінилися.
@@ -132,7 +135,7 @@ Docker перезапустить сервіси, налаштування як�
 ## Створення першого адміністратора
 
 Набір для встановлення робить це сам під час `./yavir install`. Команди нижче —
-для розгортання без набору. У теці набору замість `docker compose exec api crm`
+для розгортання без набору. У теці набору замість `docker compose exec api yavir`
 можна писати `./yavir admin`, наприклад `./yavir admin reset-password -e <e-mail>`.
 
 На публічному сервері першого адміністратора варто створити з консолі одразу
@@ -141,7 +144,7 @@ Docker перезапустить сервіси, налаштування як�
 задає це автоматично):
 
 ```bash
-docker compose exec api crm create-admin \
+docker compose exec api yavir create-admin \
   --email admin@example.org \
   --first-name Олена \
   --last-name Коваленко
@@ -153,7 +156,7 @@ docker compose exec api crm create-admin \
 через стандартний ввід:
 
 ```bash
-printf '%s\n' "$ADMIN_PASSWORD" | docker compose exec -T api crm create-admin \
+printf '%s\n' "$ADMIN_PASSWORD" | docker compose exec -T api yavir create-admin \
   --email admin@example.org \
   --first-name Олена \
   --last-name Коваленко \
@@ -170,7 +173,7 @@ printf '%s\n' "$ADMIN_PASSWORD" | docker compose exec -T api crm create-admin \
 образ API:
 
 ```bash
-docker compose exec api crm reset-password -e admin@example.org
+docker compose exec api yavir reset-password -e admin@example.org
 ```
 
 Утиліта двічі попросить новий пароль, змінить його й завершить усі сеанси
@@ -182,10 +185,10 @@ docker compose exec api crm reset-password -e admin@example.org
 видно, запустіть її з детальнішими логами:
 
 ```bash
-docker compose exec -e CRM_CLI_Logging__LogLevel__Microsoft=Information api crm reset-password -e admin@example.org
+docker compose exec -e YAVIR_CLI_Logging__LogLevel__Microsoft=Information api yavir reset-password -e admin@example.org
 ```
 
-Змінні з префіксом `CRM_CLI_` діють лише на утиліту, а не на API.
+Змінні з префіксом `YAVIR_CLI_` діють лише на утиліту, а не на API.
 
 ## Оголошення про заплановані роботи
 
@@ -193,7 +196,7 @@ docker compose exec -e CRM_CLI_Logging__LogLevel__Microsoft=Information api crm 
 API та входу в інтерфейс:
 
 ```bash
-docker compose exec api crm notice set \
+docker compose exec api yavir notice set \
   --message "Заплановане оновлення системи" \
   --starts-at 2026-11-20T22:00:00Z \
   --ends-at 2026-11-20T23:00:00Z
@@ -204,7 +207,7 @@ docker compose exec api crm notice set \
 Щоб прибрати оголошення достроково:
 
 ```bash
-docker compose exec api crm notice clear
+docker compose exec api yavir notice clear
 ```
 
 Оголошення зберігається в базі даних і кешується API не довше ніж на 30 секунд.

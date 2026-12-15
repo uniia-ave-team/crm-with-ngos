@@ -271,6 +271,19 @@ describe('ConnectionService', () => {
       noResponse(accountCheck);
     });
 
+    it('finds the page server on the origin of the page when the API answers there', async () => {
+      const service = createDisconnected();
+
+      const found = service.findPageServer();
+      http.expectOne(health(sameOrigin)).flush({ status: 'Healthy' });
+      expect(http.expectOne(health(apiPort)).cancelled).toBe(true);
+
+      expect(await found).toBe(sameOrigin);
+      expect(service.pageServerUrl).toBe(sameOrigin);
+      // Стан сервісу не змінився.
+      expect(service.apiStatus()).toBe('unreachable');
+    });
+
     it('finds no page server when neither candidate is a healthy API', async () => {
       const service = createDisconnected();
 
@@ -511,6 +524,14 @@ describe('ConnectionService', () => {
 
       expect(service.systemStatus()).toEqual(status);
       expect(service.systemStatusState()).toBe('loaded');
+    });
+
+    it('requests the status on the origin of the page when the API was found there', () => {
+      const { service, origin } = create();
+      origin.flush({ status: 'Healthy' });
+
+      http.expectOne(statusUrl(sameOrigin)).flush(status);
+      expect(service.systemStatus()).toEqual(status);
     });
 
     it('does not request the status of an API that is not healthy', () => {

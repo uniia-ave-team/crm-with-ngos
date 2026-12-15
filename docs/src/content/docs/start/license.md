@@ -11,9 +11,9 @@ CRM поширюється на умовах GNU Affero General Public License �
 
 :::caution[Це пояснення, а не юридична консультація]
 Юридичну силу має лише англійський текст ліцензії у файлі
-[LICENSE](https://github.com/uniia-ave-team/crm-with-ngos/blob/main/LICENSE)
+[LICENSE](https://github.com/uniia-ave-team/yavir/blob/main/LICENSE)
 і повідомлення про ліцензію в
-[README](https://github.com/uniia-ave-team/crm-with-ngos#ліцензія). Якщо
+[README](https://github.com/uniia-ave-team/yavir#ліцензія). Якщо
 пояснення нижче з ними розходиться, діє англійський текст. Номери розділів (§)
 вказують на розділи ліцензії.
 :::
@@ -118,7 +118,7 @@ CRM надається «як є», без жодних гарантій, нас
 CRM використовує бібліотеки, шрифти й іконки інших авторів. Вони мають
 власні ліцензії, сумісні з AGPL-3.0-or-later, і їхніх умов теж треба
 дотримуватися. Перелік компонентів і ліцензій — у файлі
-[THIRD-PARTY-NOTICES.md](https://github.com/uniia-ave-team/crm-with-ngos/blob/main/THIRD-PARTY-NOTICES.md).
+[THIRD-PARTY-NOTICES.md](https://github.com/uniia-ave-team/yavir/blob/main/THIRD-PARTY-NOTICES.md).
 
 ## «Або будь-якої пізнішої версії»
 

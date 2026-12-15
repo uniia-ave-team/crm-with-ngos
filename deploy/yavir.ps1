@@ -3,7 +3,7 @@ Manages Yavir CRM on this Windows computer with Docker Desktop. The .cmd files n
 start.cmd, stop.cmd, backup.cmd, update.cmd, restore.cmd. From a terminal:
   powershell -NoProfile -ExecutionPolicy Bypass -File yavir.ps1 <command> [argument]
 Commands: start, stop, status, backup, backups, restore [name|latest], update [version], logs [service].
-Documentation: https://uniia-ave-team.github.io/crm-with-ngos/deployment/laptop/
+Documentation: https://uniia-ave-team.github.io/yavir/deployment/laptop/
 This file is UTF-8 with a byte order mark: Windows PowerShell 5.1 reads Ukrainian text only then.
 #>
 param(
@@ -17,8 +17,8 @@ Set-StrictMode -Version 2
 $ErrorActionPreference = 'Continue'
 Set-Location -LiteralPath $PSScriptRoot
 
-$Repo = 'uniia-ave-team/crm-with-ngos'
-$Docs = 'https://uniia-ave-team.github.io/crm-with-ngos/deployment/laptop/'
+$Repo = 'uniia-ave-team/yavir'
+$Docs = 'https://uniia-ave-team.github.io/yavir/deployment/laptop/'
 $WebUrl = 'http://localhost:8080'
 # .env sets COMPOSE_PATH_SEPARATOR=":", the same as on Linux and macOS.
 $ComposeFiles = 'compose.yaml:compose.laptop.yaml'
@@ -78,6 +78,29 @@ function Set-EnvValue([string] $Key, [string] $Value) {
     [System.IO.File]::WriteAllText((Join-Path $PSScriptRoot '.env'), (($lines -join "`n") + "`n"), $Utf8)
 }
 
+# Up to v1.1.1 the settings were called CRM_VERSION and so on. Renames them, commented examples included,
+# from one prefix to the other; a setting that already has the new name stays.
+function Rename-EnvKeys([string] $From, [string] $To) {
+    $lines = @(Get-Content -LiteralPath '.env' -Encoding UTF8)
+    $changed = $false
+    foreach ($key in @('VERSION', 'IMAGES', 'DOMAIN', 'BIND', 'WEB_URL', 'API_URL')) {
+        if (@($lines | Where-Object { $_ -like "$To$key=*" }).Count -gt 0) {
+            continue
+        }
+        for ($i = 0; $i -lt $lines.Count; $i++) {
+            foreach ($prefix in @('', '# ')) {
+                if ($lines[$i] -like "$prefix$From$key=*") {
+                    $lines[$i] = $prefix + $To + $lines[$i].Substring($prefix.Length + $From.Length)
+                    $changed = $true
+                }
+            }
+        }
+    }
+    if ($changed) {
+        [System.IO.File]::WriteAllText((Join-Path $PSScriptRoot '.env'), (($lines -join "`n") + "`n"), $Utf8)
+    }
+}
+
 function New-RandomHex([int] $Bytes) {
     $buffer = New-Object byte[] $Bytes
     $generator = [System.Security.Cryptography.RandomNumberGenerator]::Create()
@@ -121,11 +144,14 @@ function Assert-Installed {
     if (-not (Test-Path -LiteralPath '.env')) {
         Exit-WithError 'CRM у цій теці ще не запускали: спершу start.cmd.'
     }
+    # The scripts up to v1.1.1 left the old names in .env.
+    Rename-EnvKeys 'CRM_' 'YAVIR_'
 }
 
 # Creates .env on the first run; returns $true then.
 function Initialize-Installation {
     if (Test-Path -LiteralPath '.env') {
+        Rename-EnvKeys 'CRM_' 'YAVIR_'
         return $false
     }
     $version = ''
@@ -140,7 +166,7 @@ function Initialize-Installation {
         Exit-WithError 'цей Docker уже має базу CRM (том yavir_db_data) від іншої інсталяції. Щоб не втратити її дані, запуск зупинено.'
     }
     Copy-Item -LiteralPath '.env.example' -Destination '.env'
-    Set-EnvValue 'CRM_VERSION' $version
+    Set-EnvValue 'YAVIR_VERSION' $version
     Set-EnvValue 'COMPOSE_FILE' $ComposeFiles
     Set-EnvValue 'COMPOSE_PATH_SEPARATOR' ':'
     Set-EnvValue 'POSTGRES_PASSWORD' (New-RandomHex 24)
@@ -250,7 +276,7 @@ function Show-Status {
     Invoke-Docker compose ps
     Write-Host ''
     Write-Host "Адреса: $WebUrl"
-    Write-Host "Версія: $(Get-RunningVersion) (у .env: $(Get-EnvValue 'CRM_VERSION'))"
+    Write-Host "Версія: $(Get-RunningVersion) (у .env: $(Get-EnvValue 'YAVIR_VERSION'))"
     Write-Host "Остання копія: $(Get-LatestBackup)"
 }
 
@@ -296,7 +322,7 @@ function Invoke-Update([string] $Target) {
     Assert-Docker
     Assert-Installed
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    $current = Get-EnvValue 'CRM_VERSION'
+    $current = Get-EnvValue 'YAVIR_VERSION'
     if (-not $Target) {
         try {
             $Target = (Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -UseBasicParsing).tag_name
@@ -350,7 +376,14 @@ function Invoke-Update([string] $Target) {
             Copy-Item -LiteralPath $source -Destination $PSScriptRoot -Force
         }
     }
-    Set-EnvValue 'CRM_VERSION' $Target
+    if (Select-String -LiteralPath 'compose.yaml' -Pattern 'YAVIR_VERSION' -SimpleMatch -Quiet) {
+        Set-EnvValue 'YAVIR_VERSION' $Target
+    }
+    else {
+        # A kit up to v1.1.1 reads the settings under their old names.
+        Rename-EnvKeys 'YAVIR_' 'CRM_'
+        Set-EnvValue 'CRM_VERSION' $Target
+    }
     if (-not (Get-EnvValue 'ACTION_TOKEN_SECRET')) {
         Set-EnvValue 'ACTION_TOKEN_SECRET' (Get-EnvValue 'JWT_SECRET')
     }

@@ -71,8 +71,8 @@ describe('CurrentUserService and the interface language', () => {
 
   it('switches the interface right after the changes of the profile are saved', async () => {
     await load('uk');
-    service.applyLocal({ preferredLanguage: 'be' });
-    expect(language.language()).toBe('be');
+    service.applyLocal({ preferredLanguage: 'crh' });
+    expect(language.language()).toBe('crh');
   });
 
   it('keeps the current language when the profile has none, or one without a translation file', async () => {

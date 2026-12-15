@@ -67,6 +67,7 @@
     >
       {{ (saving() ? 'login.form.saving' : 'login.form.submit') | translate }}
     </ion-button>
-    <button tabindex="0" class="auth-link sign-in-form__forgot" type="button">{{ 'login.form.forgot' | translate }}</button>
+    <!-- «Забули пароль?» — функція запланована (`planned`): відновлення пароля ще нема. -->
+    <button tabindex="0" class="auth-link sign-in-form__forgot planned" type="button">{{ 'login.form.forgot' | translate }}</button>
   </div>
 </div>

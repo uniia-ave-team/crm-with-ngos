@@ -47,10 +47,10 @@ describe('LanguageService', () => {
     });
 
     it('is the language of the device (without the region) when nothing is saved, and it is saved at once', () => {
-      const { service, use } = create({ device: 'be-BY' });
-      expect(service.language()).toBe('be');
-      expect(use).toHaveBeenCalledWith('be');
-      expect(localStorage.getItem(STORAGE_KEY)).toBe('be');
+      const { service, use } = create({ device: 'en-GB' });
+      expect(service.language()).toBe('en');
+      expect(use).toHaveBeenCalledWith('en');
+      expect(localStorage.getItem(STORAGE_KEY)).toBe('en');
     });
 
     it.each([['fr-FR'], ['pl'], ['']])('is English when the language of the device is %j, which has no translation file', (device) => {
@@ -77,8 +77,8 @@ describe('LanguageService', () => {
       vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
         throw new Error('denied');
       });
-      const { service } = create({ device: 'be-BY' });
-      expect(service.language()).toBe('be');
+      const { service } = create({ device: 'en-GB' });
+      expect(service.language()).toBe('en');
       expect(() => service.applyPreferred('uk')).not.toThrow();
       expect(service.language()).toBe('uk');
     });

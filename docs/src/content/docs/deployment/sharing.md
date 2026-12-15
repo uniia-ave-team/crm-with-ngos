@@ -36,8 +36,8 @@ CRM, [запущена на комп'ютері](../laptop/), приймає з'
 4. У файлі `.env` у теці `yavir` додайте цю адресу:
 
    ```ini
-   CRM_WEB_URL=https://laptop.tail1234.ts.net
-   CRM_API_URL=https://laptop.tail1234.ts.net:5065
+   YAVIR_WEB_URL=https://laptop.tail1234.ts.net
+   YAVIR_API_URL=https://laptop.tail1234.ts.net:5065
    ```
 
 5. Запустіть CRM знову (`start.cmd` або `./yavir start`), щоб вона прочитала
@@ -67,9 +67,9 @@ CRM, [запущена на комп'ютері](../laptop/), приймає з'
 2. У файлі `.env` у теці `yavir` додайте:
 
    ```ini
-   CRM_BIND=0.0.0.0
-   CRM_WEB_URL=http://192.168.1.10:8080
-   CRM_API_URL=http://192.168.1.10:5065
+   YAVIR_BIND=0.0.0.0
+   YAVIR_WEB_URL=http://192.168.1.10:8080
+   YAVIR_API_URL=http://192.168.1.10:5065
    ```
 
 3. Запустіть CRM знову (`start.cmd` або `./yavir start`). Якщо Windows
@@ -94,8 +94,9 @@ CRM, [запущена на комп'ютері](../laptop/), приймає з'
 
 - Не перенаправляйте порти комп'ютера в інтернет у налаштуваннях роутера:
   CRM опиниться в інтернеті без HTTPS.
-- Cloudflare Tunnel поки не підходить: вебклієнт шукає API на порту 5065, а
-  Cloudflare цей порт не пропускає.
+- Cloudflare Tunnel із набором без додаткових правил не запрацює: тунель веде
+  на один порт, а вебклієнт і API на комп'ютері відкриті на різних (8080 і
+  5065).
 
 ## Безпека
 
