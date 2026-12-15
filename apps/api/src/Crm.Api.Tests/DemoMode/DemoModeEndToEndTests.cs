@@ -200,7 +200,7 @@ public sealed class DemoModeEndToEndTests(DemoModeEndToEndTests.DemoApiFixture f
         await SignInAsync(visitor, Admin);
         string message = "Демо оновиться о 18:00 " + Guid.NewGuid().ToString("N")[..8];
 
-        // `crm notice` writes to the shared database; the visitor's sandbox was copied before that.
+        // `yavir notice` writes to the shared database; the visitor's sandbox was copied before that.
         await fixture.SetMaintenanceNoticeAsync(message);
 
         try
@@ -445,7 +445,7 @@ public sealed class DemoModeEndToEndTests(DemoModeEndToEndTests.DemoApiFixture f
         }
 
         /// <summary>
-        /// Sets the maintenance notice the way <c>crm notice</c> does: in the shared database, outside any request.
+        /// Sets the maintenance notice the way <c>yavir notice</c> does: in the shared database, outside any request.
         /// Also empties the API's memory cache, which keeps the notice for 30 seconds.
         /// </summary>
         /// <param name="message">The notice text.</param>
