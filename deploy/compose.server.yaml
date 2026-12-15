@@ -15,8 +15,8 @@ services:
     environment:
       # File links must lead to the address where the web client finds the API: it sends the
       # sign-in token only there.
-      FileStorage__BaseUrl: https://${YAVIR_DOMAIN:-${CRM_DOMAIN:?Set YAVIR_DOMAIN in .env}}
-      CorsSettings__AllowedOrigins__0: https://${YAVIR_DOMAIN:-${CRM_DOMAIN}}
+      FileStorage__BaseUrl: https://${YAVIR_DOMAIN:-${CRM_DOMAIN:-}}
+      CorsSettings__AllowedOrigins__0: https://${YAVIR_DOMAIN:-${CRM_DOMAIN:-}}
       Bootstrap__AllowAnonymousFirstAdmin: "false"
 
   caddy:
@@ -32,7 +32,7 @@ services:
       - "5065:5065"
       - "5065:5065/udp"
     environment:
-      YAVIR_DOMAIN: ${YAVIR_DOMAIN:-${CRM_DOMAIN}}
+      YAVIR_DOMAIN: ${YAVIR_DOMAIN:-${CRM_DOMAIN:-}}
       ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
