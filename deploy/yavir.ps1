@@ -78,7 +78,7 @@ function Set-EnvValue([string] $Key, [string] $Value) {
     [System.IO.File]::WriteAllText((Join-Path $PSScriptRoot '.env'), (($lines -join "`n") + "`n"), $Utf8)
 }
 
-# Until v1.2 the settings were called CRM_VERSION and so on. Renames them, commented examples included,
+# Up to v1.1.1 the settings were called CRM_VERSION and so on. Renames them, commented examples included,
 # from one prefix to the other; a setting that already has the new name stays.
 function Rename-EnvKeys([string] $From, [string] $To) {
     $lines = @(Get-Content -LiteralPath '.env' -Encoding UTF8)
@@ -144,7 +144,7 @@ function Assert-Installed {
     if (-not (Test-Path -LiteralPath '.env')) {
         Exit-WithError 'CRM у цій теці ще не запускали: спершу start.cmd.'
     }
-    # The scripts before v1.2 left the old names in .env.
+    # The scripts up to v1.1.1 left the old names in .env.
     Rename-EnvKeys 'CRM_' 'YAVIR_'
 }
 
@@ -380,7 +380,7 @@ function Invoke-Update([string] $Target) {
         Set-EnvValue 'YAVIR_VERSION' $Target
     }
     else {
-        # A kit before v1.2 reads the settings under their old names.
+        # A kit up to v1.1.1 reads the settings under their old names.
         Rename-EnvKeys 'YAVIR_' 'CRM_'
         Set-EnvValue 'CRM_VERSION' $Target
     }

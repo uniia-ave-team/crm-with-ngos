@@ -72,7 +72,7 @@ env_set() {
   rm -f "$tmp"
 }
 
-# Until v1.2 the settings were called CRM_VERSION, CRM_DOMAIN and so on. Renames them, commented
+# Up to v1.1.1 the settings were called CRM_VERSION, CRM_DOMAIN and so on. Renames them, commented
 # examples included, from one prefix to the other; a setting that already has the new name stays.
 env_rename() {
   local from=$1 to=$2 key script= tmp
@@ -124,7 +124,7 @@ require_docker() {
 
 require_installed() {
   [ -f .env ] || fail "у цій теці CRM ще не встановлено: спершу ./yavir install"
-  # The scripts before v1.2 left the old names in .env.
+  # The scripts up to v1.1.1 left the old names in .env.
   env_rename CRM_ YAVIR_
 }
 
@@ -460,7 +460,7 @@ cmd_update() {
   if grep -q YAVIR_VERSION compose.yaml; then
     env_set YAVIR_VERSION "$target"
   else
-    # A kit before v1.2 reads the settings under their old names.
+    # A kit up to v1.1.1 reads the settings under their old names.
     env_rename YAVIR_ CRM_
     env_set CRM_VERSION "$target"
   fi

@@ -198,7 +198,7 @@ jobs:
           ./deploy/yavir restore latest --yes
           curl -fsSk https://localhost:5065/health
           ./deploy/yavir status
-          # A kit installed before v1.2 has the settings under their old names: the script renames them.
+          # A kit installed up to v1.1.1 has the settings under their old names: the script renames them.
           sed -i 's/^YAVIR_/CRM_/' deploy/.env
           ./deploy/yavir status
           grep -x 'YAVIR_VERSION=ci' deploy/.env
